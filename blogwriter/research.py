@@ -222,6 +222,28 @@ class Dossier:
                 "facts": self.facts, "angles": self.angles, "rejected_facts": self.rejected}
 
 
+def read_note_urls(keep, log: Callable[[str], None] = print) -> List[dict]:
+    """Links the owner put in the Notes box, read in full as primary sources (a paper, docs, the page they chose).
+    arXiv abstract links become the paper PDF. Returns [{title, url, text}]; never raises - research must survive a bad link."""
+    out = []
+    for u in re.findall(r"https?://[^\s)>\]\"']+", notes.owner_notes())[:2]:
+        try:
+            low = u.lower().split("?")[0].split("#")[0]
+            if "arxiv.org/abs/" in low:                       # the abstract page -> the full paper
+                u = u.replace("/abs/", "/pdf/", 1)
+                low = u.lower()
+            is_pdf = low.endswith(".pdf") or "arxiv.org/pdf/" in low
+            text = pdf_text(u, set(keep) or {"the"}, 9000) if is_pdf else fetch_text(u, 9000)
+            if len(text) >= 400:
+                out.append({"title": f"owner's source ({domain(u)})", "url": u, "text": text})
+                log(f"[research] owner source read: {len(text)} chars from {u[:80]}")
+            else:
+                log(f"[research] owner source unreadable ({len(text)} chars): {u[:80]}")
+        except Exception as exc:                              # a bad link never stops the research
+            log(f"[research] owner source failed ({type(exc).__name__}): {u[:80]}")
+    return out
+
+
 class Researcher:
     def __init__(self, llm: LLMClient, log: Callable[[str], None] = print):
         self.llm = llm
@@ -593,6 +615,21 @@ class Researcher:
         dossier.facts += story
         dossier.angles["Story"] = {"questions": [], "sources": 1, "facts": len(story)}
         self.log(f"[research] Story (original article): {len(story)} verified facts")
+
+        # 1b. the owner's own links in Notes (a paper, docs, a chosen page): read in full, many facts straight from them
+        keep = getattr(self, "subject_words", None) or _terms(article.title)
+        for doc in read_note_urls(keep, self.log):
+            if doc["url"] in self.by_url:                   # already the seed/article source
+                continue
+            sid = self._register(doc["url"], doc["title"], doc["text"])
+            got = self._extract(article, "Source", "what the owner's own linked source explains in depth: the mechanism, "
+                                "the method, the exact details and definitions", [{"id": sid, **doc}], limit=16, chars=9000)
+            fresh = [f for f in got if not any(same_fact(f["claim"], g["claim"]) for g in dossier.facts)]
+            dossier.facts += fresh
+            ang = dossier.angles.setdefault("Source", {"questions": [], "sources": 0, "facts": 0})
+            ang["sources"] += 1
+            ang["facts"] += len(fresh)
+            self.log(f"[research] owner source: {len(fresh)} verified facts from {domain(doc['url'])}")
 
         # 2. what other outlets report about the same story (completeness + independent confirmation)
         if mode.coverage_pages:

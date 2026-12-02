@@ -65,3 +65,25 @@ def test_the_study_pass_collects_textbooks_pdfs_and_papers_and_skips_off_topic_o
     assert got["name"] == "Study materials"
     assert "http://uni.edu/engine.pdf" in got["urls"] and "http://arxiv.org/abs/1" in got["urls"]
     assert any("wikibooks" in u for u in got["urls"]) and not any("cats" in u for u in got["urls"])
+
+
+def test_notes_urls_are_read_in_full_and_arxiv_abs_becomes_the_paper(monkeypatch):
+    """A link in the owner's Notes is fetched as a primary source; an arXiv /abs/ link is turned into the PDF."""
+    from blogwriter import notes
+    seen = {}
+    monkeypatch.setattr(notes, "owner_notes", lambda: "go deep, read https://arxiv.org/abs/1706.03762 please")
+    monkeypatch.setattr(research, "fetch_text", lambda url, limit=9000: "")
+    monkeypatch.setattr(research, "pdf_text", lambda url, keep, limit=9000: (seen.setdefault("url", url), "A" * 2000)[1])
+    docs = research.read_note_urls({"transformer", "attention"}, log=lambda *a: None)
+    assert len(docs) == 1
+    assert "/pdf/" in seen["url"] and "/abs/" not in seen["url"]      # abstract link -> paper PDF
+    assert len(docs[0]["text"]) == 2000
+
+
+def test_a_too_short_or_broken_notes_url_is_skipped(monkeypatch):
+    from blogwriter import notes
+    monkeypatch.setattr(notes, "owner_notes", lambda: "see https://example.com/page")
+    monkeypatch.setattr(research, "fetch_text", lambda url, limit=9000: "tiny")        # under the 400-char floor
+    assert research.read_note_urls(set(), log=lambda *a: None) == []
+    monkeypatch.setattr(research, "fetch_text", lambda url, limit=9000: (_ for _ in ()).throw(OSError("down")))
+    assert research.read_note_urls(set(), log=lambda *a: None) == []                   # a bad link never raises
