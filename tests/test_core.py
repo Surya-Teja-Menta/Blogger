@@ -1315,6 +1315,12 @@ def test_graphics_are_checked_timed_and_translated():
     assert "graphic" not in scenes[3]                                  # charts keep their templates
     assert graphics.check({"type": "versus", "nodes": [{"icon": "user", "label": "500 rivals"},
                                                        {"icon": "user", "label": "B"}]}, scenes[0], _verified) is None
+    # a single-concept shot (the model picked a flow but gave one grounded step) is kept as a one-node highlight,
+    # not dropped to plain text; a comparison with only one side is still dropped
+    one = graphics.check({"type": "flow", "nodes": [{"icon": "store", "label": "The shop"}]}, scenes[0], _verified)
+    assert one == {"type": "flow", "nodes": [{"icon": "store", "label": "The shop"}]}
+    spot = graphics.check({"type": "spotlight", "center": {"icon": "network", "label": "NPCI"}, "nodes": []}, scenes[0], _verified)
+    assert spot == {"type": "flow", "nodes": [{"icon": "network", "label": "NPCI"}]}
     words = [(0.0, 0.3, "Your"), (0.3, 0.7, "phone"), (0.7, 1.0, "sends"), (1.0, 1.2, "money"), (1.2, 1.6, "through"),
              (1.6, 2.0, "NPCI"), (2.0, 2.2, "to"), (2.2, 2.4, "the"), (2.4, 2.8, "shop")]
     g = graphics.timed(scenes[0]["graphic"], scenes[0]["headline"], words, 120, 30, 6)

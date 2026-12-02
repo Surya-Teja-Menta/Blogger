@@ -207,13 +207,16 @@ def check(raw, scene: dict, verified: Callable[[str, str], bool]) -> Optional[di
         return None
     # a player the narration never names is left out; the graphic stays if enough remain
     nodes = [n for n in (_node(n, allowed, verified) for n in (raw.get("nodes") or [])[:hi]) if n]
-    if len(nodes) < lo:
-        return None
-    out = {"type": kind, "nodes": nodes}
-    if kind in ("hub", "spotlight"):
-        center = _node(raw.get("center"), allowed, verified)
-        if not center:
+    center = _node(raw.get("center"), allowed, verified) if kind in ("hub", "spotlight") else None
+    if len(nodes) < lo or (kind in ("hub", "spotlight") and not center):
+        if kind == "versus":                        # a comparison needs both sides; a lone side is not a versus
             return None
+        # one real, grounded concept survived (a lone step like "Residual" or "Layer norm"): keep it as a single-node
+        # highlight - the Flow renderer centres a lone node - instead of dropping the whole shot to plain text
+        keep = (nodes or ([center] if center else []))[:1]
+        return {"type": "flow", "nodes": keep} if keep else None
+    out = {"type": kind, "nodes": nodes}
+    if center:
         out["center"] = center
     return out
 
@@ -227,9 +230,9 @@ def assign(scenes: List[dict], reply, verified: Callable[[str, str], bool], log:
         k = raw.get("scene") if isinstance(raw, dict) else None
         if isinstance(k, int) and 0 <= k < len(scenes) and scenes[k]["kind"] in ELIGIBLE and not scenes[k].get("video"):
             g = check(raw, scenes[k], verified)
-            if g:
-                picks[k] = g
-            else:
+            if g and (k not in picks or len(g.get("nodes", [])) > len(picks[k].get("nodes", []))):
+                picks[k] = g                        # a scene offered more than one graphic keeps the richer one
+            elif not g:
                 log(f"[graphics] shot {k}: unusable {str(raw)[:120]}")
     last = None
     count = collections.Counter(s["graphic"]["type"] for s in scenes if s.get("graphic"))
