@@ -61,4 +61,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.event.repository.default_branch }}
-        run: gh workflow run video-queue.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+        run: |
+          gh workflow run video-queue.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          # this job only joins the line; the video is made in the "Video queue" run - link the user straight to it
+          url=""
+          for _ in 1 2 3 4 5 6; do
+            sleep 5
+            url=$(gh run list --workflow=video-queue.yml --repo "$GITHUB_REPOSITORY" --limit 1 --json url -q '.[0].url' 2>/dev/null || true)
+            [ -n "$url" ] && break
+          done
+          {
+            echo "## ▶ Your video is being made here"
+            echo ""
+            echo "This page only put your topic **in line** (it finishes in seconds). The video itself - research, script, voice and render - takes about 3 to 4 hours and runs in the **Video queue**:"
+            echo ""
+            echo "### ${url:-Open the Actions tab and watch the latest \"Video queue\" run}"
+            echo ""
+            echo "You will get an email when it is ready. If another video is already being made, yours starts the moment that one finishes."
+          } >> "$GITHUB_STEP_SUMMARY"
