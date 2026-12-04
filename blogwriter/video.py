@@ -58,10 +58,11 @@ MP3_BYTES_PER_SECOND = 6000   # edge-tts speaks 24 kHz, 48 kbit/s mono MP3
 WAV_BYTES_PER_SECOND = 48000  # 24 kHz, 16 bit, mono
 SHORT_MAX_SECONDS = 38     # a Short is a thirty second explanation of the whole thing
 MAX_TEMPO = 1.3           # a dubbed track may be sped up this much (pitch kept) to fit the English picture
-# the hook of a title takes one of these forms, chosen by the topic, so the titles of a channel do not all ask "Why ..."
+# the hook of a title opens a curiosity gap, in one of these forms, chosen by the topic, so the titles of a channel do not all ask "Why ..."
 HOOK_FORMS = ("a question the viewer has asked themselves (not starting with Why)", "a surprising true claim from the facts",
               "what goes wrong without it", "the everyday thing it secretly runs", "a plain promise of what the viewer will be able to do",
-              "a myth the video breaks")
+              "a myth the video breaks", "the mistake almost everyone makes with it", "the one thing that changes how you see it",
+              "what nobody tells you about it")
 SHORT_ENDS = ("The full lesson is on {channel}.", "The whole story is on {channel}.", "Watch the full lesson on {channel}.",
               "There's a longer version on {channel}.", "See it all worked out on {channel}.")
 TONES = ("calm", "deadpan", "bright", "serious")
@@ -168,7 +169,14 @@ THE PLAN FOR THIS VIDEO (follow it; it was made for this subject)
 - Show any process as a "steps" shot and any set of numbers as a chart.
 - Honesty: the narrator never claims personal experiences, credentials, a location or things it did ("I'm in my
   lab", "in my years as an engineer", "my students"). "We" and "let's" for working something out together are
-  fine, and an analogy is framed as one ("imagine ...")."""
+  fine, and an analogy is framed as one ("imagine ...").
+- IDENTITY: make the viewer feel this subject touches their own life. Find the identity layer this subject
+  genuinely connects to - the viewer themselves, their family, home and hometown, their community, region,
+  language and heritage, their country, their culture, or all of humanity - and tie the idea to what that layer
+  already knows, values or lives, widening from the personal out to the shared only where it fits. Use locally
+  recognisable examples and familiar situations so the viewer feels "this is about my life and my people".
+  Never force a cultural or national reference where it does not belong, and never build engagement on hostility,
+  superiority, stereotypes or division between groups."""
 
 TEACHING = r"""
 - This is a LESSON: it TEACHES, it does not only explain. In this order: (1) open on a question or a problem the
@@ -321,8 +329,8 @@ behind the sentence, concrete and filmable, e.g. "server racks", "container ship
 "rocket launch"; empty for the other kinds), "act" (see above), and "facts" (the fact numbers used).
 
 Return JSON:
-{{"title": "YouTube title, max 70 characters, in two parts: the topic's key terms first, as a student would search for them, then a short hook in this form: <<HOOK>>; honest (the video delivers it), no ALL CAPS, no emoji, no fake shock",
-  "thumb_text": "3 or 4 words for the thumbnail", "thumb_highlight": "1 word of thumb_text",
+{{"title": "YouTube title, max 70 characters, in two parts: the topic's key terms first, as a student would search for them, then a short hook in this form: <<HOOK>>; the hook opens a curiosity gap - it names the payoff, the stakes or the surprise and makes a scroller need the answer, its words chosen for the most pull, but honest (the video delivers it), no ALL CAPS, no emoji, no fake shock",
+  "thumb_text": "3 or 4 words for the thumbnail: the most curiosity-driving words (the payoff, the tension or the surprise), never a flat label", "thumb_highlight": "1 word of thumb_text",
   "description": "2 or 3 plain sentences on what the video covers; the first sentence starts with the viewer's own question or the surprising point, never with We walk through, In this video, Learn or Discover",
   "tags": ["8 to 12 search tags"],
   "scenes": [{{"kind": "...", "narration": "...", "headline": "...", "kicker": "...", "highlight": "...",
@@ -355,8 +363,8 @@ Break it into the parts of the plan, in order: ONE entry in "parts" for EACH par
 for the whole video), and each part into beats. One beat is one thing the viewer SEES and learns (it becomes one or
 two shots), written as its shot kind and what it shows, e.g. "graph: the cost as w slides, its lowest point marked"
 or "check: which way does w move if the slope is negative?". About [shots] beats in all.
-Reply with JSON: {"title": "YouTube title, max 70 characters, in two parts: the topic's key terms first, as a student would search for them, then a short hook in this form: <<HOOK>>; honest (the video delivers it), no ALL CAPS, no emoji, no fake shock",
- "thumb_text": "3 or 4 words for the thumbnail", "thumb_highlight": "1 word of thumb_text",
+Reply with JSON: {"title": "YouTube title, max 70 characters, in two parts: the topic's key terms first, as a student would search for them, then a short hook in this form: <<HOOK>>; the hook opens a curiosity gap - it names the payoff, the stakes or the surprise and makes a scroller need the answer, its words chosen for the most pull, but honest (the video delivers it), no ALL CAPS, no emoji, no fake shock",
+ "thumb_text": "3 or 4 words for the thumbnail: the most curiosity-driving words (the payoff, the tension or the surprise), never a flat label", "thumb_highlight": "1 word of thumb_text",
  "description": "2 or 3 plain sentences on what the video covers; the first sentence starts with the viewer's own question or the surprising point, never with We walk through, In this video, Learn or Discover", "tags": ["8 to 12 search tags"],
  "outro": "the closing sentences described above",
  "parts": [{"title": "2 to 4 words", "beats": ["kind: what this beat shows and teaches", "..."]}]}"""
