@@ -38,18 +38,23 @@ FEEDBACK_PROMPT = """The owner watched this finished video and wrote a note on w
 
 Here is the whole script, one line per shot ([n] shots): shot number, [kind] and the spoken narration.
 [rows]
-
+[hints]
 Work out the SMALLEST set of shot changes that answers the note, and return JSON:
-{"edits": [{"shot": <shot number, 1 = the first>, "narration": "<the new spoken line>"}]}
+{"edits": [{"shot": <shot number, 1 = the first>, "narration": "<the new spoken line>"}, {"shot": <n>, "cut": true}]}
 Rules:
-- Touch only the shots the note is about; leave every other shot out.
-- If the note is that the video repeats itself, find the shots that say the same thing again and rewrite each repeat
-  so it says something NEW that moves the video on (a further detail, example or consequence). Never blank a shot out:
-  every shot keeps a full spoken line.
+- Touch only the shots the note is about; leave every other shot out. If nothing clearly needs fixing, return no edits.
+- Repetition: a shot that only says again what an earlier shot already said is CUT ({"shot": n, "cut": true}): the
+  video simply skips it. A repeat that also carries something the video needs is rewritten to say only the new part.
+  Check the story still flows across a cut (the shot after it must not lean on the cut one). Never cut the first or
+  the last shot, and cut at most a quarter of the shots.
 - Each new narration stays within a few words of the length of the line it replaces (the shot's picture lasts a fixed time).
 - Keep the narrator's voice and every fact; invent no new numbers.
 - Instead of (or as well as) narration you may set "headline", "kicker" or "label" (a shot's on-screen words), or
   "replace": {"old wording": "new wording"} to change a word everywhere in a shot."""
+# no note given: the reviewer looks for what a viewer would mind most, repeats above all
+AUTO_NOTE = ("No note was given: review it yourself as a demanding viewer. Above all find shots that say again what an "
+             "earlier shot already said (the same definition, example or point re-explained), then anything confusing or "
+             "wrong. Fix only clear problems.")
 
 
 # ------------------------------------------------------------------------------------------ finding and changing shots
@@ -103,8 +108,8 @@ def recaption(captions: List[dict], start: int, frames: int, words: list) -> Lis
     return sorted(keep + new, key=lambda c: c["from"])
 
 
-def patch_srt(text: str, start: int, frames: int, words: list) -> str:
-    """The subtitle file with the cues of one shot replaced (the file's cues are whole seconds-based blocks)."""
+def _cues(text: str) -> List[tuple]:
+    """(start s, end s, text) of every cue of a subtitle file."""
     def secs(ts):
         h, m, rest = ts.split(":")
         s, ms = rest.split(",")
@@ -115,6 +120,12 @@ def patch_srt(text: str, start: int, frames: int, words: list) -> str:
         if len(rows) >= 3 and "-->" in rows[1]:
             a, b = (secs(x.strip()) for x in rows[1].split("-->"))
             cues.append((a, b, " ".join(rows[2:])))
+    return cues
+
+
+def patch_srt(text: str, start: int, frames: int, words: list) -> str:
+    """The subtitle file with the cues of one shot replaced (the file's cues are whole seconds-based blocks)."""
+    cues = _cues(text)
     lo, hi = (start + LEAD) / FPS - 0.05, (start + frames) / FPS
     cues = [c for c in cues if not lo <= c[0] < hi]
     base = (start + LEAD) / FPS
@@ -135,20 +146,86 @@ def ranges(edited: List[int], starts: List[int], frames: List[int]) -> List[Tupl
     return out
 
 
-def splice_filter(spans: List[Tuple[int, int]], total_frames: int) -> str:
-    """ffmpeg filter graph: the old video's frames outside the spans, the new segments (inputs 1..n) inside them."""
-    parts, order, prev = [], [], 0
+def splice_filter(spans: List[Tuple[int, int]], total_frames: int, cuts: List[Tuple[int, int]] = ()) -> str:
+    """ffmpeg filter graph: the old video's frames outside the spans, the new segments (inputs 1..n) inside them, and the
+    old timeline's frame ranges in `cuts` ([first, end) each) left out."""
+    pieces, prev = [], 0            # (input, first frame, end frame, where the input's frame 0 sits), on the old timeline
     for i, (a, b) in enumerate(spans):
         if a > prev:
-            parts.append(f"[0:v]trim=start_frame={prev}:end_frame={a},setpts=PTS-STARTPTS[o{i}]")
-            order.append(f"[o{i}]")
-        parts.append(f"[{i + 1}:v]setpts=PTS-STARTPTS[n{i}]")
-        order.append(f"[n{i}]")
+            pieces.append((0, prev, a, 0))
+        pieces.append((i + 1, a, b + 1, a))
         prev = b + 1
     if prev < total_frames:
-        parts.append(f"[0:v]trim=start_frame={prev},setpts=PTS-STARTPTS[tail]")
-        order.append("[tail]")
-    return ";".join(parts + [f"{''.join(order)}concat=n={len(order)}:v=1:a=0[v]"])
+        pieces.append((0, prev, total_frames, 0))
+    for ca, cb in cuts:
+        pieces = [p for x in pieces for p in ((x[0], x[1], min(x[2], ca), x[3]), (x[0], max(x[1], cb), x[2], x[3]))
+                  if p[1] < p[2]]
+    parts = [f"[{n}:v]trim=start_frame={a - z}:end_frame={b - z},setpts=PTS-STARTPTS[p{k}]"
+             for k, (n, a, b, z) in enumerate(pieces)]
+    return ";".join(parts + [f"{''.join(f'[p{k}]' for k in range(len(pieces)))}concat=n={len(pieces)}:v=1:a=0[v]"])
+
+
+# ----------------------------------------------------------------------------------------------------- cutting whole shots
+# A cut shot leaves the finished video as a clean hard cut, nothing drawn again: the picture jumps from the shot before
+# it straight to the next kept shot once that one has fully arrived (its transition in goes with the cut). The shot
+# before is TRANSITION frames shorter in the saved script, so every kept frame keeps its place for a later fix; the next
+# shot's voice starts a moment before the picture changes (an L-cut). The soundtrack is mixed again on the new timeline.
+def cut_runs(cuts: List[int]) -> List[Tuple[int, int]]:
+    """Cut shots, consecutive ones merged: [(first, last)] inclusive."""
+    out: List[Tuple[int, int]] = []
+    for k in sorted(set(cuts)):
+        if out and k == out[-1][1] + 1:
+            out[-1] = (out[-1][0], k)
+        else:
+            out.append((k, k))
+    return out
+
+
+def cut_frames(cuts: List[int], starts: List[int]) -> List[Tuple[int, int]]:
+    """The old video's frames each run of cut shots removes, [first, end). Never the first or last shot."""
+    return [(starts[a], starts[b + 1] + video.TRANSITION) for a, b in cut_runs(cuts)]
+
+
+def cut_timeline(scenes: List[dict], starts: List[int], cuts: List[int]) -> tuple:
+    """(kept scenes, their starts, shift): shift[i] = how many frames old shot i moved earlier, None if it was cut."""
+    drop, shorter = set(cuts), {a - 1 for a, _ in cut_runs(cuts)}
+    kept = [dict(sc, frames=sc["frames"] - (video.TRANSITION if i in shorter else 0))
+            for i, sc in enumerate(scenes) if i not in drop]
+    new_starts = [sum(s["frames"] for s in kept[:j]) - j * video.TRANSITION for j in range(len(kept))]
+    shift, j = [], 0
+    for i in range(len(scenes)):
+        if i in drop:
+            shift.append(None)
+        else:
+            shift.append(starts[i] - new_starts[j])
+            j += 1
+    return kept, new_starts, shift
+
+
+def owner(frame: int, starts: List[int]) -> int:
+    """The shot whose narration a frame belongs to (a caption, a reaction, a subtitle cue)."""
+    return max((i for i, st in enumerate(starts) if st + LEAD - 2 <= frame), default=0)
+
+
+def moved(frame: int, starts: List[int], shift: list) -> Optional[int]:
+    d = shift[owner(frame, starts)]
+    return None if d is None else frame - d
+
+
+def move_srt(text: str, starts: List[int], shift: list) -> str:
+    cues = []
+    for a, b, t in _cues(text):
+        d = shift[owner(round(a * FPS), starts)]
+        if d is not None:
+            cues.append((a - d / FPS, b - d / FPS, t))
+    return video.srt(cues)
+
+
+def alike(scenes: List[dict], at_least: float = 0.5) -> List[Tuple[int, int]]:
+    """Shot pairs (1-based) whose narration shares most of its words: the likely repeats, a hint for the reviewer."""
+    bags = [{w for w in re.findall(r"[a-z]{4,}", str(sc.get("narration", "")).lower())} for sc in scenes]
+    return [(i + 1, j + 1) for i in range(len(bags)) for j in range(i + 1, len(bags))
+            if len(bags[i]) >= 4 and len(bags[j]) >= 4 and len(bags[i] & bags[j]) / len(bags[i] | bags[j]) >= at_least]
 
 
 def video_frames(path: str) -> int:
@@ -189,8 +266,11 @@ def feedback_edits(scenes: List[dict], feedback: str, s: Settings, log) -> list:
     [{"shot": n, "narration": "..."}] changes (same kind the Fix-a-video workflow takes as JSON). Used when feedback
     was given instead of hand-written edits, e.g. "it keeps repeating the same points"."""
     rows = "\n".join(f'{i + 1}. [{sc.get("kind")}] {str(sc.get("narration", "")).strip()}' for i, sc in enumerate(scenes))
+    pairs = alike(scenes)[:30]
+    hints = ("\nShots whose words overlap a lot (check each pair: a real repeat, or only the same topic words?): "
+             + ", ".join(f"{a} & {b}" for a, b in pairs) + "\n") if pairs else ""
     prompt = (FEEDBACK_PROMPT.replace("[feedback]", " ".join(feedback.split()))
-              .replace("[n]", str(len(scenes))).replace("[rows]", rows))
+              .replace("[n]", str(len(scenes))).replace("[rows]", rows).replace("[hints]", hints))
     try:
         reply = LLMClient(s, log).complete_json(prompt, max_tokens=6000)
     except LLMError as exc:
@@ -204,10 +284,7 @@ def main() -> int:
     log = print
     s = Settings.from_env()
     edits = json.loads(os.environ.get("PATCH_EDITS") or "[]")
-    feedback = (os.environ.get("PATCH_FEEDBACK") or "").strip()
-    if not edits and not feedback:
-        log("no edits and no feedback given")
-        return 1
+    feedback = (os.environ.get("PATCH_FEEDBACK") or "").strip() or (AUTO_NOTE if not edits else "")
     c = storage._client(s)
     folder = pick_folder(c, s.s3_bucket, os.environ.get("PATCH_RUN", "").strip())
     log(f"patching {folder}")
@@ -226,15 +303,26 @@ def main() -> int:
         meta = json.load(f)
     scenes, starts, total = props["scenes"], meta["starts"], meta["total"]
     frames = [sc["frames"] for sc in scenes]
-    if not edits:                      # feedback in plain words: the model works out which shots to change
+    if not edits:                      # feedback in plain words (or none: a review): the model works out what to change
         edits = feedback_edits(scenes, feedback, s, log)
         if not edits:
-            log("the feedback did not map to any shot change")
+            log("the review found nothing to change" if feedback == AUTO_NOTE else "the feedback did not map to any shot change")
             return 1
-        log(f"feedback -> {len(edits)} edit(s): " + json.dumps(edits, ensure_ascii=False)[:400])
-    edited, spoken_new = [], {}
+        log(f"feedback -> {len(edits)} edit(s): " + json.dumps(edits, ensure_ascii=False)[:600])
+    resolved = []
     for e in edits:
-        k = locate(starts, frames, e)
+        try:
+            resolved.append((locate(starts, frames, e), e))
+        except (ValueError, TypeError) as exc:     # a shot number the model made up is skipped, not fatal
+            log(f"edit skipped ({exc}): {json.dumps(e, ensure_ascii=False)[:120]}")
+    cuts = sorted({k for k, e in resolved if e.get("cut")} - {0, len(scenes) - 1})
+    if len(cuts) > len(scenes) // 4:
+        log(f"{len(cuts)} cuts asked; only the first {len(scenes) // 4} are made (at most a quarter of the shots)")
+        cuts = cuts[:len(scenes) // 4]
+    edited, spoken_new = [], {}
+    for k, e in resolved:
+        if k in cuts or e.get("cut"):
+            continue
         changed = apply_text_edit(scenes[k], e)
         if e.get("narration"):
             text = " ".join(str(e["narration"]).split())
@@ -243,7 +331,8 @@ def main() -> int:
             if not got:
                 raise RuntimeError(f"shot {k + 1}: the new narration could not be spoken")
             words = video.tighten(path, got)
-            words = fit(words, path, frames[k])
+            # a shot just before a cut loses its last TRANSITION frames: its line must end before them
+            words = fit(words, path, frames[k] - (video.TRANSITION if k + 1 in cuts else 0))
             scenes[k]["narration"] = text
             props["captions"] = recaption(props["captions"], starts[k], frames[k], words)
             spoken_new[k] = words
@@ -251,22 +340,28 @@ def main() -> int:
         if changed:
             edited.append(k)
             log(f"shot {k + 1}: changed")
-    if not edited:
+    if not edited and not cuts:
         log("nothing changed")
         return 1
+    for k in cuts:
+        log(f"shot {k + 1}: cut (\"{str(scenes[k].get('narration', ''))[:80]}\")")
     with open(os.path.join(JOB, "long.json"), "w", encoding="utf-8") as f:
-        json.dump(props, f, ensure_ascii=False)
+        json.dump(props, f, ensure_ascii=False)        # the redraw below draws on the old timeline
 
-    # the sound again, when a narration changed
+    # the sound again, when a narration changed or shots were cut (then on the new, shorter timeline)
     audio = old
-    if spoken_new:
+    kept_idx = [i for i in range(len(scenes)) if i not in cuts]
+    kept, new_starts, shift = cut_timeline(scenes, starts, cuts)
+    new_total = sum(sc["frames"] for sc in kept) - video.TRANSITION * (len(kept) - 1)
+    tempos = meta.get("tempos") or [1.0] * len(scenes)
+    if spoken_new or cuts:
         assets = {n: os.path.join(JOB, f"{n}.wav") for n in ("music", "whoosh", "hit")}
         silence = os.path.join(JOB, "silence.wav")
         clips = [os.path.join(JOB, f"en_long{i}.wav") if os.path.exists(os.path.join(JOB, f"en_long{i}.wav")) else silence
-                 for i in range(len(scenes))]
+                 for i in kept_idx]
         audio = os.path.join(work, "soundtrack.mp3")
-        video.master(clips, starts, [sc["kind"] for sc in scenes], total, assets, audio, log, meta.get("tempos"),
-                     sfx.cues(scenes, starts, FPS), meta.get("root_hz", 65.0))
+        video.master(clips, new_starts, [sc["kind"] for sc in kept], new_total, assets, audio, log,
+                     [tempos[i] for i in kept_idx], sfx.cues(kept, new_starts, FPS), meta.get("root_hz", 65.0))
 
     # only the changed shots are drawn again
     spans = ranges(edited, starts, frames)
@@ -279,7 +374,7 @@ def main() -> int:
         segs.append(seg)
     new = os.path.join(work, "long_video_en.mp4")
     encoder, args = video.CODECS["h264"]
-    graph = splice_filter(spans, video_frames(old))
+    graph = splice_filter(spans, video_frames(old), cut_frames(cuts, starts))
     cmd = ["-i", old, *sum((["-i", sg] for sg in segs), []), *(["-i", audio] if audio != old else []),
            "-filter_complex", graph, "-map", "[v]", "-map", f"{len(segs) + 1}:a" if audio != old else "0:a",
            "-c:v", encoder, *args, "-preset", "fast", "-c:a", "aac" if audio != old else "copy", *(["-b:a", "192k", "-ar", "48000"] if audio != old else []),
@@ -302,13 +397,45 @@ def main() -> int:
         text = c.get_object(Bucket=s.s3_bucket, Key=srt_key)["Body"].read().decode("utf-8")
         for k, words in spoken_new.items():
             text = patch_srt(text, starts[k], frames[k], words)
+        if cuts:
+            text = move_srt(text, starts, shift)
         c.put_object(Bucket=s.s3_bucket, Key=srt_key, Body=text.encode("utf-8"), ContentType="text/plain; charset=utf-8")
     except Exception as exc:        # the subtitles are a nicety; the video is fixed
         log(f"subtitles not updated: {type(exc).__name__}")
+    if cuts:                           # the saved script follows the cut video, so a next fix lines up with it
+        props["scenes"] = kept
+        props["captions"] = [{**cap, "from": f, "to": cap["to"] - (cap["from"] - f)} for cap in props["captions"]
+                             for f in [moved(cap["from"], starts, shift)] if f is not None]
+        props["reactions"] = [{**r, "at": f} for r in props.get("reactions") or []
+                              for f in [moved(r["at"], starts, shift)] if f is not None]
+        if props.get("subscribe"):
+            at = moved(props["subscribe"]["at"], starts, shift)
+            props["subscribe"] = None if at is None else {**props["subscribe"], "at": at}
+        with open(os.path.join(JOB, "long.json"), "w", encoding="utf-8") as f:
+            json.dump(props, f, ensure_ascii=False)
+        for i in range(len(scenes)):   # each shot's narration clip takes its new number
+            p = os.path.join(JOB, f"en_long{i}.wav")
+            if os.path.exists(p):
+                if i in cuts:
+                    os.remove(p)
+                else:
+                    os.replace(p, os.path.join(JOB, f"en_long_tmp{kept_idx.index(i)}.wav"))
+        for j in range(len(kept)):
+            p = os.path.join(JOB, f"en_long_tmp{j}.wav")
+            if os.path.exists(p):
+                os.replace(p, os.path.join(JOB, f"en_long{j}.wav"))
+        with open(os.path.join(JOB, "patch.json"), "w", encoding="utf-8") as f:
+            json.dump({**meta, "starts": new_starts, "total": new_total, "tempos": [tempos[i] for i in kept_idx]}, f)
     video.upload_state(s, JOB, folder, log)
     link = storage.link_for(s, key, c)
     from .mailer import send_email
-    send_email(s, "[Video fixed] " + folder.split("/")[-1][:80], f"The video was fixed in shots {', '.join(str(k + 1) for k in edited)}.\n\n{link}\n\n"
+    what = []
+    if edited:
+        what.append(f"rewritten in shots {', '.join(str(k + 1) for k in edited)}")
+    if cuts:
+        what.append(f"{len(cuts)} repeated shot(s) cut ({', '.join(str(k + 1) for k in cuts)}), "
+                    f"{(total - new_total) / FPS:.0f} s shorter")
+    send_email(s, "[Video fixed] " + folder.split("/")[-1][:80], f"The video was fixed: {'; '.join(what)}.\n\n{link}\n\n"
                "The Short and the thumbnail are as they were. The upload button of the first email now uploads the fixed video.", [], log)
     log(f"done: {link}")
     return 0

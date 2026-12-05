@@ -64,6 +64,39 @@ def test_feedback_with_no_usable_edits_returns_empty(monkeypatch):
     assert patch.feedback_edits([{"kind": "hook", "narration": "x"}], "fix it", None, lambda *a: None) == []
 
 
+def test_a_cut_shot_leaves_every_kept_frame_in_place():
+    T = patch.video.TRANSITION
+    frames = [100, 100, 100, 100, 100]
+    starts = [sum(frames[:i]) - i * T for i in range(5)]                 # 0, 85, 170, 255, 340
+    old_total = sum(frames) - T * 4
+    kept, new_starts, shift = patch.cut_timeline([{"frames": f} for f in frames], starts, [2])
+    assert [s["frames"] for s in kept] == [100, 100 - T, 100, 100]      # the shot before the cut loses its transition
+    removed = patch.cut_frames([2], starts)
+    assert removed == [(170, 255 + T)]
+    new_total = sum(s["frames"] for s in kept) - T * 3
+    assert old_total - new_total == removed[0][1] - removed[0][0]       # the video is shorter by exactly what was cut
+    assert shift == [0, 0, None, removed[0][1] - removed[0][0], removed[0][1] - removed[0][0]]
+    # shot 4 shows its frame T at the cut, in the cut video and in the saved script alike
+    assert new_starts[2] + T == removed[0][0]
+    assert patch.cut_runs([3, 1, 2, 6]) == [(1, 3), (6, 6)]
+    assert patch.moved(starts[3] + 20, starts, shift) == new_starts[2] + 20
+    assert patch.moved(starts[2] + 20, starts, shift) is None           # a cut shot's caption goes with it
+
+
+def test_the_splice_leaves_cut_frames_out():
+    g = patch.splice_filter([], 515, [(100, 215)])
+    assert "trim=start_frame=0:end_frame=100" in g and "trim=start_frame=215:end_frame=515" in g and "concat=n=2" in g
+    g = patch.splice_filter([(50, 149)], 515, [(100, 215)])             # a redrawn shot running into a cut
+    assert "[1:v]trim=start_frame=0:end_frame=50" in g and "concat=n=3" in g
+
+
+def test_repeats_are_found_by_their_words():
+    scenes = [{"narration": "A token bucket refills tokens at a steady rate and spends one per request."},
+              {"narration": "Sliding windows count requests over the last minute."},
+              {"narration": "Remember, the token bucket refills tokens at a steady rate, one spent per request."}]
+    assert patch.alike(scenes) == [(1, 3)]
+
+
 def test_new_captions_and_subtitles_replace_only_their_shot():
     words = [(0.0, 0.4, "Fixed"), (0.5, 0.9, "line")]
     caps = [{"from": 10, "to": 40, "text": "before"}, {"from": 110, "to": 140, "text": "old"}, {"from": 210, "to": 240, "text": "after"}]

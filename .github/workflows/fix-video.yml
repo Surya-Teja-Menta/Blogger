@@ -3,7 +3,9 @@ name: Fix a video
 # Fix a finished video and get it back in minutes (not hours): Actions -> Fix a video -> Run workflow. Only the shots that
 # change are spoken and drawn again; the rest is cut from the finished video. Works on videos made after this feature was
 # added (they save their working folder next to the video). See blogwriter/patch.py.
-#   feedback: just say what is wrong in plain words and the AI finds the shots and fixes them, e.g.
+#   (nothing): leave both boxes blank and the AI reviews the script itself, finds shots that repeat earlier ones and
+#             cuts them (a clean cut, nothing re-rendered, soundtrack remixed) or rewrites them
+#   feedback: or say what is wrong in plain words and the AI finds the shots and fixes them, e.g.
 #             "it keeps repeating the same points" / "the ending is weak" / "shot about caching is confusing"
 #   edits:    or give exact changes as JSON, e.g.  [{"shot": 12, "narration": "The corrected sentence."}]
 #                                                  [{"at": "3:12", "replace": {"colour": "color"}}]
@@ -12,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       feedback:
-        description: "What to fix, in plain words (e.g. 'it keeps repeating the same points - stop that'). The AI finds the shots and fixes them. Leave blank if you give exact JSON edits below"
+        description: "What to fix, in plain words (e.g. 'it keeps repeating the same points'). Leave BOTH boxes blank and the AI reviews the video itself: finds repeated shots, cuts or rewrites them"
         default: ""
       edits:
         description: 'Or exact changes as JSON: [{"shot": 12, "narration": "..."}] (shot = number from 1, or "at": "3:12"; also headline, kicker, label, replace). Leave blank to use the plain-words box above'
