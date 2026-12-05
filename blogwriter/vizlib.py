@@ -209,7 +209,7 @@ _t("orbits", "science", "planets orbiting a star under real gravity: closer plan
    "are swept in equal times", {"planets": ("texts", 1, 1, 3), "ecc": ("num", 0, 0.7, 0.3), "law2": ("bool", False)},
    {"planets": ["Mercury", "Venus", "Earth"], "ecc": 0.3, "law2": True},
    "orbit planet gravity kepler solar system astronomy astrophysics orbital sun satellite ellipse", (55, 55))
-_t("engine4", "mechanics", "a four-stroke engine cross-section: the piston, crank and valves move exactly as the crank geometry "
+_t("engine4", "mechanics", "a PISTON car engine only (never a jet, turbine or rocket engine: build those as a model3d), a four-stroke engine cross-section: the piston, crank and valves move exactly as the crank geometry "
    "says, the gas changes with each stroke, and the pressure-volume loop draws itself",
    {"labels": ("bool", True), "speed": ("int", 1, 3, 1),
     "stroke": ("choice", ("all", "intake", "compression", "power", "exhaust"), "all")}, {"labels": True, "speed": 1, "stroke": "all"},
@@ -219,6 +219,49 @@ _t("engine4", "mechanics", "a four-stroke engine cross-section: the piston, cran
 _t("gears", "mechanics", "a gear train whose teeth really mesh: each gear turns the other way, faster or slower by its tooth count",
    {"teeth": ("nums", 2, 4), "names": ("texts", 2, 0, 4)}, {"teeth": [24, 12, 18], "names": ["motor", "idler", "output"]},
    "gear gears teeth ratio torque speed transmission gearbox mesh mechanism", (60, 45))
+# a real 3D model of anything, built from parts (video/src/viz/three.jsx renders it with three.js)
+PART3D = {"kind": ("choice", ("box", "cylinder", "sphere", "cone", "capsule", "torus", "gear", "tube", "spring", "lathe", "extrude", "rotor"), "box"),
+          "label": ("text", 3), "on": ("text", 1), "size": ("nums", 1, 3), "pos": ("nums", 0, 3), "rot": ("nums", 0, 3),
+          "color": ("choice", ("steel", "brass", "copper", "dark", "white", "accent", "cool", "hot", "violet", "text", "muted"), "steel"),
+          "finish": ("choice", ("satin", "metal", "matte", "glass", "glow"), "satin"), "shell": ("bool", False),
+          "parent": ("int", -1, 23, -1), "motion": ("choice", ("none", "spin", "swing", "slide", "pulse", "orbit", "crank", "mesh", "flow"), "none"),
+          "drive": ("int", -1, 23, -1), "axis": ("choice", ("y", "x", "z"), "y"), "speed": ("num", 0, 3, 0.5),
+          "amount": ("num", 0, 20, 1), "phase": ("num", 0, 360, 0), "count": ("int", 3, 80, 20), "path": ("nums", 0, 30)}
+MAX_3D = 4               # 3D shots per video: each is drawn in software on the render machines (slow)
+MIN_3D_PARTS = 6         # fewer parts than this is a few plain blocks, not a model a viewer recognises
+_t("model3d", "3d", "a REAL 3D MODEL of a physical thing, built from 1-24 parts and lit like a product film: its shape, its inside "
+   "and how its parts move together (machines, engines, pumps, the heart and other organs, buildings, bridges, vehicles, "
+   "rockets, planets, devices, tools). Units: the model is about 4 wide, y is up, the middle at 0,0,0; \"pos\" x,y,z; \"rot\" "
+   "degrees about x,y,z. \"size\" by kind: box w,h,d | cylinder radius,height (along y) | cone radius,height | sphere radius | "
+   "capsule radius,length | torus ring radius,tube radius | gear pitch radius,thickness (flat in its own x-y, axle along z; "
+   "\"count\" = teeth) | tube radius, \"path\" = points x,y,z,x,y,z... | spring coil radius,length,wire radius (\"count\" = turns) | "
+   "lathe height, \"path\" = radii bottom to top (bottles, rockets, pistons, vases, nozzles) | extrude depth, \"path\" = outline "
+   "x,y,x,y... (brackets, wings, walls) | rotor blade-tip radius,depth,hub radius (a fan, propeller, compressor or turbine "
+   "stage; axle along y; \"count\" = blades). \"parent\": index of an earlier part it is fixed to (it moves with it). Motion: spin "
+   "(turns about \"axis\", \"speed\" turns a second) | swing (to and fro, \"amount\" x10 degrees) | slide (back and forth by "
+   "\"amount\") | pulse (beats, \"amount\" 0-1: a heart, lungs) | orbit (circles the middle about \"axis\") | crank (a piston "
+   "driven by the spinning part \"drive\": moves by the exact crank equation, \"amount\" = the crank's throw, \"axis\" = the "
+   "piston's line, \"phase\" degrees for other cylinders; its rod is drawn for it) | mesh (a gear driven by gear \"drive\": "
+   "placed touching it, turning at the true ratio) | flow (\"count\" glowing particles along tube \"drive\", or along itself "
+   "if it is a tube). \"shell\": true for an outer casing (the cutaway and xray views open it). \"label\" + \"on\" (one "
+   "word of the narration): the part lights up and is labelled when that word is spoken. \"view\": orbit (circle it) | push "
+   "(slow push in) | exploded (parts fly apart: what it is made of) | cutaway (the casing slices open: the inside) | xray "
+   "(the casing turns to glass) | still",
+   {"parts": ("list", 1, 24, PART3D), "view": ("choice", ("orbit", "push", "exploded", "cutaway", "xray", "still"), "orbit")},
+   {"view": "cutaway", "parts": [
+       {"kind": "box", "label": "engine block", "size": [2.2, 2.6, 1.6], "pos": [0, 0.9, 0], "color": "dark", "finish": "metal", "shell": True},
+       {"kind": "cylinder", "label": "crankshaft", "on": "crankshaft", "size": [0.55, 0.35], "pos": [0, -0.4, 0], "rot": [90, 0, 0],
+        "color": "steel", "finish": "metal", "motion": "spin", "axis": "y", "speed": 0.6},
+       {"kind": "lathe", "label": "piston", "on": "piston", "size": [0.6], "path": [0.48, 0.5, 0.5, 0.46], "pos": [0, 1.4, 0],
+        "color": "brass", "finish": "metal", "motion": "crank", "drive": 1, "axis": "y", "amount": 0.5},
+       {"kind": "cylinder", "label": "spark plug", "on": "spark", "size": [0.08, 0.5], "pos": [0, 2.45, 0], "color": "white"},
+       {"kind": "gear", "label": "timing gear", "size": [0.5, 0.15], "count": 20, "pos": [1.75, -0.4, 0], "rot": [0, 90, 0],
+        "color": "copper", "finish": "metal", "motion": "spin", "speed": 0.3},
+       {"kind": "gear", "size": [0.25, 0.15], "count": 10, "pos": [1.75, 0.4, 0], "color": "steel", "finish": "metal",
+        "motion": "mesh", "drive": 4}]},
+   "3d three dimensional model object machine engine device inside structure body organ anatomy heart lung building bridge "
+   "vehicle car rocket aircraft plane spacecraft satellite planet tool pump turbine motor valve piston gear assembly parts "
+   "mechanism shape cutaway exploded physical hardware", (55, 60))
 _t("rigidbody", "mechanics", "a real rigid-body physics scene (pendulum, chaos, lever, collision, pulley, ramp, Newton's cradle) "
    "where weights, joints and collisions behave as they really do. Settings by scene: pendulum (a weight 1-4, b start angle "
    "10-80 degrees); chaos (b start angle 90-165: two double pendulums started 3 degrees apart drift completely apart); lever "
@@ -997,12 +1040,52 @@ def _special(el: dict, why: List[str]) -> bool:
         if t == "histogram":
             el["values"] = [abs(v) for v in el["values"]]
             el["highlight"] = el["highlight"] if el["highlight"] < len(el["values"]) else -1
+    if t == "model3d":
+        _model3d(el)
     if t == "table":
         n = len(el["columns"])
         for r in el["rows"]:
             r["cells"] = (r["cells"] + [""] * n)[:n]
         el["where"] = [int(w) for w in el["where"] if 0 <= w < len(el["rows"])]
     return False
+
+
+def _model3d(el: dict) -> None:
+    """A 3D model's parts made consistent: sizes and places in range, a parent or drive only an earlier/other part that
+    exists, a driven gear in its driver's plane, a piston and its crank in the same frame, a motion that cannot work
+    (a crank without a spinning driver, a mesh without two gears, a flow without a pipe) turned off."""
+    parts = el["parts"]
+    clip = lambda v, lo, hi: round(min(hi, max(lo, v)), 3)            # noqa: E731
+    for k, p in enumerate(parts):
+        size = [clip(abs(v), 0.02, 30) for v in p["size"]] or [1.0]
+        p["size"] = (size + [size[0]] * 3)[:3]
+        p["pos"] = [clip(v, -30, 30) for v in (p["pos"] + [0, 0, 0])[:3]]
+        p["rot"] = [round(v % 360, 2) for v in (p["rot"] + [0, 0, 0])[:3]]
+        p["path"] = [clip(v, -30, 30) for v in p["path"]]
+        p["parent"] = p["parent"] if 0 <= p["parent"] < k else -1
+        p["drive"] = p["drive"] if 0 <= p["drive"] < len(parts) and p["drive"] != k else -1
+        if p["kind"] == "gear":
+            p["count"] = max(8, p["count"])
+        if p["kind"] == "lathe":
+            p["path"] = [abs(v) for v in p["path"]]
+        if p["kind"] == "tube" and len(p["path"]) < 6:      # a pipe without its path: a straight pipe of the length given
+            p["kind"] = "cylinder"
+    for k, p in enumerate(parts):
+        d = parts[p["drive"]] if p["drive"] >= 0 else None
+        if p["motion"] == "mesh" and not (d and d["kind"] == "gear" and p["kind"] == "gear" and d["motion"] in ("spin", "swing", "mesh")):
+            p["motion"] = "none"
+        elif p["motion"] == "mesh":
+            p["rot"], p["parent"] = list(d["rot"]), d["parent"]       # meshing gears share a plane and a frame
+        if p["motion"] == "crank" and not d:
+            p["motion"] = "none"
+        elif p["motion"] == "crank":
+            if d["motion"] not in ("spin", "swing"):
+                d["motion"], d["speed"] = "spin", d["speed"] or 0.5
+            p["parent"] = d["parent"]
+        tube = p if p["kind"] == "tube" else d
+        if p["motion"] == "flow" and not (tube and tube["kind"] == "tube" and len(tube["path"]) >= 6):
+            p["motion"] = "none"
+        p.pop("text", None)
 
 
 def catalogue(names: List[str]) -> str:
@@ -1038,7 +1121,8 @@ def catalogue(names: List[str]) -> str:
 
 # the pictures that run the real thing: they draw their own labels, and may be used in several shots of one video
 LIVE = {"nntrain", "optimizers", "orbits", "engine4", "gears", "rigidbody", "blackbox", "montecarlo", "randomwalk", "markov", "bayes",
-        "qubit", "qcircuit", "doubleslit", "molecule", "gaslaw", "equilibrium", "transit", "doppler", "binarycards", "illusion", "llmreal"}
+        "qubit", "qcircuit", "doubleslit", "molecule", "gaslaw", "equilibrium", "transit", "doppler", "binarycards", "illusion", "llmreal",
+        "model3d"}
 
 
 # Where each technique can be chosen (every one is also a part the diagram designer can draw):

@@ -12,6 +12,7 @@ import {Physics, Samples, seedOf} from "./stats";
 import {Cursor, Cycle, Grid, Network, Plot, Tree, Venn} from "./rich";
 import {Bars, Code, Flow, Surface3D, Wave} from "./rich2";
 import {VIZ} from "./viz";
+import {Model3D} from "./viz/three";
 import {HandText} from "./hand";
 import {Tex, useMathFonts} from "./math";
 import {delay, glide, pop} from "./motion";
@@ -152,7 +153,7 @@ export const DiagramScene = ({s, i, vertical}) => {
     if (t === "line" || t === "arrow") return pts([[X(e.x1), Y(e.y1)], [X(e.x2), Y(e.y2)]]);
     if (t === "bar") return [X(e.x), Y(e.y) - (e.h * (box.y1 - box.y0)) / 100, X(e.x + e.w), Y(e.y)];
     if (t === "icon") return around(X(e.x), Y(e.y), ((e.size || 8) * u) / 2);
-    if (t === "samples" || t === "physics" || t === "crowd" || RICH[t]) return [X(e.x), Y(e.y), X(e.x + e.w), Y(e.y + e.h)];
+    if (t === "samples" || t === "physics" || t === "crowd" || t === "model3d" || RICH[t]) return [X(e.x), Y(e.y), X(e.x + e.w), Y(e.y + e.h)];
     if (t === "shape") return around(X(e.x), Y(e.y), (e.size || 10) * u);
     if (t === "stamp") return around(X(e.x), Y(e.y), String(e.text || "").length * 30 + 60, 70);
     if (t === "label" || t === "tex" || t === "counter") {
@@ -207,7 +208,7 @@ export const DiagramScene = ({s, i, vertical}) => {
     if (e.fit && e.fit.at != null) keys.push({at: e.fit.at, box: b0});           // in close as the bell appears
   });
   // while a live part (samples, physics) is running it is the main event: every framing keeps it in view
-  const live = els.filter((e) => e.type === "samples" || e.type === "physics" || RICH[e.type]).map((e) => ({at: e.at ?? 0, box: boxOf(e)}));
+  const live = els.filter((e) => e.type === "samples" || e.type === "physics" || e.type === "model3d" || RICH[e.type]).map((e) => ({at: e.at ?? 0, box: boxOf(e)}));
   const framed = keys.map((key) => live.reduce((kk, l) => (key.at >= l.at
     ? {at: kk.at, box: [Math.min(kk.box[0], l.box[0]), Math.min(kk.box[1], l.box[1]), Math.max(kk.box[2], l.box[2]), Math.max(kk.box[3], l.box[3])]}
     : kk), key));
@@ -303,6 +304,9 @@ export const DiagramScene = ({s, i, vertical}) => {
       texts.push({k, x: X(e.x), y: Y(e.y), center: true, p: 1, op,
                   node: <Stamp text={e.text} at={e.at ?? 0} color={e.color === "accent" ? C.hot : c} seed={k + (i || 0)}
                                size={(fs[e.size] || fs.l) * fScale * 1.5}/>});
+    } else if (e.type === "model3d") {       // a WebGL canvas: placed as an HTML layer over the drawing, not inside the SVG
+      texts.push({k, x: X(e.x), y: Y(e.y), corner: true, p: 1, op,
+                  node: <Model3D e={e} w={X(e.x + e.w) - X(e.x)} h={Y(e.y + e.h) - Y(e.y)} frame={frame} end={s.frames || 300}/>});
     } else if (RICH[e.type]) {
       const Part = RICH[e.type];
       shapes.push(<g key={k} opacity={op}><Part e={{...e, color: c}} rect={[X(e.x), Y(e.y), X(e.x + e.w), Y(e.y + e.h)]} frame={frame}

@@ -195,6 +195,19 @@ llmreal): those run the real thing and draw their own labels, so give each the w
 stamp or other part on top of it (a short label may sit beside it); use them again in other shots when each shot shows another
 stage or setting (engine4 with stroke "exhaust" for the exhaust shot, "power" for the power shot). When a shot's WANTED names a part ("a "hashring" part ..."), build that shot around
 exactly that part, filled with this sentence's own things.
+3D OR 2D, chosen by what the sentence needs: a "model3d" part is a real 3D model. Use it when the viewer must SEE a physical
+thing: its shape, its inside, or how its parts move together (an engine, a pump, a gearbox, the heart, a bridge, a building,
+a rocket, a phone's insides, a planet). Build it like a model maker, so a viewer names it at a glance even without labels:
+its true silhouette first, then 8-20 parts in their true places and proportions. Lay long machines along x (a cylinder,
+lathe or rotor turned with "rot" [0,0,90]); make round bodies (fuselages, nacelles, nozzles, bottles, organs, chambers) as
+a "lathe" with 6-12 radii that swell and taper like the real outline; make vessels, pipes, wires and arches as curved
+"tube" paths; make blades as "rotor" stages, repeated where the real thing repeats them; put a "shell" casing round the
+insides when the view opens it. Never a stack of plain discs, boxes or balls standing in for the real shapes. Give the
+parts the narration names a "label" and their "on" word, use the real motions (crank, mesh, flow, spin, pulse) wherever the
+sentence is about how it works, and pick the view the sentence needs (exploded: what it is made of; cutaway or xray: the
+inside; orbit: the whole thing). Use 2D (the other parts above) for ideas, numbers, steps, comparisons and anything
+abstract: a flat picture explains those better, and a 3D model of an idea is just decoration. A model3d gives itself the
+whole region (w 55+, h 60+), draws its own labels, and nothing is put on top of it; at most {max3d} per video.
 {library}
 
 Shots (index | headline | narration | WANTED: the picture the writer asked for, when given; build that):
@@ -254,10 +267,12 @@ def prompt(scenes: List[dict], idx: List[int], title: str, mood: str, style: str
         context = " ".join(str(scenes[i].get(k, "")) for k in ("headline", "narration", "picture"))
         per_shot += vizlib.match(context, 7, used, title=title, seed=title)
     names = list(dict.fromkeys(wanted + per_shot))[:34]
+    if "model3d" not in names:            # the 3D model is always on offer: the designer decides 3D or 2D by the sentence
+        names.append("model3d")
     rows = "\n".join(f"{i} | {scenes[i].get('headline', '')} | {scenes[i].get('narration', '')}"
                      + (f" | WANTED: {scenes[i]['picture']}" if scenes[i].get("picture") else "") for i in idx)
     return PROMPT.format(title=title, mood=mood or "-", icons=" ".join(sorted(graphics.ICONS)), shots=rows,
-                         style=style + "\n" if style else "", library=vizlib.catalogue(names))
+                         style=style + "\n" if style else "", library=vizlib.catalogue(names), max3d=vizlib.MAX_3D)
 
 
 ICON_LIST = " ".join(sorted(graphics.ICONS))
@@ -813,6 +828,11 @@ def check(raw, scene: dict, verified: Callable[[str, str], bool], tex_ok: Callab
         why.append(f'stamp "{out[stamp]["text"]}" sat on another piece and was left out')
         out = without(out, {stamp})
         hit = collision(out)
+    while hit and any(out[k]["type"] == "model3d" for k in hit):     # a 3D model labels itself: what sits on it goes
+        other = hit[1] if out[hit[0]]["type"] == "model3d" else hit[0]
+        why.append(f"{describe(out[other])} sat on the 3D model and was left out")
+        out = without(out, {other})
+        hit = collision(out)
     if hit:                               # pieces on top of each other read badly; the shot keeps its other picture
         why.append(f"{describe(out[hit[0]])} and {describe(out[hit[1]])} overlap; move them apart")
         return None
@@ -846,6 +866,15 @@ def design(complete_json: Callable, scenes: List[dict], idx: List[int], title: s
                         d = None
                     elif d and not attempt and parts & used_parts([s for j, s in enumerate(scenes) if j != k]):
                         why.append(f'{", ".join(sorted(parts))} is already used in another shot: pick another part')
+                        d = None
+                    elif d and not attempt and any(el["type"] == "model3d" and len(el["parts"]) < vizlib.MIN_3D_PARTS
+                                                   for el in d["elements"]):
+                        why.append(f"the 3D model is too crude to recognise: build the real thing from {vizlib.MIN_3D_PARTS}-20 "
+                                   "parts with its true shapes (lathe outlines, curved tubes, rotors), not a few plain blocks")
+                        d = None
+                    if d and "model3d" in parts and sum(1 for j, s in enumerate(scenes) if j != k and any(
+                            el["type"] == "model3d" for el in (s.get("diagram") or {}).get("elements", []))) >= vizlib.MAX_3D:
+                        why.append(f"this video already has {vizlib.MAX_3D} 3D models (each is slow to draw): show this one in 2D")
                         d = None
                     if d:
                         scenes[k]["diagram"] = d
@@ -890,6 +919,8 @@ def timed(d: Optional[dict], words: List[tuple], frames: int, fps: int, lead: in
         turn = lead + 4 + round(span * k / max(1, len(els)))
         hit = frame_of(el["on"])
         el["at"] = min(hit, turn + (20 if k else 0)) if hit is not None else turn      # the first lands at once
+        if el["type"] == "model3d":       # each part of a 3D model lights up on its own word
+            el["parts"] = [{**p, "at": frame_of(p.get("on", ""))} for p in el.get("parts", [])]
         for motion in MOTIONS:
             if el.get(motion):
                 m = dict(el[motion])

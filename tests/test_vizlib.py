@@ -24,7 +24,7 @@ def test_every_technique_is_declared_drawn_and_its_example_passes_its_checks(mon
     monkeypatch.setattr(llmprobe, "probe", lambda text, **k: {"tokens": ["The", " cat", " sat", " on", " the"], "layer": 5, "head": 7,
                         "attn": [[1, 0, 0, 0, 0], [0.5, 0.5, 0, 0, 0], [0.3, 0.3, 0.4, 0, 0], [0.2, 0.2, 0.3, 0.3, 0], [0.1, 0.4, 0.1, 0.1, 0.3]],
                         "next": [[" mat", 0.3], [" floor", 0.1], [" couch", 0.05], [" ground", 0.04], [" table", 0.03]]})
-    assert len(vizlib.TECH) == 191
+    assert len(vizlib.TECH) == 192
     assert drawn_names() == set(vizlib.TECH)              # no technique without a component, no stray component
     for name, t in vizlib.TECH.items():
         el, why = {"type": name}, []
@@ -34,11 +34,11 @@ def test_every_technique_is_declared_drawn_and_its_example_passes_its_checks(mon
 
 
 def test_the_library_gives_100_plus_shot_kinds_20_plot_types_and_35_motion_graphics():
-    assert len(video.KINDS) + len(vizlib.SHOT_KINDS) == 165
+    assert len(video.KINDS) + len(vizlib.SHOT_KINDS) == 166
     assert len(video.PLOTS) + len(vizlib.PLOT_TYPES) == 20
     assert len(graphics.TYPES) + len(vizlib.GRAPHIC_TYPES) == 38
     roles = set(vizlib.SHOT_KINDS) | set(vizlib.PLOT_TYPES) | set(vizlib.GRAPHIC_TYPES)
-    assert roles == set(vizlib.TECH) and len(vizlib.SHOT_KINDS + vizlib.PLOT_TYPES + vizlib.GRAPHIC_TYPES) == 191
+    assert roles == set(vizlib.TECH) and len(vizlib.SHOT_KINDS + vizlib.PLOT_TYPES + vizlib.GRAPHIC_TYPES) == 192
     fams = {t["fam"] for t in vizlib.TECH.values()}
     assert {"system", "chart", "ml", "dl", "llm", "genai", "k8s", "ops", "pattern", "paper", "data", "explain"} <= fams
 
@@ -182,3 +182,51 @@ def test_a_box_never_runs_off_the_canvas():
                       lambda t: True, [])
     box = d["elements"][0]
     assert box["x"] + box["w"] <= 97 and box["y"] + box["h"] <= 97
+
+
+def test_a_3d_model_is_made_consistent_and_its_parts_light_on_their_words():
+    el, why = {"type": "model3d"}, []
+    raw = {"view": "exploded", "parts": [
+        {"kind": "cylinder", "size": [0.5, 0.3], "motion": "none"},                                  # 0: a crank that does not turn
+        {"kind": "lathe", "label": "piston", "on": "piston", "size": [0.6], "path": [0.5, -0.4], "pos": [0, 1.5],
+         "motion": "crank", "drive": 0, "amount": 0.5, "parent": 3},                                 # parent later than itself
+        {"kind": "gear", "size": [0.5, 0.1], "count": 4, "rot": [10, 0, 0], "motion": "spin"},     # 2: too few teeth
+        {"kind": "gear", "size": [0.3], "count": 12, "rot": [0, 0, 0], "motion": "mesh", "drive": 2},
+        {"kind": "box", "motion": "mesh", "drive": 2},                                               # a box cannot mesh
+        {"kind": "sphere", "motion": "flow", "drive": 0},                                            # no pipe to flow along
+        {"kind": "box", "size": [99, -2], "pos": [50, 0, 0, 7], "drive": 6}]}                        # drive to itself
+    assert not vizlib.fill(el, raw, "the piston moves", ok, why), why
+    p = el["parts"]
+    assert p[0]["motion"] == "spin" and p[1]["parent"] == -1 and p[1]["path"] == [0.5, 0.4]       # a crank needs a turning driver
+    assert p[2]["count"] == 8 and p[3]["rot"] == p[2]["rot"]                                    # meshing gears share a plane
+    assert p[4]["motion"] == "none" and p[5]["motion"] == "none"
+    assert p[6]["size"] == [30, 2.0, 30] and p[6]["pos"] == [30, 0, 0] and p[6]["drive"] == -1
+    timed = diagram.timed({"elements": [{**el, "on": "", "x": 5, "y": 5, "w": 90, "h": 90}]},
+                          [(0.0, 0.3, "the"), (0.4, 0.9, "piston"), (1.0, 1.4, "moves")], 120, 30, 6)
+    parts = timed["elements"][0]["parts"]
+    assert parts[1]["at"] == 18 and parts[0]["at"] is None                                      # lit when "piston" is said
+    assert "model3d" in vizlib.LIVE and vizlib.MAX_3D == 4
+
+
+def test_the_3d_model_is_always_on_offer_and_capped_per_video():
+    scenes = [{"headline": "Interest", "narration": "Compound interest grows on itself."} for _ in range(6)]
+    assert '"model3d"' in diagram.prompt(scenes, [0], "Money basics", "calm")
+    for s in scenes[:4]:
+        s["diagram"] = {"elements": [{"type": "model3d"}]}
+    item = {"scene": 5, "elements": [{"type": "model3d", "x": 5, "y": 5, "w": 90, "h": 90, "view": "orbit",
+                                      "parts": [{"kind": "sphere", "size": [1]}]}]}
+    logs = []
+    made = diagram.design(lambda *a, **k: [item], scenes, [5], "Planets", "calm", ok, lambda t: True, logs.append)
+    assert made == 0 and not scenes[5].get("diagram") and any("3D models" in m for m in logs)
+
+
+def test_a_crude_3d_model_is_sent_back_once_and_a_pipe_without_a_path_stays_a_pipe():
+    scenes = [{"headline": "The heart", "narration": "Four chambers pump blood."}]
+    crude = {"scene": 0, "elements": [{"type": "model3d", "x": 5, "y": 5, "w": 90, "h": 90, "view": "orbit",
+                                       "parts": [{"kind": "sphere", "size": [1]}, {"kind": "tube", "size": [0.2, 3]}]}]}
+    full = {"scene": 0, "elements": [{**crude["elements"][0], "parts": crude["elements"][0]["parts"] * 3}]}
+    replies, logs = [[crude], [full]], []
+    made = diagram.design(lambda *a, **k: replies.pop(0), scenes, [0], "Heart", "calm", ok, lambda t: True, logs.append)
+    parts = scenes[0]["diagram"]["elements"][0]["parts"]
+    assert made == 1 and len(parts) == 6 and any("too crude" in m for m in logs)
+    assert parts[1]["kind"] == "cylinder" and parts[1]["size"][1] == 3                         # a tube with no path: a pipe
