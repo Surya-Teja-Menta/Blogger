@@ -248,11 +248,16 @@ def fit(words: list, wav: str, frames: int) -> list:
 
 
 def pick_folder(client, bucket: str, want: str = "") -> str:
-    keys = [o for o in client.list_objects_v2(Bucket=bucket, Prefix="videos/").get("Contents", []) if o["Key"].endswith("/state.zip")]
+    """The newest video folder that has both its saved state and its finished video (the state is saved before the
+    render: a video still rendering, or whose render failed, has a state but nothing to fix yet)."""
+    objs = client.list_objects_v2(Bucket=bucket, Prefix="videos/").get("Contents", [])
+    done = {o["Key"].rsplit("/", 1)[0] for o in objs if o["Key"].endswith("/long_video_en.mp4")}
+    keys = [o for o in objs if o["Key"].endswith("/state.zip") and o["Key"].rsplit("/", 1)[0] in done]
     if want:
         keys = [o for o in keys if want in o["Key"]]
     if not keys:
-        raise RuntimeError("no saved video state found (a video made before this feature has none; make a new one)")
+        raise RuntimeError("no finished video with a saved state found (a video still rendering, or made before this "
+                           "feature, cannot be fixed)")
     return max(keys, key=lambda o: o["LastModified"])["Key"].rsplit("/", 1)[0]
 
 

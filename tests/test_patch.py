@@ -105,3 +105,13 @@ def test_new_captions_and_subtitles_replace_only_their_shot():
     srt = "1\n00:00:00,300 --> 00:00:01,300\nbefore\n\n2\n00:00:03,700 --> 00:00:04,500\nold\n\n3\n00:00:07,000 --> 00:00:08,000\nafter\n"
     out = patch.patch_srt(srt, 100, 100, words)
     assert "old" not in out and "before" in out and "after" in out and "Fixed line" in out
+
+
+def test_a_video_still_rendering_is_never_picked_to_fix():
+    class Client:
+        def list_objects_v2(self, **kw):
+            return {"Contents": [{"Key": "videos/a/state.zip", "LastModified": 1}, {"Key": "videos/a/long_video_en.mp4", "LastModified": 1},
+                                 {"Key": "videos/b/state.zip", "LastModified": 2}]}      # b: saved, still rendering
+    assert patch.pick_folder(Client(), "bucket") == "videos/a"
+    with pytest.raises(RuntimeError):
+        patch.pick_folder(Client(), "bucket", "b")
