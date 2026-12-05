@@ -1,6 +1,6 @@
 name: Make one topic
 
-# The shared job behind "Make a video" and "Make a course": research one topic, write the report and make the
+# The shared job behind "Make a video" (through the Video queue): research one topic, write the report and make the
 # videos (emailed for review, never posted). A long video is rendered on several machines at once (one part
 # each), then joined, checked and delivered. Called once per topic or lesson, in parallel.
 on:

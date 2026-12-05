@@ -6,7 +6,7 @@ Each lesson knows its place: what came before (so it recalls only what it needs)
 
 The course lives in the repo as courses/<slug>.json (public: nothing private is stored).
 
-CLI (used by the "Make a course" workflow):
+CLI (its workflow was removed on 2026-12-05; the course files and lesson plumbing remain):
   python blogwriter/course.py plan "Machine Learning" --level basic [--syllabus "topics; you; want"] [--max 0]
   python blogwriter/course.py next SLUG [--take N]       (marks the next lessons as started; prints the matrix)
   python blogwriter/course.py done SLUG LESSON_ID --ok | --failed
