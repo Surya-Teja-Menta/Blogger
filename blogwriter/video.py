@@ -590,8 +590,8 @@ def voice_sample(settings: Settings, job: str, log: Callable[[str], None]) -> Op
         _client(settings).download_file(settings.s3_bucket, key, raw)
         ffmpeg(["-i", raw, "-ac", "1", "-ar", "24000", "-af", "loudnorm=I=-18:TP=-2", ref])
         return ref
-    except Exception as exc:                     # no sample, no access: the usual voice speaks
-        log(f"[voice] no voice sample at {key} ({type(exc).__name__}): using the standard voice")
+    except Exception as exc:                     # no sample, no access: the cloned voice cannot be made (the video stops)
+        log(f"[voice] no voice sample at {key} ({type(exc).__name__}): the owner's voice cannot be made")
         return None
     finally:
         if os.path.exists(raw):

@@ -68,7 +68,7 @@ jobs:
 
       - name: Voice cloning environment
         if: inputs.video && vars.NARRATOR_VOICE != 'standard'
-        continue-on-error: true       # without it the standard voice speaks: a video is never lost to this step
+        continue-on-error: true       # without it the owner's voice cannot be made here; the voice farm may still deliver it, else the video stops
         run: |
           ready() { .voice/bin/python -c "import chatterbox, faster_whisper" 2>/dev/null; }
           if ! ready; then
@@ -77,7 +77,7 @@ jobs:
             .voice/bin/pip install -q chatterbox-tts==0.1.7 faster-whisper
           fi
           if ready; then echo "VOICE_PYTHON=$GITHUB_WORKSPACE/.voice/bin/python" >> "$GITHUB_ENV"
-          else echo "the voice environment did not install: the standard voice will speak"; fi
+          else echo "the voice environment did not install: only the voice farm can speak this video (else it stops)"; fi
 
       # the delivered video is H.264 (plays on every device; AV1 stalled on the owner's): Ubuntu's ffmpeg has libx264
       - name: Video encoder (H.264)

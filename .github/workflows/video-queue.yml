@@ -71,6 +71,45 @@ jobs:
           export APPLY='python3 blogwriter/videoqueue.py pop "$ID" "$FLAG"'
           cp .github/scripts/commit.sh "$RUNNER_TEMP/commit.sh"
           bash "$RUNNER_TEMP/commit.sh"
+      # this run is started by github-actions[bot], so GitHub sends the owner no failure email, and the pipeline only
+      # emails a finished video: without this a failed video simply never arrived
+      - name: Tell the owner the video failed
+        if: needs.make.result != 'success'
+        continue-on-error: true
+        env:
+          TOPIC: ${{ needs.next.outputs.topic }}
+          RESULT: ${{ needs.make.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || vars.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || vars.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER || vars.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM || vars.MAIL_FROM }}
+          MAIL_TO: ${{ secrets.MAIL_TO || vars.MAIL_TO }}
+        run: |
+          python3 - <<'EOF'
+          import os, smtplib, ssl
+          from email.message import EmailMessage
+          e = os.environ.get
+          to = [x.strip() for x in e("MAIL_TO", "").replace(";", ",").split(",") if x.strip()]
+          if not (e("SMTP_HOST") and to):
+              raise SystemExit("email is not set up: nothing sent")
+          msg = EmailMessage()
+          msg["From"], msg["To"] = e("MAIL_FROM") or e("SMTP_USER"), ", ".join(to)
+          msg["Subject"] = f"[Video FAILED] {e('TOPIC', '')[:120]}"
+          msg.set_content(f"The video \"{e('TOPIC')}\" was not made ({e('RESULT')}).\n\n"
+                          f"What went wrong is in the run: {e('RUN_URL')}\n\n"
+                          "It has left the line (listed as failed in queue/done.jsonl). Run Make a video again to retry.")
+          port, ctx = int(e("SMTP_PORT") or 587), ssl.create_default_context()
+          s = smtplib.SMTP_SSL(e("SMTP_HOST"), port, context=ctx, timeout=60) if port == 465 else smtplib.SMTP(e("SMTP_HOST"), port, timeout=60)
+          with s:
+              if port != 465 and s.has_extn("starttls"):
+                  s.starttls(context=ctx)
+              if e("SMTP_USER") and e("SMTP_PASSWORD"):
+                  s.login(e("SMTP_USER"), e("SMTP_PASSWORD"))
+              s.send_message(msg)
+          print("failure email sent")
+          EOF
       - name: Start the next video
         env:
           GH_TOKEN: ${{ github.token }}
