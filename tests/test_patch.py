@@ -35,6 +35,35 @@ def test_only_the_changed_shots_are_drawn_again_and_neighbours_merge():
     assert "concat=n=1" in patch.splice_filter([(0, 514)], 515)          # the whole video drawn again
 
 
+def test_plain_feedback_becomes_shot_edits(monkeypatch):
+    scenes = [{"kind": "hook", "narration": "What is a cache?"},
+              {"kind": "diagram", "narration": "A cache is a fast store."},
+              {"kind": "list", "narration": "A cache is a fast store."}]      # shot 3 repeats shot 2
+    seen = {}
+
+    class FakeLLM:
+        def __init__(self, s, log): pass
+        def complete_json(self, prompt, **kw):
+            seen["prompt"] = prompt
+            return {"edits": [{"shot": 3, "narration": "So caches also go stale, and that is its own headache."},
+                              {"foo": "bar"}]}                                 # the junk edit is dropped
+
+    monkeypatch.setattr(patch, "LLMClient", FakeLLM)
+    edits = patch.feedback_edits(scenes, "it keeps repeating the same point", None, lambda *a: None)
+    assert edits == [{"shot": 3, "narration": "So caches also go stale, and that is its own headache."}]
+    assert "it keeps repeating the same point" in seen["prompt"] and "3. [list]" in seen["prompt"]
+
+
+def test_feedback_with_no_usable_edits_returns_empty(monkeypatch):
+    class FakeLLM:
+        def __init__(self, s, log): pass
+        def complete_json(self, prompt, **kw):
+            raise patch.LLMError("no provider")
+
+    monkeypatch.setattr(patch, "LLMClient", FakeLLM)
+    assert patch.feedback_edits([{"kind": "hook", "narration": "x"}], "fix it", None, lambda *a: None) == []
+
+
 def test_new_captions_and_subtitles_replace_only_their_shot():
     words = [(0.0, 0.4, "Fixed"), (0.5, 0.9, "line")]
     caps = [{"from": 10, "to": 40, "text": "before"}, {"from": 110, "to": 140, "text": "old"}, {"from": 210, "to": 240, "text": "after"}]

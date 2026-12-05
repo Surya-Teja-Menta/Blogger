@@ -2002,10 +2002,14 @@ class VideoMaker:
             first = ('Its first shot is the opening (see "Opening") and has "act": "".' if k == 0 and r == 0 else
                      f'Its first shot has "act": "{name}"; every other shot has "act": "".' if r == 0 else
                      'Every shot has "act": "".')
+            covered = "; ".join(" ".join((sc.get("headline") or sc.get("narration", "")).split()[:8])
+                                for sc in scenes if str(sc.get("narration", "")).strip())
+            prev = (f'Already said in earlier shots - do NOT define, introduce or re-explain any of these again, only '
+                    f'build past them with new depth: {covered}.\nThe part before ended with: '
+                    f'"{scenes[-1].get("narration", "")}"') if scenes else ""
             ask = rules + fill(ACT, outline=listing, k=k + 1, n=len(parts), title=name + piece,
                                beats="\n".join(f"- {b}" for b in beats), lo=lo, hi=lo + max(3, lo // 3),
-                               words=target, first=first,
-                               prev=f'The part before ended with: "{scenes[-1].get("narration", "")}"' if scenes else "")
+                               words=target, first=first, prev=prev)
             got, note = [], ""
             for _ in range(3):            # a part that comes back empty or far too short is asked for again
                 try:

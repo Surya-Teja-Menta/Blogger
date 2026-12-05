@@ -28,9 +28,28 @@ from typing import List, Optional, Tuple
 
 from . import sfx, storage, video
 from .config import Settings
+from .llm import LLMClient, LLMError
 
 FPS, LEAD = video.FPS, video.LEAD
 JOB = os.path.join(video.VIDEO_APP, "public", "job")
+
+FEEDBACK_PROMPT = """The owner watched this finished video and wrote a note on what to fix:
+"[feedback]"
+
+Here is the whole script, one line per shot ([n] shots): shot number, [kind] and the spoken narration.
+[rows]
+
+Work out the SMALLEST set of shot changes that answers the note, and return JSON:
+{"edits": [{"shot": <shot number, 1 = the first>, "narration": "<the new spoken line>"}]}
+Rules:
+- Touch only the shots the note is about; leave every other shot out.
+- If the note is that the video repeats itself, find the shots that say the same thing again and rewrite each repeat
+  so it says something NEW that moves the video on (a further detail, example or consequence). Never blank a shot out:
+  every shot keeps a full spoken line.
+- Each new narration stays within a few words of the length of the line it replaces (the shot's picture lasts a fixed time).
+- Keep the narrator's voice and every fact; invent no new numbers.
+- Instead of (or as well as) narration you may set "headline", "kicker" or "label" (a shot's on-screen words), or
+  "replace": {"old wording": "new wording"} to change a word everywhere in a shot."""
 
 
 # ------------------------------------------------------------------------------------------ finding and changing shots
@@ -165,12 +184,29 @@ def pick_folder(client, bucket: str, want: str = "") -> str:
     return max(keys, key=lambda o: o["LastModified"])["Key"].rsplit("/", 1)[0]
 
 
+def feedback_edits(scenes: List[dict], feedback: str, s: Settings, log) -> list:
+    """The owner's plain-English note turned into patch edits: the model reads the whole numbered script and returns
+    [{"shot": n, "narration": "..."}] changes (same kind the Fix-a-video workflow takes as JSON). Used when feedback
+    was given instead of hand-written edits, e.g. "it keeps repeating the same points"."""
+    rows = "\n".join(f'{i + 1}. [{sc.get("kind")}] {str(sc.get("narration", "")).strip()}' for i, sc in enumerate(scenes))
+    prompt = (FEEDBACK_PROMPT.replace("[feedback]", " ".join(feedback.split()))
+              .replace("[n]", str(len(scenes))).replace("[rows]", rows))
+    try:
+        reply = LLMClient(s, log).complete_json(prompt, max_tokens=6000)
+    except LLMError as exc:
+        log(f"the feedback could not be turned into edits: {str(exc)[:120]}")
+        return []
+    raw = (reply.get("edits") if isinstance(reply, dict) else reply) or []
+    return [e for e in raw if isinstance(e, dict) and (e.get("shot") is not None or e.get("at") is not None)][:40]
+
+
 def main() -> int:
     log = print
     s = Settings.from_env()
     edits = json.loads(os.environ.get("PATCH_EDITS") or "[]")
-    if not edits:
-        log("no edits given")
+    feedback = (os.environ.get("PATCH_FEEDBACK") or "").strip()
+    if not edits and not feedback:
+        log("no edits and no feedback given")
         return 1
     c = storage._client(s)
     folder = pick_folder(c, s.s3_bucket, os.environ.get("PATCH_RUN", "").strip())
@@ -190,6 +226,12 @@ def main() -> int:
         meta = json.load(f)
     scenes, starts, total = props["scenes"], meta["starts"], meta["total"]
     frames = [sc["frames"] for sc in scenes]
+    if not edits:                      # feedback in plain words: the model works out which shots to change
+        edits = feedback_edits(scenes, feedback, s, log)
+        if not edits:
+            log("the feedback did not map to any shot change")
+            return 1
+        log(f"feedback -> {len(edits)} edit(s): " + json.dumps(edits, ensure_ascii=False)[:400])
     edited, spoken_new = [], {}
     for e in edits:
         k = locate(starts, frames, e)

@@ -1,17 +1,23 @@
 name: Fix a video
 
-# Change one thing in a finished video and get the whole video back in minutes (not hours): Actions -> Fix a video -> Run
-# workflow. Only the shots you change are spoken and drawn again; the rest is cut from the finished video. Works on videos
-# made after this feature was added (they save their working folder next to the video). See blogwriter/patch.py.
-#   edits: JSON, e.g.  [{"shot": 12, "narration": "The corrected sentence."}]
-#                      [{"at": "3:12", "replace": {"colour": "color"}}]
-#                      [{"shot": 5, "headline": "A better title", "label": "New label"}]
+# Fix a finished video and get it back in minutes (not hours): Actions -> Fix a video -> Run workflow. Only the shots that
+# change are spoken and drawn again; the rest is cut from the finished video. Works on videos made after this feature was
+# added (they save their working folder next to the video). See blogwriter/patch.py.
+#   feedback: just say what is wrong in plain words and the AI finds the shots and fixes them, e.g.
+#             "it keeps repeating the same points" / "the ending is weak" / "shot about caching is confusing"
+#   edits:    or give exact changes as JSON, e.g.  [{"shot": 12, "narration": "The corrected sentence."}]
+#                                                  [{"at": "3:12", "replace": {"colour": "color"}}]
+#                                                  [{"shot": 5, "headline": "A better title", "label": "New label"}]
 on:
   workflow_dispatch:
     inputs:
+      feedback:
+        description: "What to fix, in plain words (e.g. 'it keeps repeating the same points - stop that'). The AI finds the shots and fixes them. Leave blank if you give exact JSON edits below"
+        default: ""
       edits:
-        description: 'Changes as JSON: [{"shot": 12, "narration": "..."}] (shot = number from 1, or "at": "3:12"; also headline, kicker, label, replace)'
-        required: true
+        description: 'Or exact changes as JSON: [{"shot": 12, "narration": "..."}] (shot = number from 1, or "at": "3:12"; also headline, kicker, label, replace). Leave blank to use the plain-words box above'
+        required: false
+        default: ""
       video:
         description: "Which video: part of its folder name (blank = the newest)"
         default: ""
@@ -91,6 +97,7 @@ jobs:
       - name: Fix the video
         env:
           PATCH_EDITS: ${{ inputs.edits }}
+          PATCH_FEEDBACK: ${{ inputs.feedback }}
           PATCH_RUN: ${{ inputs.video }}
           VOICE_FARM: "off"          # one or two lines: spoken on this machine
         run: python -u -m blogwriter.patch
