@@ -130,7 +130,8 @@ export const wordEnter = (p, size, k) => {
     case "swing": return {opacity: q, transform: `rotate(${(1 - p) * -35}deg)`, transformOrigin: "left bottom"};
     case "stretch": return {opacity: q, transform: `scaleX(${0.2 + 0.8 * p})`, transformOrigin: "left center"};
     case "fade": return {opacity: ease(q)};
-    case "pop": return {opacity: q, transform: `scale(${p < 1 ? 0.5 + 0.6 * p : 1.1 - 0.1 * Math.min(1, (p - 1) * 10)})`};
+    // lands at exactly 1: the old curve settled at 1.1, so long words grew into their neighbours ("Defendinginfrastructure")
+    case "pop": return {opacity: q, transform: `scale(${0.5 + 0.5 * p})`};
     case "split": return {clipPath: `inset(0 ${(1 - q) * 50}% 0 ${(1 - q) * 50}%)`};
     case "cascade": return {opacity: q, transform: `translateY(${(1 - p) * size * (0.4 + 0.25 * (k % 4))}px)`};
     default: return {opacity: clamp(p * 1.4), filter: `blur(${(1 - q) * 14}px)`,

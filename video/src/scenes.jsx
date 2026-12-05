@@ -615,10 +615,11 @@ export const QuoteScene = ({s, i, vertical}) => {
                        transform: `translateY(${(1 - p) * 40}px) scale(${0.6 + 0.4 * p})`, transformOrigin: centred ? "center" : "left",
                        paddingTop: split ? 150 : 0, textShadow: `0 0 60px ${alpha(C.accent, 0.4)}`}}>&ldquo;</div>
           <div style={split ? {flex: 1} : undefined}>
-          <div style={{fontFamily: FONT.body, fontWeight: 700, fontSize: vertical ? 56 : 64, lineHeight: 1.3, color: C.text}}>
+          <div style={{fontFamily: FONT.body, fontWeight: 700, fontSize: vertical ? 56 : 64, lineHeight: 1.3, color: C.text,
+                       display: "flex", flexWrap: "wrap", columnGap: 16, justifyContent: centred ? "center" : "flex-start"}}>
             {words.map((w, k) => {
               const on = clamp(shown - k + 1);
-              return <span key={k} style={{opacity: 0.18 + 0.82 * on, display: "inline-block", marginRight: 16,
+              return <span key={k} style={{opacity: 0.18 + 0.82 * on, display: "inline-block",
                                            transform: `translateY(${(1 - on) * 8}px)`}}>{w}</span>;
             })}
           </div>

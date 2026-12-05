@@ -60,13 +60,16 @@ const Caption = ({captions, vertical, aside = 0}) => {
                  top: vertical ? "74%" : undefined, bottom: vertical ? undefined : 34,
                  textAlign: !vertical && layoutOf().capAlign === "left" ? "left" : "center", transform: `scale(${0.9 + 0.1 * pop})`,
                  transformOrigin: !vertical && layoutOf().capAlign === "left" ? "left center" : "center"}}>
-      <span data-caption="1" style={{display: "inline-block", fontSize: vertical ? 62 : 40, lineHeight: 1.35, ...look.box}}>
+      {/* gaps only between words: a space after the last word too left the pill wider on its right than its left */}
+      <span data-caption="1" style={{display: "inline-flex", flexWrap: "wrap", columnGap: "0.45em", alignItems: "baseline",
+                                     justifyContent: !vertical && layoutOf().capAlign === "left" ? "flex-start" : "center",
+                                     fontSize: vertical ? 62 : 40, lineHeight: 1.35, ...look.box}}>
         {words.map((w, k) => {
           const start = acc;
           acc += w.length + 1;
           const on = spoken >= start && spoken < acc;
-          return <span key={k} style={{display: "inline-block", marginRight: "0.45em",     // the gap grows with the font,
-                                       ...look.word(on)}}>{w}</span>;                  // so a lit word's pop never closes it
+          return <span key={k} style={{display: "inline-block",     // the gap grows with the font,
+                                       ...look.word(on)}}>{w}</span>;  // so a lit word's pop never closes it
         })}
       </span>
     </div>
@@ -80,11 +83,13 @@ const Letterbox = ({spans, vertical}) => {
   if (vertical || C.clean) return null;
   const k = spans.reduce((m, [a, b]) => Math.max(m, Math.min(clamp((frame - a) / 12), clamp((b - frame) / 16))), 0);
   if (k <= 0) return null;
-  const h = height * 0.1 * (1 - Math.pow(1 - k, 3));
+  // 6% of the frame: at 10% the bars covered the kicker pill at the top and the labels at the bottom of the opening shot;
+  // every shot keeps its content out of this band (the layout audit reports text under a bar as "text-under-film-bar")
+  const h = height * 0.06 * (1 - Math.pow(1 - k, 3));
   return (
     <>
-      <div style={{position: "absolute", left: 0, right: 0, top: 0, height: h, background: "#000"}}/>
-      <div style={{position: "absolute", left: 0, right: 0, bottom: 0, height: h, background: "#000"}}/>
+      <div data-filmbar="1" style={{position: "absolute", left: 0, right: 0, top: 0, height: h, background: "#000"}}/>
+      <div data-filmbar="1" style={{position: "absolute", left: 0, right: 0, bottom: 0, height: h, background: "#000"}}/>
     </>
   );
 };

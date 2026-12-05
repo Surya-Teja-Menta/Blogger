@@ -60,15 +60,19 @@ export const Words = ({text = "", highlight = "", size = 110, delay = 0, color, 
     );
   }
   return (
+    // a wrapping row with a gap only BETWEEN words: a space after every word (the old margin) pushed each centred line
+    // half a space to the left and let the last word of a right-aligned line stop short of the edge
     <div style={{fontFamily: font || FONT.display, fontSize: size, lineHeight, color: color || C.text, textAlign: align, maxWidth,
                  fontWeight: weight || (display ? C.weight : 700), letterSpacing: display && C.upper ? 1 : -0.5,
-                 textTransform: display && C.upper ? "uppercase" : "none", perspective: 800}}>
+                 textTransform: display && C.upper ? "uppercase" : "none", perspective: 800,
+                 display: "flex", flexWrap: "wrap", columnGap: size * 0.24, alignItems: "baseline",
+                 justifyContent: align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start"}}>
       {words.map((w, i) => {
         const p = pop(frame - delay - i * (C.stagger ?? 2.5));
         const marked = marks.has(w.toLowerCase().replace(/[^\p{L}\p{N}$%.]/gu, ""));
         const sweep = clamp((frame - (markAt ?? delay + words.length * 2.5 + 4)) / 8);
         return (
-          <span key={i} style={{display: "inline-block", marginRight: size * 0.24, ...wordEnter(p, size, i),
+          <span key={i} style={{display: "inline-block", ...wordEnter(p, size, i),
                                 ...(C.look && C.look.misregister ? {textShadow: `${size * 0.06}px ${size * 0.06}px 0 ${alpha(C[C.look.misregister] || C.hot, 0.6)}`} : {}),
                                 padding: marked ? `0 ${size * 0.1}px` : 0, borderRadius: size * 0.08,
                                 color: marked && sweep > 0.35 ? (C.light ? "#fff" : C.bg) : undefined,
