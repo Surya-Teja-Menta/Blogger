@@ -52,9 +52,8 @@ Rules:
 - Instead of (or as well as) narration you may set "headline", "kicker" or "label" (a shot's on-screen words), or
   "replace": {"old wording": "new wording"} to change a word everywhere in a shot."""
 # no note given: the reviewer looks for what a viewer would mind most, repeats above all
-AUTO_NOTE = ("No note was given: review it yourself as a demanding viewer. Above all find shots that say again what an "
-             "earlier shot already said (the same definition, example or point re-explained), then anything confusing or "
-             "wrong. Fix only clear problems.")
+AUTO_NOTE = ("No note was given: review it yourself as a demanding viewer who hears it once, start to end, and fix only "
+             "clear problems of these kinds (repeats first):\n" + video.STORY_PROBLEMS)
 
 
 # ------------------------------------------------------------------------------------------ finding and changing shots
@@ -221,11 +220,7 @@ def move_srt(text: str, starts: List[int], shift: list) -> str:
     return video.srt(cues)
 
 
-def alike(scenes: List[dict], at_least: float = 0.5) -> List[Tuple[int, int]]:
-    """Shot pairs (1-based) whose narration shares most of its words: the likely repeats, a hint for the reviewer."""
-    bags = [{w for w in re.findall(r"[a-z]{4,}", str(sc.get("narration", "")).lower())} for sc in scenes]
-    return [(i + 1, j + 1) for i in range(len(bags)) for j in range(i + 1, len(bags))
-            if len(bags[i]) >= 4 and len(bags[j]) >= 4 and len(bags[i] & bags[j]) / len(bags[i] | bags[j]) >= at_least]
+alike = video.alike          # the same repeat detector the story editor uses before a video is made
 
 
 def video_frames(path: str) -> int:

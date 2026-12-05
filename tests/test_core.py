@@ -1087,6 +1087,8 @@ def test_video_script_keeps_only_verified_numbers_and_adds_the_closing_scene():
 
     class FakeLLM:
         def complete_json(self, prompt, **kw):
+            if prompt.startswith("You are the story editor"):    # the story check: nothing to fix
+                return {}
             return {"title": "T", "thumb_text": "Big deal", "description": "D", "tags": ["a"],
                     "scenes": [{"kind": "hook", "narration": "A 115 billion dollar deal.", "number": "$115B",
                                 "subjects": ["Marvell Technology"], "facts": [1]},
@@ -1141,6 +1143,8 @@ def test_video_translation_must_keep_the_line_count_or_the_language_is_skipped()
             self.reply = reply
 
         def complete_json(self, prompt, **kw):
+            if prompt.startswith("You are the story editor"):    # the story check: nothing to fix
+                return {}
             return self.reply
 
     good = VideoMaker(Settings(), FakeLLM(["एक", "दो"]), log=lambda m: None)
@@ -1219,6 +1223,8 @@ def test_video_plan_shapes_the_script_and_acts_become_stings():
 
     class FakeLLM:
         def complete_json(self, prompt, **kw):
+            if prompt.startswith("You are the story editor"):    # the story check: nothing to fix
+                return {}
             if prompt.startswith(("These are the narration lines", "You are the comedy writer")):      # the lengthening pass: lines kept as they are
                 return {"lines": json.loads(prompt.split("Lines (JSON): ", 1)[1].split("\n")[0])}
             if "MORE vertical Shorts" in prompt:
@@ -1693,6 +1699,8 @@ def test_short_scripts_are_lengthened_line_by_line_and_the_outro_names_the_chann
 
     class FakeLLM:
         def complete_json(self, prompt, **kw):
+            if prompt.startswith("You are the story editor"):    # the story check: nothing to fix
+                return {}
             if prompt.startswith(("These are the narration lines", "You are the comedy writer")):
                 lines = json.loads(prompt.split("Lines (JSON): ", 1)[1].split("\n")[0])
                 longer = "The video is too short" in prompt                 # only the lengthening pass changes the lines
@@ -1750,6 +1758,8 @@ def test_long_lessons_are_written_part_by_part_from_an_outline():
 
     class FakeLLM:
         def complete_json(self, prompt, **kw):
+            if prompt.startswith("You are the story editor"):    # the story check: nothing to fix
+                return {}
             asked.append(prompt)
             if "THIS IS A LONG VIDEO" in prompt:
                 return {"title": "Gradient descent", "thumb_text": "Roll downhill", "thumb_highlight": "downhill",
@@ -1789,6 +1799,8 @@ def test_a_thin_outline_still_gives_a_full_length_lesson():
 
     class FakeLLM:
         def complete_json(self, prompt, **kw):
+            if prompt.startswith("You are the story editor"):    # the story check: nothing to fix
+                return {}
             asked.append(prompt)
             if "THIS IS A LONG VIDEO" in prompt:          # 4 beats for a 10 minute lesson: far too few
                 return {"title": "CLT", "outro": "", "parts": [{"title": "One", "beats": ["a", "b"]},
@@ -1822,6 +1834,8 @@ def test_a_long_video_is_always_written_part_by_part_even_without_a_usable_outli
 
     class FakeLLM:
         def complete_json(self, prompt, **kw):
+            if prompt.startswith("You are the story editor"):    # the story check: nothing to fix
+                return {}
             asked.append(prompt)
             if "THIS IS A LONG VIDEO" in prompt:
                 return {"title": "CLT", "scenes": [{"narration": "an outline that is really a script"}]}   # no parts
@@ -1975,6 +1989,8 @@ def test_the_comedy_pass_lands_jokes_but_never_changes_numbers_or_repeats_a_joke
 
     class FakeLLM:
         def complete_json(self, prompt, **kw):
+            if prompt.startswith("You are the story editor"):    # the story check: nothing to fix
+                return {}
             assert "deadpan" in prompt and "pizza" in prompt
             return {"lines": ["Thirty orders make one average. Democracy, but for numbers.",     # a joke: kept
                               "The bell gets narrower. Democracy, but for numbers.",            # the same joke: no
@@ -3601,3 +3617,29 @@ def test_the_ai_label_is_changed_without_touching_the_rest_of_the_status(monkeyp
     assert youtube.set_label("t", "v1", False) == "already off" and len(sent) == 1
     del state["containsSyntheticMedia"]                         # YouTube may leave the field out: set it anyway
     assert youtube.set_label("t", "v1", False) == "off" and len(sent) == 2
+
+
+def test_the_story_editor_cuts_repeats_and_rewrites_before_anything_is_made():
+    from blogwriter import video
+    from blogwriter.config import Settings
+    plan = {"scenes": [{"kind": "hook", "narration": "Why does a website say slow down?"},
+                       {"kind": "diagram", "narration": "A token bucket refills tokens at a steady rate.", "act": "The bucket"},
+                       {"kind": "diagram", "narration": "Remember, a token bucket refills tokens at a steady rate."},
+                       {"kind": "list", "narration": "Let's dive in, this is really important."},
+                       {"kind": "photo", "narration": "And that is rate limiting."}],
+            "short": [{"scene": 2}]}
+    replies = [{"issues": [{"shot": 3, "type": "repeat", "what": "shot 2 again"}, {"shot": 5, "type": "ending", "what": "trails off"}],
+                "edits": [{"shot": 3, "cut": True}, {"shot": 1, "cut": True}, {"shot": 99, "cut": True},
+                          {"shot": 5, "narration": "So that is why the website told you to slow down."}]},
+               {"issues": [], "edits": []}]
+    asked, logs = [], []
+    maker = video.VideoMaker(Settings(), None, log=logs.append)
+    maker.design_json = lambda prompt, **kw: (asked.append(prompt), replies.pop(0))[1]
+    out = maker.story_pass(plan, "Rate limiting")
+    lines = [sc["narration"] for sc in out["scenes"]]
+    assert lines[0] == "Why does a website say slow down?"                        # the first shot is never cut
+    assert "Remember, a token bucket refills tokens at a steady rate." not in lines   # the repeat is gone
+    assert lines[-1] == "So that is why the website told you to slow down."          # the ending lands
+    assert out["short"] is None and len(asked) == 2                                  # re-checked after the fix
+    assert "2 & 3" in asked[0]                                                       # the detector pointed at the pair
+    assert any("repeat" in m for m in logs)

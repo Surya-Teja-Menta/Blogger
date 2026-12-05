@@ -432,6 +432,40 @@ def fill(template: str, **values) -> str:
     for k, v in values.items():
         template = template.replace(f"[{k}]", str(v))
     return template
+
+
+def alike(scenes: List[dict], at_least: float = 0.5) -> List[tuple]:
+    """Shot pairs (1-based) whose narration shares most of its words: the likely repeats, a hint for the story editor."""
+    bags = [set(re.findall(r"[a-z]{4,}", str(sc.get("narration", "")).lower())) for sc in scenes]
+    return [(i + 1, j + 1) for i in range(len(bags)) for j in range(i + 1, len(bags))
+            if len(bags[i]) >= 4 and len(bags[j]) >= 4 and len(bags[i] & bags[j]) / len(bags[i] | bags[j]) >= at_least]
+
+
+# the narration problems no single-line check can see: they only show across the whole video
+STORY_PROBLEMS = """- repeat: a shot says again what an earlier shot already said (the same definition, example, point or conclusion
+  explained again)
+- contradiction: two shots disagree
+- order: a term or idea used before it is explained, or a step that comes before what it depends on
+- unanswered: the opening question, or a promise ("we'll see why..."), that the video never pays off
+- jump: a shot that does not follow from the one before it (the thread is lost)
+- filler: a shot that says nothing (empty hype, "let's dive in", "this is really important")
+- ending: the last shots trail off instead of landing (an answer, a takeaway or a callback to the opening)"""
+STORY_ROUNDS = 2          # a fixed script is checked once more
+STORY_CHECK = """You are the story editor of an explainer video about "[title]". Below is its whole narration, one line
+per shot, in order (shot number, [kind], the spoken line). The viewer HEARS it once, from start to end. Find these
+narration problems:
+""" + STORY_PROBLEMS + """
+[hints]
+[rows]
+
+Fix each problem with the smallest change:
+- a shot that only repeats, or is filler: {"shot": n, "cut": true} (never the first or the last shot; at most [maxcut]
+  cuts; check the shot after a cut does not lean on the cut one)
+- any other problem: rewrite that shot's line, {"shot": n, "narration": "the new line"}: the same voice, simple
+  everyday words, about the same length, no number or fact the script does not already have.
+Report only clear problems: a good script gets empty lists.
+Reply with JSON: {"issues": [{"shot": n, "type": "repeat|contradiction|order|unanswered|jump|filler|ending",
+"what": "one line"}], "edits": [...]}"""
 PUNCH = """You are the comedy writer of a science channel whose narrator is dry, deadpan and sarcastic: a teacher who has
 heard every wrong answer and finds them all hilarious, warm underneath. These are the narration lines of one lesson,
 one per shot, in order. Punch them up so the sarcasm is UNMISTAKABLE when a calm voice reads them aloud.
@@ -2155,6 +2189,7 @@ class VideoMaker:
             plan = self.introduce(plan, brief, title, facts)
         if style == "education":                            # the lesson voice: sarcasm a viewer actually hears
             plan = self.punch_up(plan, brief)
+        plan = self.story_pass(plan, title)                 # the whole narration as heard: repeats, gaps, a weak ending
         plan = self.plain_pass(plan, title)                 # ... in words a normal person says
         plan = self.express(plan)                           # ... and how each line sounds
         scenes, act, acts = [], "", 0
@@ -2656,10 +2691,69 @@ class VideoMaker:
         self.deliver(st["run_dir"], out, files, plan, st["email"], verdict, st["meta"], st.get("notes_key", ""))
         return {name: os.path.join(out, name) for name in files}
 
-    def design_json(self, prompt: str, **kw):
+    def design_json(self, prompt: str, temperature: float = 0.8, **kw):
         """Diagrams need the strongest model: Gemini Flash first, then the usual providers."""
-        reply = gemini_json(self.s, prompt, effort="medium", temperature=0.8, log=self.log)
-        return reply if reply is not None else self.llm.complete_json(prompt, max_tokens=8000, temperature=0.8)
+        reply = gemini_json(self.s, prompt, effort="medium", temperature=temperature, log=self.log)
+        return reply if reply is not None else self.llm.complete_json(prompt, max_tokens=8000, temperature=temperature)
+
+    def story_pass(self, plan: dict, title: str) -> dict:
+        """The story editor: the whole narration read the way a viewer hears it, once and in order, before any voice or
+        picture is made. Repeats, contradictions, ideas used before they are explained, an opening question never
+        answered, lost threads, filler and an ending that trails off (STORY_PROBLEMS) are found and fixed at once: a
+        shot that only repeats or says nothing is cut, any other problem shot is rewritten; then the script is checked
+        again (STORY_ROUNDS). Never the first or last shot, never a part's title card, at most a quarter of the shots,
+        and an unusable reply changes nothing."""
+        limit, cut_total = len([sc for sc in plan.get("scenes") or [] if isinstance(sc, dict)]) // 4, 0
+        for rnd in range(STORY_ROUNDS):
+            rows = [sc for sc in plan.get("scenes") or [] if isinstance(sc, dict)]
+            if len(rows) < 4:
+                return plan
+            pairs = alike(rows)[:30]
+            hints = ("Shots whose words overlap a lot (a real repeat, or only the same topic words?): "
+                     + ", ".join(f"{a} & {b}" for a, b in pairs)) if pairs else ""
+            listing = "\n".join(f'{i + 1}. [{sc.get("kind", "")}] {" ".join(str(sc.get("narration", "")).split())}'
+                                for i, sc in enumerate(rows))
+            try:
+                reply = self.design_json(fill(STORY_CHECK, title=title, hints=hints, rows=listing,
+                                              maxcut=max(0, limit - cut_total)), temperature=0.3)
+            except LLMError:
+                self.log("[story] the story check could not run; the script stays as it is")
+                return plan
+            reply = reply if isinstance(reply, dict) else {}
+            issues = [x for x in reply.get("issues") or [] if isinstance(x, dict)]
+            edits = [x for x in reply.get("edits") or [] if isinstance(x, dict)]
+            if not issues and not edits:
+                self.log(f"[story] check {rnd + 1}: no narration problems found")
+                return plan
+            for x in issues[:15]:
+                self.log(f"[story] shot {x.get('shot')}: {x.get('type')} - {str(x.get('what', ''))[:140]}")
+            cut, rewritten = set(), 0
+            for e in edits:
+                try:
+                    k = int(e.get("shot")) - 1
+                except (TypeError, ValueError):
+                    continue
+                if not 0 <= k < len(rows):
+                    continue
+                if e.get("cut"):
+                    if 0 < k < len(rows) - 1 and rows[k].get("kind") != "chapter" and cut_total < limit and k not in cut:
+                        cut.add(k)
+                        cut_total += 1
+                    continue
+                line = " ".join(str(e.get("narration") or "").split())
+                if k not in cut and line and line != rows[k].get("narration") and 3 <= len(line.split()) <= (28 if k == 0 else 60):
+                    rows[k]["narration"] = line
+                    rewritten += 1
+            for k in sorted(cut):           # a part that began on a cut shot begins on the next one
+                if rows[k].get("act") and k + 1 < len(rows) and not rows[k + 1].get("act"):
+                    rows[k + 1]["act"] = rows[k]["act"]
+            if cut:
+                plan["scenes"] = [sc for i, sc in enumerate(rows) if i not in cut]
+                plan["short"] = None         # its shot numbers moved: picked again from the finished shots
+            self.log(f"[story] check {rnd + 1}: {len(issues)} problem(s) found; {len(cut)} shot(s) cut, {rewritten} rewritten")
+            if not cut and not rewritten:
+                return plan
+        return plan
 
     def punch_up(self, plan: dict, brief: dict) -> dict:
         """A comedy writer's pass over a lesson: about one line in three gets a deadpan, sarcastic joke with the
