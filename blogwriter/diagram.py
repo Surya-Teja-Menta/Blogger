@@ -247,9 +247,23 @@ def refine_prompt(scene: dict, d: dict, icons: str) -> str:
         for m in MOTIONS:
             if isinstance(el.get(m), dict):
                 el[m] = {k: v for k, v in el[m].items() if k != "at"}
-    return REFINE.format(narration=scene.get("narration", ""), headline=scene.get("headline", ""),
-                         picture=scene.get("picture") or "(none: show what the narration says)",
-                         diagram=_json.dumps(plain), icons=icons)
+    ask = REFINE.format(narration=scene.get("narration", ""), headline=scene.get("headline", ""),
+                        picture=scene.get("picture") or "(none: show what the narration says)",
+                        diagram=_json.dumps(plain), icons=icons)
+    if any(el["type"] == "model3d" for el in d["elements"]):
+        ask += REFINE_3D + vizlib.catalogue(["model3d"])
+    return ask
+
+
+REFINE_3D = """
+
+It has a 3D model. Judge it as a product photographer and a model maker too: would a viewer name the object at a
+glance without its labels, and does it look REAL (true shapes and proportions, parts where they really are, real
+materials, the right way up and along its true axis) rather than a toy of plain blocks, discs and tubes? An
+unrecognisable or toy-like model is at most 5. Fix it in the improved version by rebuilding its parts: true outlines
+("lathe" radii that swell and taper like the real thing), curved "tube" paths, "rotor" blade stages, real "material"s,
+correct sizes, positions and rotations. The 3D model's fields:
+"""
 
 
 def used_parts(scenes: List[dict]) -> set:

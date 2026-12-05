@@ -11,12 +11,73 @@
 import * as THREE from "three";
 import {RoomEnvironment} from "three/examples/jsm/environments/RoomEnvironment.js";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {useLayoutEffect, useMemo, useRef} from "react";
 import {useVideoConfig} from "remotion";
 import {React, C, FONT, alpha, clamp, ease} from "./kit";
 
-const NEUTRAL = {steel: "#9aa3ad", brass: "#b8925a", copper: "#b8734a", dark: "#2c3038", white: "#e9e6df"};
-const colour = (name) => ({accent: C.accent, cool: C.cool, hot: C.hot, violet: C.violet, text: C.text, muted: C.muted}[name] || NEUTRAL[name] || C.accent);
+// real materials: colour (sRGB), metalness, roughness, then what makes each read as itself (clear coat, sheen of wet
+// tissue, glow, see-through) and its surface grain ("fine" noise, "brushed" metal, "coarse" stone and castings)
+// (keep the names in step with PART3D["material"] in blogwriter/vizlib.py)
+const MATS = {
+  "steel": {c: "#8d949b", m: 1, r: 0.32, grain: "brushed"},
+  "aluminium": {c: "#c8ccd1", m: 1, r: 0.28, grain: "brushed"},
+  "chrome": {c: "#eceef0", m: 1, r: 0.06},
+  "cast iron": {c: "#4b4c4f", m: 0.85, r: 0.62, grain: "coarse"},
+  "titanium": {c: "#8b8782", m: 1, r: 0.38, grain: "brushed"},
+  "brass": {c: "#c9a05a", m: 1, r: 0.28, grain: "fine"},
+  "copper": {c: "#c4744a", m: 1, r: 0.3, grain: "fine"},
+  "gold": {c: "#e3b442", m: 1, r: 0.18},
+  "rubber": {c: "#1c1d1f", m: 0, r: 0.88, grain: "fine"},
+  "black plastic": {c: "#232529", m: 0, r: 0.42, cc: 0.3},
+  "white plastic": {c: "#e6e4df", m: 0, r: 0.38, cc: 0.3},
+  "red paint": {c: "#9c1a1d", m: 0, r: 0.35, cc: 1},
+  "blue paint": {c: "#1d4b94", m: 0, r: 0.35, cc: 1},
+  "yellow paint": {c: "#d8a316", m: 0, r: 0.35, cc: 1},
+  "green paint": {c: "#2c6638", m: 0, r: 0.35, cc: 1},
+  "white paint": {c: "#ecebe6", m: 0, r: 0.35, cc: 1},
+  "glass": {c: "#cfe3ea", m: 0, r: 0.04, cc: 1, see: 0.28},
+  "ceramic": {c: "#eee8dc", m: 0, r: 0.22, cc: 0.7},
+  "muscle": {c: "#5e1216", m: 0, r: 0.5, cc: 0.35, sheen: "#ff8a8a", grain: "fine"},
+  "artery": {c: "#8c1c22", m: 0, r: 0.45, cc: 0.35, sheen: "#ff9a9a", grain: "fine"},
+  "vein": {c: "#34406e", m: 0, r: 0.45, cc: 0.35, sheen: "#a0b0ff", grain: "fine"},
+  "fat": {c: "#d4b26a", m: 0, r: 0.55, cc: 0.3, grain: "fine"},
+  "bone": {c: "#e0d6c0", m: 0, r: 0.6, grain: "coarse"},
+  "skin": {c: "#d39b7c", m: 0, r: 0.55, sheen: "#ffd0b8", grain: "fine"},
+  "wood": {c: "#8a5a33", m: 0, r: 0.7, grain: "brushed"},
+  "concrete": {c: "#9a9893", m: 0, r: 0.92, grain: "coarse"},
+  "stone": {c: "#7b7770", m: 0, r: 0.85, grain: "coarse"},
+  "soil": {c: "#5a3f2a", m: 0, r: 0.95, grain: "coarse"},
+  "water": {c: "#2a6f8f", m: 0, r: 0.05, cc: 1, see: 0.45},
+  "fire": {c: "#ff7a1a", m: 0, r: 0.5, glow: 2.2},
+  "plasma": {c: "#7fd4ff", m: 0, r: 0.5, glow: 2.2},
+  "light": {c: "#fff4dc", m: 0, r: 0.5, glow: 2.5},
+};
+const look = (p) => MATS[p.material] || MATS.steel;
+
+// surface grain, made once from a seeded noise so every render machine draws the same surface
+const GRAIN = {};
+const grain = (kind) => {
+  if (GRAIN[kind] || typeof document === "undefined") return GRAIN[kind];
+  const n = 256, cv = document.createElement("canvas"), g = cv.getContext("2d"), img = g.createImageData(n, n);
+  let s = 12345;
+  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const base = Array.from({length: n * n}, rnd);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let v = 0;                                    // brushed: smeared along x; coarse: blotches plus pits; fine: speckle
+    if (kind === "brushed") for (let k = -6; k <= 6; k++) v += base[y * n + ((x + k + n) % n)] / 13;
+    else if (kind === "coarse") v = 0.6 * base[((y >> 2) * n + (x >> 2)) % (n * n)] + 0.4 * base[y * n + x];
+    else v = base[y * n + x];
+    const q = 190 + 65 * v, i = 4 * (y * n + x);
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = q;
+    img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(kind === "coarse" ? 2 : 4, kind === "coarse" ? 2 : 4);
+  return (GRAIN[kind] = t);
+};
 const AXES = {x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1)};
 const DEG = Math.PI / 180;
 const turnAxis = (p) => (p.kind === "gear" ? "z" : p.kind === "rotor" ? "y" : p.axis);   // gears and rotors turn on their axle
@@ -46,7 +107,11 @@ const gearShape = (n, r) => {                     // teeth centred on angles 2*p
 const geometry = (p) => {
   const [a = 1, b = a, c = a] = p.size;
   switch (p.kind) {
-    case "cylinder": return new THREE.CylinderGeometry(a, a, b, 48);
+    case "cylinder": {                            // turned with softly rounded edges: sharp CG edges read as a toy
+      const e = Math.min(a, b / 2) * 0.08, y = b / 2;
+      return new THREE.LatheGeometry([[0, -y], [a - e, -y], [a - e * 0.3, -y + e * 0.3], [a, -y + e], [a, y - e], [a - e * 0.3, y - e * 0.3],
+                                      [a - e, y], [0, y]].map(([x, z]) => new THREE.Vector2(x, z)), 64);
+    }
     case "cone": return new THREE.ConeGeometry(a, b, 48);
     case "sphere": return new THREE.SphereGeometry(a, 48, 32);
     case "capsule": return new THREE.CapsuleGeometry(a, b, 8, 24);
@@ -89,21 +154,22 @@ const geometry = (p) => {
       const v = p.path || [], s = new THREE.Shape();
       for (let k = 0; k + 1 < v.length; k += 2) (k ? s.lineTo(v[k], v[k + 1]) : s.moveTo(v[k], v[k + 1]));
       if (v.length < 6) { s.moveTo(-0.5, -0.5); s.lineTo(0.5, -0.5); s.lineTo(0.5, 0.5); s.lineTo(-0.5, 0.5); }
-      const g = new THREE.ExtrudeGeometry(s, {depth: a, bevelEnabled: false});
-      g.translate(0, 0, -a / 2);
+      const bv = a * 0.06, g = new THREE.ExtrudeGeometry(s, {depth: Math.max(0.01, a - 2 * bv), bevelEnabled: true, bevelSize: bv, bevelThickness: bv, bevelSegments: 2});
+      g.translate(0, 0, -a / 2 + bv);
       return g;
     }
-    default: return new THREE.BoxGeometry(a, b, c);
+    default: return new RoundedBoxGeometry(a, b, c, 3, Math.min(a, b, c) * 0.06);
   }
 };
 
 const material = (p, shell, view) => {
-  const col = new THREE.Color(colour(p.color));
-  const f = {metal: [0.85, 0.28], satin: [0.35, 0.45], matte: [0.0, 0.85], glass: [0.1, 0.05], glow: [0.0, 0.4]}[p.finish] || [0.35, 0.45];
-  const m = new THREE.MeshStandardMaterial({color: col, metalness: f[0], roughness: f[1], side: shell ? THREE.DoubleSide : THREE.FrontSide,
-                                            envMapIntensity: 1.1});
-  if (p.finish === "glass" || (shell && view === "xray")) Object.assign(m, {transparent: true, opacity: p.finish === "glass" ? 0.35 : 0.16, depthWrite: false});
-  if (p.finish === "glow") Object.assign(m, {emissive: col, emissiveIntensity: 0.8});
+  const L = look(p), col = new THREE.Color(L.c), tex = L.grain && grain(L.grain);
+  const m = new THREE.MeshPhysicalMaterial({color: col, metalness: L.m, roughness: L.r, side: shell ? THREE.DoubleSide : THREE.FrontSide,
+                                            clearcoat: L.cc || 0, clearcoatRoughness: 0.12, envMapIntensity: L.m ? 1.25 : 0.9});
+  if (tex) Object.assign(m, {roughnessMap: tex, bumpMap: tex, bumpScale: L.grain === "coarse" ? 1.6 : 0.6});
+  if (L.sheen) Object.assign(m, {sheen: 0.6, sheenRoughness: 0.4, sheenColor: new THREE.Color(L.sheen)});
+  if (L.see || (shell && view === "xray")) Object.assign(m, {transparent: true, opacity: L.see || 0.16, depthWrite: false});
+  if (L.glow) Object.assign(m, {emissive: col, emissiveIntensity: L.glow});
   return m;
 };
 
@@ -116,8 +182,9 @@ const build = (e) => {
     const mesh = new THREE.Mesh(geometry(p), material(p, shell, e.view));
     const holder = new THREE.Group();             // holder: placement and motion; mesh: the part's own shape
     holder.add(mesh);
+    mesh.castShadow = mesh.receiveShadow = !(shell && e.view === "xray");
     if (shell && e.view === "xray") mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 25),
-                                                                    new THREE.LineBasicMaterial({color: colour(p.color), transparent: true, opacity: 0.55})));
+                                                                    new THREE.LineBasicMaterial({color: look(p).c, transparent: true, opacity: 0.55})));
     const base = new THREE.Euler(...(p.rot || [0, 0, 0]).map((d) => d * DEG));
     const pos = new THREE.Vector3(...p.pos);
     parts.push({p, k, holder, mesh, base, pos: pos.clone(), home: pos.clone(), shell, angle: 0});
@@ -139,8 +206,9 @@ const build = (e) => {
   parts.forEach((q) => {
     if (q.p.motion !== "crank" || !parts[q.p.drive]) return;
     const r = Math.max(0.05, q.p.amount);
-    q.rod = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.13, r * 0.13, 1, 20), material({color: "steel", finish: "metal"}, false, e.view));
-    q.pin = new THREE.Mesh(new THREE.SphereGeometry(r * 0.2, 20, 14), material({color: "steel", finish: "metal"}, false, e.view));
+    q.rod = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.13, r * 0.13, 1, 20), material({material: "steel"}, false, e.view));
+    q.pin = new THREE.Mesh(new THREE.SphereGeometry(r * 0.2, 20, 14), material({material: "steel"}, false, e.view));
+    q.rod.castShadow = q.pin.castShadow = true;
     (q.p.parent >= 0 && parts[q.p.parent] ? parts[q.p.parent].holder : root).add(q.rod, q.pin);
   });
   // particles along a pipe
@@ -149,17 +217,23 @@ const build = (e) => {
     if (q.p.motion !== "flow" || !tube || tube.p.kind !== "tube" || triples(tube.p.path).length < 2) return;
     q.curve = new THREE.CatmullRomCurve3(triples(tube.p.path));
     q.dots = Array.from({length: Math.max(3, Math.min(40, q.p.count))}, () => new THREE.Mesh(
-      new THREE.SphereGeometry(tube.p.size[0] * 0.55, 14, 10), new THREE.MeshStandardMaterial({color: colour(q.p.color), emissive: colour(q.p.color), emissiveIntensity: 0.9})));
+      new THREE.SphereGeometry(tube.p.size[0] * 0.55, 14, 10), new THREE.MeshStandardMaterial({color: look(q.p).c, emissive: look(q.p).c, emissiveIntensity: 1.2})));
     q.dots.forEach((dt) => tube.holder.add(dt));
   });
-  // light: a soft studio room for reflections, a key light, a warm rim in the video's accent colour
-  scene.add(new THREE.HemisphereLight("#ffffff", "#20232b", 0.6));
-  const key = new THREE.DirectionalLight("#ffffff", 1.6);
-  key.position.set(-4, 7, 6);
-  const rim = new THREE.DirectionalLight(C.accent, 1.2);
-  rim.position.set(5, 3, -6);
-  scene.add(key, rim);
-  return {scene, root, parts};
+  // light like a product shoot: a studio room for reflections, a warm key that casts soft shadows (placed once the
+  // model's size is known), a cool fill, a rim in the video's accent colour, and a floor that only shows the shadow
+  scene.add(new THREE.HemisphereLight("#fff6ea", "#1a1d24", 0.35));
+  const key = new THREE.DirectionalLight("#fff1de", 2.2);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.radius = 6;
+  const fill = new THREE.DirectionalLight("#cfe0ff", 0.5);
+  const rim = new THREE.DirectionalLight(C.accent, 0.9);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({opacity: 0.45}));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(key, key.target, fill, rim, floor);
+  return {scene, root, parts, key, fill, rim, floor};
 };
 
 // ---- the pose at one frame -----------------------------------------------------------------------------------------
@@ -237,7 +311,7 @@ const centre = (m, yaws, explode, aspect) => {
     });
     k *= worst;
   }
-  return {c, r, dist: d0 * k};
+  return {c, r, dist: d0 * k, low: Math.min(...pts.map((v) => v.y))};
 };
 
 // ---- the component -------------------------------------------------------------------------------------------------
@@ -251,7 +325,18 @@ export const Model3D = ({e, w, h, frame, end}) => {
   const fit = useMemo(() => {
     pose(model, e, 0);
     const span = Math.max(1, (end - t0) / fps);
-    return centre(model, Array.from({length: 9}, (_, k) => yawAt((span * k) / 8)), e.view === "exploded" ? 0.9 : 0, w / Math.max(1, h));
+    const f = centre(model, Array.from({length: 9}, (_, k) => yawAt((span * k) / 8)), e.view === "exploded" ? 0.9 : 0, w / Math.max(1, h));
+    const {key, fill, rim, floor} = model, R = f.r, at = (x, y, z) => f.c.clone().add(new THREE.Vector3(x, y, z).multiplyScalar(R * 2));
+    key.position.copy(at(-0.6, 1.4, 0.9));        // the lights stay put while the camera turns, as in a studio
+    key.target.position.copy(f.c);
+    Object.assign(key.shadow.camera, {left: -R * 1.4, right: R * 1.4, top: R * 1.4, bottom: -R * 1.4, near: R * 0.1, far: R * 8});
+    key.shadow.camera.updateProjectionMatrix();
+    Object.assign(key.shadow, {bias: -0.0004, normalBias: R * 0.004});
+    fill.position.copy(at(1.2, 0.4, 0.8));
+    rim.position.copy(at(0.8, 0.9, -1.4));
+    floor.position.set(f.c.x, f.low - R * 0.01, f.c.z);
+    floor.scale.setScalar(R * 8);
+    return f;
   }, [model, w, h, end]);  // eslint-disable-line
   const labels = [];
 
@@ -260,9 +345,9 @@ export const Model3D = ({e, w, h, frame, end}) => {
   const explode = e.view === "exploded" ? 0.9 * ease((frame - t0 - 25) / 60) : 0;
   model.parts.forEach((q) => {
     if (explode && q.p.parent < 0) q.holder.position.add(q.home.clone().sub(fit.c).multiplyScalar(explode));
-    const at = q.p.at ?? null, lit = at == null ? 0 : clamp((frame - at) / 8) * (0.3 + 0.7 * Math.exp(-Math.max(0, frame - at) / 30));
+    const at = q.p.at ?? null, lit = at == null ? 0 : clamp((frame - at) / 8) * Math.exp(-Math.max(0, frame - at) / 30);   // a flash, then its true colour
     const mat = q.mesh.material;
-    if (q.p.finish !== "glow") { mat.emissive = new THREE.Color(colour(q.p.color)); mat.emissiveIntensity = 0.9 * lit; }
+    if (!look(q.p).glow) { mat.emissive = new THREE.Color(C.accent); mat.emissiveIntensity = 0.55 * lit; }
   });
   model.root.updateMatrixWorld(true);
   const enter = ease((frame - t0) / 24);
@@ -276,7 +361,7 @@ export const Model3D = ({e, w, h, frame, end}) => {
     if (q.p.label) {                              // a label with a line to its part, once the part is named (or its turn comes)
       const at = q.p.at ?? t0 + 30 + q.k * 12, p = clamp((frame - at) / 12);
       const v = q.mesh.getWorldPosition(new THREE.Vector3()).project(cam);
-      if (p > 0) labels.push({k: q.k, text: q.p.label, x: (v.x * 0.5 + 0.5) * w, y: (0.5 - v.y * 0.5) * h, p, c: colour(q.p.color)});
+      if (p > 0) labels.push({k: q.k, text: q.p.label, x: (v.x * 0.5 + 0.5) * w, y: (0.5 - v.y * 0.5) * h, p, c: C.accent});
     }
   });
 
@@ -288,6 +373,8 @@ export const Model3D = ({e, w, h, frame, end}) => {
         const r = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true, preserveDrawingBuffer: true});
         r.localClippingEnabled = true;
         r.toneMapping = THREE.ACESFilmicToneMapping;
+        r.shadowMap.enabled = true;
+        r.shadowMap.type = THREE.PCFSoftShadowMap;
         r.outputColorSpace = THREE.SRGBColorSpace;
         const pm = new THREE.PMREMGenerator(r);
         gl.current = {r, env: pm.fromScene(new RoomEnvironment(), 0.04).texture};
@@ -312,8 +399,6 @@ export const Model3D = ({e, w, h, frame, end}) => {
   const placed = sides.flatMap((s, side) => s.map((l, j) => ({...l, side, ly: h * 0.12 + ((h * 0.76) * (j + 0.5)) / Math.max(1, s.length)})));
   return (
     <div style={{position: "relative", width: w, height: h, opacity: enter}}>
-      <div style={{position: "absolute", left: "18%", right: "18%", bottom: "4%", height: "10%", borderRadius: "50%",
-                   background: `radial-gradient(closest-side, ${alpha("#000000", 0.45)}, transparent)`}}/>
       <canvas ref={ref} style={{position: "absolute", left: 0, top: 0, width: w, height: h}}/>
       <svg width={w} height={h} style={{position: "absolute", left: 0, top: 0, overflow: "visible"}}>
         {placed.map((l) => {

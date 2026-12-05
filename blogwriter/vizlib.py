@@ -220,10 +220,14 @@ _t("gears", "mechanics", "a gear train whose teeth really mesh: each gear turns 
    {"teeth": ("nums", 2, 4), "names": ("texts", 2, 0, 4)}, {"teeth": [24, 12, 18], "names": ["motor", "idler", "output"]},
    "gear gears teeth ratio torque speed transmission gearbox mesh mechanism", (60, 45))
 # a real 3D model of anything, built from parts (video/src/viz/three.jsx renders it with three.js)
+# what each part is really made of (video/src/viz/three.jsx gives each its colour, shine and surface grain)
+MATERIALS3D = ("steel", "aluminium", "chrome", "cast iron", "titanium", "brass", "copper", "gold", "rubber", "black plastic",
+               "white plastic", "red paint", "blue paint", "yellow paint", "green paint", "white paint", "glass", "ceramic",
+               "muscle", "artery", "vein", "fat", "bone", "skin", "wood", "concrete", "stone", "soil", "water", "fire",
+               "plasma", "light")
 PART3D = {"kind": ("choice", ("box", "cylinder", "sphere", "cone", "capsule", "torus", "gear", "tube", "spring", "lathe", "extrude", "rotor"), "box"),
           "label": ("text", 3), "on": ("text", 1), "size": ("nums", 1, 3), "pos": ("nums", 0, 3), "rot": ("nums", 0, 3),
-          "color": ("choice", ("steel", "brass", "copper", "dark", "white", "accent", "cool", "hot", "violet", "text", "muted"), "steel"),
-          "finish": ("choice", ("satin", "metal", "matte", "glass", "glow"), "satin"), "shell": ("bool", False),
+          "material": ("choice", MATERIALS3D, "steel"), "shell": ("bool", False),
           "parent": ("int", -1, 23, -1), "motion": ("choice", ("none", "spin", "swing", "slide", "pulse", "orbit", "crank", "mesh", "flow"), "none"),
           "drive": ("int", -1, 23, -1), "axis": ("choice", ("y", "x", "z"), "y"), "speed": ("num", 0, 3, 0.5),
           "amount": ("num", 0, 20, 1), "phase": ("num", 0, 360, 0), "count": ("int", 3, 80, 20), "path": ("nums", 0, 30)}
@@ -243,21 +247,23 @@ _t("model3d", "3d", "a REAL 3D MODEL of a physical thing, built from 1-24 parts 
    "driven by the spinning part \"drive\": moves by the exact crank equation, \"amount\" = the crank's throw, \"axis\" = the "
    "piston's line, \"phase\" degrees for other cylinders; its rod is drawn for it) | mesh (a gear driven by gear \"drive\": "
    "placed touching it, turning at the true ratio) | flow (\"count\" glowing particles along tube \"drive\", or along itself "
-   "if it is a tube). \"shell\": true for an outer casing (the cutaway and xray views open it). \"label\" + \"on\" (one "
+   "if it is a tube). \"material\": what the part is really made of, so it looks real (an engine: cast iron, steel, "
+   "aluminium; a heart: muscle, artery, vein, fat; a jet: titanium, aluminium, fire) - never colour-code the parts: the "
+   "light on each named part and its label show which is which. \"shell\": true for an outer casing (the cutaway and xray views open it). \"label\" + \"on\" (one "
    "word of the narration): the part lights up and is labelled when that word is spoken. \"view\": orbit (circle it) | push "
    "(slow push in) | exploded (parts fly apart: what it is made of) | cutaway (the casing slices open: the inside) | xray "
    "(the casing turns to glass) | still",
    {"parts": ("list", 1, 24, PART3D), "view": ("choice", ("orbit", "push", "exploded", "cutaway", "xray", "still"), "orbit")},
    {"view": "cutaway", "parts": [
-       {"kind": "box", "label": "engine block", "size": [2.2, 2.6, 1.6], "pos": [0, 0.9, 0], "color": "dark", "finish": "metal", "shell": True},
+       {"kind": "box", "label": "engine block", "size": [2.2, 2.6, 1.6], "pos": [0, 0.9, 0], "material": "cast iron", "shell": True},
        {"kind": "cylinder", "label": "crankshaft", "on": "crankshaft", "size": [0.55, 0.35], "pos": [0, -0.4, 0], "rot": [90, 0, 0],
-        "color": "steel", "finish": "metal", "motion": "spin", "axis": "y", "speed": 0.6},
+        "material": "steel", "motion": "spin", "axis": "y", "speed": 0.6},
        {"kind": "lathe", "label": "piston", "on": "piston", "size": [0.6], "path": [0.48, 0.5, 0.5, 0.46], "pos": [0, 1.4, 0],
-        "color": "brass", "finish": "metal", "motion": "crank", "drive": 1, "axis": "y", "amount": 0.5},
-       {"kind": "cylinder", "label": "spark plug", "on": "spark", "size": [0.08, 0.5], "pos": [0, 2.45, 0], "color": "white"},
+        "material": "aluminium", "motion": "crank", "drive": 1, "axis": "y", "amount": 0.5},
+       {"kind": "cylinder", "label": "spark plug", "on": "spark", "size": [0.08, 0.5], "pos": [0, 2.45, 0], "material": "ceramic"},
        {"kind": "gear", "label": "timing gear", "size": [0.5, 0.15], "count": 20, "pos": [1.75, -0.4, 0], "rot": [0, 90, 0],
-        "color": "copper", "finish": "metal", "motion": "spin", "speed": 0.3},
-       {"kind": "gear", "size": [0.25, 0.15], "count": 10, "pos": [1.75, 0.4, 0], "color": "steel", "finish": "metal",
+        "material": "brass", "motion": "spin", "speed": 0.3},
+       {"kind": "gear", "size": [0.25, 0.15], "count": 10, "pos": [1.75, 0.4, 0], "material": "steel",
         "motion": "mesh", "drive": 4}]},
    "3d three dimensional model object machine engine device inside structure body organ anatomy heart lung building bridge "
    "vehicle car rocket aircraft plane spacecraft satellite planet tool pump turbine motor valve piston gear assembly parts "

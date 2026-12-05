@@ -230,3 +230,10 @@ def test_a_crude_3d_model_is_sent_back_once_and_a_pipe_without_a_path_stays_a_pi
     parts = scenes[0]["diagram"]["elements"][0]["parts"]
     assert made == 1 and len(parts) == 6 and any("too crude" in m for m in logs)
     assert parts[1]["kind"] == "cylinder" and parts[1]["size"][1] == 3                         # a tube with no path: a pipe
+
+
+def test_the_critic_judges_a_3d_model_for_realism_and_knows_its_fields():
+    scene = {"headline": "The heart", "narration": "Four chambers pump blood."}
+    flat = diagram.refine_prompt(scene, {"elements": [{"type": "label", "text": "heart"}]}, "")
+    real = diagram.refine_prompt(scene, {"elements": [{"type": "model3d", "parts": []}]}, "")
+    assert "toy" not in flat and "toy" in real and '"material"' in real and "muscle" in real
