@@ -5,9 +5,10 @@ pages_show_list and pages_read_engagement checked).
 
 The owner's "Upload Short" click (blogwriter/youtube.py) also queues each Short for Instagram, at the same spread as
 YouTube (1, 4 and 7 hours after the click), in the private bucket (instagram/queue.json). The Instagram Reels job
-(.github/workflows/instagram.yml) runs every hour: it re-encodes each Reel that is due to Instagram's limits, puts it in
-the bucket under a temporary link, lets Instagram fetch it, waits until Instagram has processed it, publishes it,
-removes the temporary copy and emails the links. Instagram's API cannot schedule a post itself, so the queue does.
+(.github/workflows/instagram.yml) runs every 10 minutes: it re-encodes each Reel that is due to Instagram's limits,
+puts it in the bucket under a temporary link, lets Instagram fetch it, waits until Instagram has processed it,
+publishes it, removes the temporary copy and emails the links. Instagram's API cannot schedule a post itself, so the
+queue does - each Reel goes live at close to the same moment YouTube releases its matching Short.
 
     python -m blogwriter.instagram          # publish the Reels that are due (the hourly job)
 

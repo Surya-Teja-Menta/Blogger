@@ -1,12 +1,13 @@
 name: Instagram Reels
 
 # Posts the video's Shorts as Instagram Reels. The owner's "Upload Short" click (Upload to YouTube job) queues them
-# with the same spread as YouTube (1, 4 and 7 hours after the click); this job runs every hour and publishes the ones
-# that are due, then emails the links (blogwriter/instagram.py). Instagram's API cannot schedule a post itself.
+# with the same spread as YouTube (1, 4 and 7 hours after the click); this job runs every 10 minutes and publishes
+# the ones that are due, then emails the links (blogwriter/instagram.py). Instagram's API cannot schedule a post
+# itself, so each Reel goes live at close to the same moment YouTube releases its matching Short.
 # It needs the GitHub Secret IG_ACCESS_TOKEN (a long-lived Instagram token); without it the job does nothing.
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       check_only:
