@@ -204,6 +204,29 @@ def publish_due(log: Callable[[str], None] = print, now: Optional[float] = None)
     return lines
 
 
+def publish_now(folder: str, log: Callable[[str], None] = print) -> List[str]:
+    """On-demand: queue every Short of `folder` that is already on YouTube, due right away, and publish it - instead
+    of waiting for the normal 1/4/7-hour spread after the upload click."""
+    from .config import Settings
+    from .storage import get_text
+    from .youtube import fetch
+    s = Settings.from_env()
+    files = fetch(folder, ["youtube.json"], os.path.join("ig_now", folder), log)
+    if "youtube.json" not in files:
+        raise RuntimeError(f"videos/{folder} has no youtube.json: nothing to publish")
+    with open(files["youtube.json"], encoding="utf-8") as f:
+        meta = json.load(f)
+    plan = [("short", "short_en.mp4", meta)]
+    for k, extra in enumerate(meta.get("shorts") or [], 2):
+        plan.append((f"short{k}", extra["file"], {**meta, "short_title": extra["title"], "short_description": extra["description"]}))
+    entries = [{"item": item, "file": name, "title": info["short_title"], "description": info["short_description"], "due": 0}
+              for item, name, info in plan if get_text(s, f"uploads/{folder}/{item}.json")]      # only what is on YouTube
+    if not entries:
+        raise RuntimeError("no Short for this video is on YouTube yet")
+    enqueue(s, folder, entries, log)
+    return publish_due(log, now=time.time() + 1)
+
+
 def email(lines: List[str], log=print) -> bool:
     from .youtube import email_report
     head = "Uploaded to Instagram:" if any("on Instagram" in x for x in lines) else "Nothing new uploaded to Instagram:"
@@ -228,7 +251,7 @@ def main(argv=None) -> int:
             print(f"Instagram sign-in failed: {str(exc)[:300] if isinstance(exc, RuntimeError) else type(exc).__name__}")
             return 1
     try:
-        lines = publish_due()
+        lines = publish_now(argv[1]) if len(argv) > 1 and argv[0] == "now" else publish_due()
     except Exception as exc:
         lines = [f"- Instagram publishing stopped: {str(exc)[:300] if isinstance(exc, RuntimeError) else type(exc).__name__}"]
     if not lines:

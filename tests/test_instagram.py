@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -86,6 +87,44 @@ def test_an_error_never_carries_the_token(monkeypatch):
     with pytest.raises(RuntimeError) as err:
         instagram._call("GET", "me", "SECRET123")
     assert "SECRET123" not in str(err.value) and err.value.__cause__ is None
+
+
+def test_publish_now_queues_only_shorts_already_on_youtube_and_skips_the_wait(bucket, monkeypatch):
+    bucket.files["uploads/r/short.json"] = "{}"           # on YouTube
+    bucket.files["uploads/r/short2.json"] = "{}"          # on YouTube
+    # "short3" is not on YouTube yet: must not be queued or published
+
+    def fake_fetch(folder, names, dest, log):
+        import tempfile
+        meta = {"short_title": "Main #Shorts", "short_description": "d1",
+                "shorts": [{"file": "short_en_2.mp4", "title": "Extra 2", "description": "d2"},
+                          {"file": "short_en_3.mp4", "title": "Extra 3", "description": "d3"}]}
+        tmp = tempfile.mkdtemp()
+        path = os.path.join(tmp, "youtube.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(meta, f)
+        return {"youtube.json": path}
+    import blogwriter.youtube as yt
+    monkeypatch.setattr(yt, "fetch", fake_fetch)
+    monkeypatch.setattr(instagram, "access_token", lambda s, log=print: "tok")
+    monkeypatch.setattr(instagram, "ig_account", lambda token: {"id": "42", "username": "adyora"})
+    monkeypatch.setattr(instagram, "for_reels", lambda src, out: None)
+
+    class Client:
+        def download_file(self, bucket_name, key, path):
+            pass
+
+        def upload_file(self, *a, **k):
+            pass
+    from blogwriter import storage
+    monkeypatch.setattr(storage, "_client", lambda s: Client())
+    monkeypatch.setattr(storage, "link_for", lambda s, key: "https://signed/" + key)
+    posted = []
+    monkeypatch.setattr(instagram, "publish_reel", lambda token, user, url, text, log=print: (
+        posted.append(text), {"id": "m1", "url": "https://instagram.com/reel/m1"})[1])
+    lines = instagram.publish_now("r", print)
+    assert len(lines) == 2 and all("on Instagram" in x for x in lines)
+    assert posted == ["Main\n\nd1", "Extra 2\n\nd2"]        # never "short3": not on YouTube
 
 
 def test_the_instagram_account_is_found_through_the_linked_facebook_page(monkeypatch):

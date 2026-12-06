@@ -13,6 +13,9 @@ on:
         description: "Only check the sign-in works (reads the account name, posts nothing)"
         type: boolean
         default: false
+      run:
+        description: "Publish a video's Shorts right away instead of waiting for the usual hourly check (run folder, e.g. 20261205_161603_...)"
+        required: false
 
 permissions:
   contents: read
@@ -57,4 +60,9 @@ jobs:
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
           UPLOAD_EMAIL: ${{ vars.UPLOAD_EMAIL }}
-        run: python -u -m blogwriter.instagram ${{ inputs.check_only && 'check' || '' }}
+          RUN_FOLDER: ${{ inputs.run }}
+        run: |
+          if [ "${{ inputs.check_only }}" = "true" ]; then set -- check
+          elif [ -n "$RUN_FOLDER" ]; then set -- now "$RUN_FOLDER"
+          else set --; fi
+          python -u -m blogwriter.instagram "$@"
