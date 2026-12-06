@@ -1,0 +1,60 @@
+name: Instagram Reels
+
+# Posts the video's Shorts as Instagram Reels. The owner's "Upload Short" click (Upload to YouTube job) queues them
+# with the same spread as YouTube (1, 4 and 7 hours after the click); this job runs every hour and publishes the ones
+# that are due, then emails the links (blogwriter/instagram.py). Instagram's API cannot schedule a post itself.
+# It needs the GitHub Secret IG_ACCESS_TOKEN (a long-lived Instagram token); without it the job does nothing.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: "Only check the sign-in works (reads the account name, posts nothing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instagram-reels
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Instagram set up?
+        id: check
+        env:
+          HAS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN != '' }}
+        run: echo "on=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.on == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.on == 'true'
+        with:
+          python-version: "3.13"
+          cache: pip
+      - if: steps.check.outputs.on == 'true'
+        run: pip install -r requirements.txt
+      - name: Publish the Reels that are due
+        if: steps.check.outputs.on == 'true'
+        env:
+          # only what this job uses, named one by one: the Instagram sign-in, the bucket, the email
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          S3_REGION: ${{ secrets.S3_REGION }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          UPLOAD_EMAIL: ${{ vars.UPLOAD_EMAIL }}
+        run: python -u -m blogwriter.instagram ${{ inputs.check_only && 'check' || '' }}

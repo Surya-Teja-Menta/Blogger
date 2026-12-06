@@ -1,0 +1,242 @@
+"""The video's Shorts as Instagram Reels, published through the Instagram API (Instagram Login).
+
+The owner's "Upload Short" click (blogwriter/youtube.py) also queues each Short for Instagram, at the same spread as
+YouTube (1, 4 and 7 hours after the click), in the private bucket (instagram/queue.json). The Instagram Reels job
+(.github/workflows/instagram.yml) runs every hour: it re-encodes each Reel that is due to Instagram's limits, puts it in
+the bucket under a temporary link, lets Instagram fetch it, waits until Instagram has processed it, publishes it,
+removes the temporary copy and emails the links. Instagram's API cannot schedule a post itself, so the queue does.
+
+    python -m blogwriter.instagram          # publish the Reels that are due (the hourly job)
+
+Sign-in: IG_ACCESS_TOKEN (GitHub Secret), a long-lived Instagram token (60 days). The job refreshes it every week and
+keeps the fresh one in the private bucket (instagram/token.json), so it never runs out while the job runs; a new
+secret replaces it. A token is never printed: errors carry Instagram's message only, never a request URL.
+"""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from typing import Callable, List, Optional
+
+import requests
+
+GRAPH = "https://graph.instagram.com/" + os.environ.get("IG_API_VERSION", "v25.0")
+QUEUE = "instagram/queue.json"
+TOKEN = "instagram/token.json"
+TRIES = 3                        # a Reel that fails this many hourly runs leaves the queue (and the owner is told)
+REFRESH_DAYS = 7
+CAPTION = 2200                   # Instagram's caption limit
+URL = re.compile(r"https?://\S+")
+
+
+def on() -> bool:
+    """Instagram publishing is set up (the upload job sees only this yes/no, never the token)."""
+    return os.environ.get("IG_ON", "").strip().lower() == "true" or bool(os.environ.get("IG_ACCESS_TOKEN"))
+
+
+def _call(method: str, path: str, token: str, **params) -> dict:
+    """One Graph API call. Errors name Instagram's own message, never the URL (it would carry the token)."""
+    try:
+        r = requests.request(method, f"{GRAPH}/{path}", params={**params, "access_token": token}, timeout=120)
+        body = r.json()
+    except (requests.RequestException, ValueError) as exc:
+        raise RuntimeError(f"Instagram did not answer ({type(exc).__name__})") from None
+    if r.status_code >= 400 or "error" in body:
+        err = body.get("error") or {}
+        raise RuntimeError(f"Instagram said: {str(err.get('message') or r.status_code)[:300]}")
+    return body
+
+
+def caption(title: str, description: str) -> str:
+    """The Short's title and description as a Reel caption: no links (they are not clickable there), no #Shorts."""
+    title = re.sub(r"\s*#shorts\b", "", title, flags=re.I).strip()
+    text = re.sub(r"\s*#shorts\b", "", URL.sub("", description), flags=re.I).strip()
+    lines = [ln.rstrip() for ln in text.splitlines() if not ln.strip().lower().startswith(("watch", "full lesson"))]
+    body = "\n".join(lines).strip()
+    tags = re.findall(r"#\w+", body)
+    if len(tags) > 30:                          # Instagram refuses a caption with more than 30 hashtags
+        for t in tags[30:]:
+            body = body.replace(t, "", 1)
+    return (title + ("\n\n" + body if body else ""))[:CAPTION].strip()
+
+
+# ---- the queue: written by the upload click, emptied by the hourly job ----------------------------------------------
+def enqueue(s, folder: str, entries: List[dict], log=print) -> List[dict]:
+    """entries: {"item", "file", "title", "description", "due"}. Skips what is already queued or already on
+    Instagram. Returns what was added."""
+    from .storage import get_text, put_text
+    queue = _load(get_text(s, QUEUE), [])
+    have = {(q["folder"], q["item"]) for q in queue}
+    added = []
+    for e in entries:
+        if (folder, e["item"]) in have or get_text(s, f"uploads/{folder}/ig-{e['item']}.json"):
+            continue
+        added.append({"folder": folder, "tries": 0, **e})
+    if added:
+        put_text(s, QUEUE, json.dumps(queue + added), "application/json; charset=utf-8")
+        log(f"[instagram] queued {len(added)} Reel(s) for {folder}")
+    return added
+
+
+def _load(text: str, empty):
+    try:
+        v = json.loads(text or "null")
+    except ValueError:
+        return empty
+    return v if isinstance(v, type(empty)) else empty
+
+
+# ---- the sign-in --------------------------------------------------------------------------------------------------
+def access_token(s, log=print) -> str:
+    """The freshest token: the bucket's refreshed one, unless the secret was replaced since; refreshed weekly."""
+    from .storage import get_text, put_text
+    secret = os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    if not secret:
+        raise RuntimeError("IG_ACCESS_TOKEN is not set: add it in the repository's Secrets")
+    seed = hashlib.sha256(secret.encode()).hexdigest()[:12]
+    kept = _load(get_text(s, TOKEN), {})
+    token, at = (kept["token"], kept.get("at", 0)) if kept.get("seed") == seed and kept.get("token") else (secret, 0)
+    if time.time() - at > REFRESH_DAYS * 86400:
+        try:
+            fresh = _call("GET", "refresh_access_token", token, grant_type="ig_refresh_token")["access_token"]
+            _mask(fresh)
+            put_text(s, TOKEN, json.dumps({"seed": seed, "token": fresh, "at": int(time.time())}),
+                     "application/json; charset=utf-8")
+            token = fresh
+            log("[instagram] sign-in refreshed (good for 60 more days)")
+        except (RuntimeError, KeyError) as exc:      # a token under a day old cannot be refreshed yet: it still works
+            log(f"[instagram] sign-in not refreshed this time ({str(exc)[:120]})")
+    _mask(token)
+    return token
+
+
+def _mask(token: str) -> None:
+    if os.environ.get("GITHUB_ACTIONS"):            # hide it in the public job log, should anything ever print it
+        print(f"::add-mask::{token}")
+
+
+# ---- one Reel -----------------------------------------------------------------------------------------------------
+def for_reels(src: str, dest: str) -> None:
+    """Re-encoded to Instagram's Reels limits: 1080x1920, H.264 at most 20 Mbit/s, 30 fps, AAC 48 kHz, the index at
+    the front (Instagram reads the file from a link)."""
+    from .footage import ffmpeg_exe
+    cmd = [ffmpeg_exe(), "-y", "-loglevel", "error", "-i", src,
+           "-vf", "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,fps=30",
+           "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-maxrate", "20M", "-bufsize", "40M",
+           "-pix_fmt", "yuv420p", "-profile:v", "high", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+           "-movflags", "+faststart", dest]
+    subprocess.run(cmd, check=True, timeout=1800)
+
+
+def publish_reel(token: str, user: str, video_url: str, text: str, log=print, wait: int = 900) -> dict:
+    """{"id", "url"} of the published Reel: a container from the link, processed by Instagram, then published."""
+    box = _call("POST", f"{user}/media", token, media_type="REELS", video_url=video_url, caption=text,
+                share_to_feed="true")["id"]
+    t0, state = time.time(), ""
+    while time.time() - t0 < wait:
+        info = _call("GET", box, token, fields="status_code,status")
+        state = info.get("status_code", "")
+        if state == "FINISHED":
+            break
+        if state in ("ERROR", "EXPIRED"):
+            raise RuntimeError(f"Instagram could not process the video: {str(info.get('status') or state)[:200]}")
+        time.sleep(15)
+    else:
+        raise RuntimeError(f"Instagram was still processing the video after {wait // 60} minutes ({state or 'no status'})")
+    media = _call("POST", f"{user}/media_publish", token, creation_id=box)["id"]
+    link = _call("GET", media, token, fields="permalink").get("permalink", "")
+    log(f"[instagram] published {link or media}")
+    return {"id": media, "url": link}
+
+
+def publish_due(log: Callable[[str], None] = print, now: Optional[float] = None) -> List[str]:
+    """Publish every queued Reel that is due; returns the report lines (empty when nothing was due)."""
+    from .config import Settings
+    from .storage import _client, get_text, link_for, put_text, remove
+    s = Settings.from_env()
+    now = time.time() if now is None else now
+    due = [q for q in _load(get_text(s, QUEUE), []) if q.get("due", 0) <= now]
+    if not due:
+        return []
+    token = access_token(s, log)
+    user = _call("GET", "me", token, fields="user_id,username")
+    lines, done, failed = [], set(), {}
+    for q in due:
+        key = (q["folder"], q["item"])
+        label = f"{q['title'][:80]} ({q['item']})"
+        tmp_key = f"instagram/tmp/{q['folder']}_{q['item']}.mp4"
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                src, out = os.path.join(tmp, "short.mp4"), os.path.join(tmp, "reel.mp4")
+                _client(s).download_file(s.s3_bucket, f"videos/{q['folder']}/{q['file']}", src)
+                for_reels(src, out)
+                _client(s).upload_file(out, s.s3_bucket, tmp_key, ExtraArgs={"ContentType": "video/mp4"})
+            reel = publish_reel(token, user.get("user_id") or user["id"], link_for(s, tmp_key), caption(q["title"], q["description"]), log)
+            put_text(s, f"uploads/{q['folder']}/ig-{q['item']}.json", json.dumps({**reel, "at": int(time.time())}),
+                     "application/json; charset=utf-8")
+            lines.append(f"- {label}: [on Instagram]({reel['url'] or 'https://www.instagram.com/' + user.get('username', '')})")
+            done.add(key)
+        except Exception as exc:                    # one Reel's failure never stops the others
+            msg = str(exc)[:250] if isinstance(exc, RuntimeError) else type(exc).__name__
+            failed[key] = msg
+            last = q.get("tries", 0) + 1 >= TRIES
+            lines.append(f"- {label}: not published ({msg})" + ("; gave up after 3 tries." if last else "; tried again next hour."))
+        finally:
+            remove(s, tmp_key)
+    # read the queue again: the upload click may have added Reels meanwhile
+    queue = []
+    for q in _load(get_text(s, QUEUE), []):
+        key = (q["folder"], q["item"])
+        if key in done:
+            continue
+        if key in failed:
+            q = {**q, "tries": q.get("tries", 0) + 1}
+            if q["tries"] >= TRIES:
+                continue
+        queue.append(q)
+    put_text(s, QUEUE, json.dumps(queue), "application/json; charset=utf-8")
+    return lines
+
+
+def email(lines: List[str], log=print) -> bool:
+    from .youtube import email_report
+    head = "Uploaded to Instagram:" if any("on Instagram" in x for x in lines) else "Nothing new uploaded to Instagram:"
+    return email_report(head + "\n\n" + "\n".join(lines), "Instagram Reels", log)
+
+
+def check(log: Callable[[str], None] = print) -> str:
+    """Read-only: confirm the sign-in works and name the account. Posts nothing."""
+    from .config import Settings
+    token = access_token(Settings.from_env(), log)
+    me = _call("GET", "me", token, fields="user_id,username")
+    return f"Instagram sign-in works: connected as @{me.get('username', '?')} (id {me.get('user_id', '?')}). Nothing was posted."
+
+
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "check":
+        try:
+            print(check())
+            return 0
+        except Exception as exc:
+            print(f"Instagram sign-in failed: {str(exc)[:300] if isinstance(exc, RuntimeError) else type(exc).__name__}")
+            return 1
+    try:
+        lines = publish_due()
+    except Exception as exc:
+        lines = [f"- Instagram publishing stopped: {str(exc)[:300] if isinstance(exc, RuntimeError) else type(exc).__name__}"]
+    if not lines:
+        print("[instagram] nothing due")
+        return 0
+    print("\n".join(lines))
+    if os.environ.get("UPLOAD_EMAIL", "on").strip().lower() not in ("off", "0", "false", "no"):
+        email(lines)
+    return 0 if all("on Instagram" in x for x in lines) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

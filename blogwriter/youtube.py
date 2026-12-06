@@ -18,6 +18,8 @@ from typing import Optional
 
 import requests
 
+from . import instagram
+
 REQUEST = re.compile(r"^upload (video|short|both) (\d{8}_\d{6}_[A-Za-z0-9_\-]{1,140})$")
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3"
@@ -365,6 +367,19 @@ def run(request: str, log=print, privacy: str = "") -> str:
                    else f"now **{state}**")
             lines.append(f"- {label}: [{title}]({url}) is uploaded, {now}"
                          f"{'; ' + ', '.join(extras) if extras else ''}.{note}")
+        if "short" in items and instagram.on():    # the same click sends the Shorts to Instagram, spread the same way
+            reels = [{"item": item, "file": name, "title": info["short_title"], "description": info["short_description"],
+                      "due": int(clicked + hours.get(item, 0) * 3600)}
+                     for item, name, info in plan if item in items and item in known and item != "video"]   # on YouTube
+            try:
+                added = instagram.enqueue(s, folder, reels, log)
+            except Exception as exc:               # Instagram never costs the YouTube report
+                added = []
+                lines.append(f"- Instagram: not queued ({type(exc).__name__}). Click Upload Short again to retry.")
+            if added:
+                lines.append("- Instagram: " + ", ".join(
+                    f"Short {a['item'][5:] or 1} at {time.strftime('%H:%M UTC', time.gmtime(a['due']))}"
+                    for a in added) + " (the Instagram Reels job posts each when it is due and emails the link).")
         if "video" in known and "short" in known:
             lines += link_pair(access_token(), known["video"], known["short"], log)
         if "video" in known:                       # every further Short points to the full lesson too

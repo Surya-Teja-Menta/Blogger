@@ -66,6 +66,8 @@ jobs:
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
           YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+          # yes/no only: an Instagram sign-in exists, so the Shorts are queued for the Instagram Reels job too
+          IG_ON: ${{ secrets.IG_ACCESS_TOKEN != '' }}
           UPLOAD_EMAIL: ${{ vars.UPLOAD_EMAIL }}
           # inputs reach the script as environment variables, never pasted into the shell command; the script
           # accepts only "upload video|short|both <run folder>"
