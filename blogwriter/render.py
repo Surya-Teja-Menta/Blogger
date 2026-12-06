@@ -95,6 +95,10 @@ blockquote { margin: 7mm 0; padding: 4mm 0 4mm 7mm; border-left: 3px solid var(-
              font: italic 500 14pt/1.45 "Playfair Display", Georgia, serif; color: #3a352d; break-inside: avoid; }
 blockquote p { text-align: left !important; margin: 0; }
 ul, ol { padding-left: 6mm; } li { margin-bottom: 1.5mm; }
+pre { background: #f4f1ea; border-left: 3px solid var(--gold); padding: 4mm 5mm; margin: 5mm 0; white-space: pre-wrap;
+      font: 9pt/1.5 "JetBrains Mono", Consolas, "Courier New", monospace; color: #2a2620; text-align: left; }
+pre code { font: inherit; background: none; padding: 0; }
+code { font-family: "JetBrains Mono", Consolas, "Courier New", monospace; font-size: .9em; }
 table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 5mm 0; }
 th, td { border-bottom: 1px solid var(--rule); padding: 2mm 3mm; text-align: left; }
 th { font-family: Inter, Arial, sans-serif; font-size: 8pt; text-transform: uppercase; letter-spacing: .1em; }

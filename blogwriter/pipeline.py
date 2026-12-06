@@ -17,6 +17,7 @@ from typing import Callable, Optional
 from .config import MODES, Settings, mode_for_pages
 from .gumroad import list_product, parse_price
 from .plainmath import plain_math
+from . import samplecode
 from .pricing import is_auto, label, price_for
 from .history import History
 from .llm import LLMClient, LLMError
@@ -410,6 +411,11 @@ class BlogPipeline:
             chapters = [self.writer.translate(c, lang) for c in chapters]
             summary, impact = self.writer.translate(summary, lang), self.writer.translate(impact, lang)
             article_md, blog = self.writer.translate(article_md, lang), self.writer.translate(blog, lang)
+        sample = samplecode.make(self.llm.complete_json, title, dossier.facts, self.log) if study else None
+        if sample:          # a tested program, after the chapters (code is never translated or rewritten as maths)
+            at = len(chapters) - (1 if closing else 0)
+            chapters.insert(at, samplecode.markdown(sample))
+            plan.insert(at, {"title": "Sample Code"})
         meta = self.writer.blog_meta(blog, dossier)
 
         toc = "\n".join(f"{i}. {heading_of(t, c['title'])}" for i, (c, t) in enumerate(zip(plan, chapters), 1))
@@ -437,6 +443,7 @@ class BlogPipeline:
         for name, content in files.items():
             with open(os.path.join(out, name), "w", encoding="utf-8") as f:
                 f.write(content)
+        samplecode.save(out, sample)      # the video shows lines from the same tested program
         html = to_html(report, title, {"Chapters": len(chapters), "Verified facts": len(dossier.facts),
                                        "Sources": len(dossier.sources)}, "Study Notes" if study else "A Documentary Report")
         with open(os.path.join(out, "documentary_report.html"), "w", encoding="utf-8") as f:

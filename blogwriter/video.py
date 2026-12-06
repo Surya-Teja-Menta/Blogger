@@ -32,7 +32,7 @@ from .footage import CLIP_SECONDS, encoders as footage_encoders, ffmpeg_exe, fin
 from .llm import LLMClient, LLMError
 from .mailer import send_email
 from .pricing import label
-from . import composer, design, diagram, email_page, graphics, layout, looks, mathexpr, camera, notes, palettes, trending, plainwords, sfx, skeleton, variety, vizlib, voicefarm
+from . import composer, design, diagram, email_page, graphics, layout, looks, mathexpr, camera, notes, palettes, trending, plainwords, samplecode, sfx, skeleton, variety, vizlib, voicefarm
 from .research import domain
 from .storage import keep_latest_runs, link_for, put_text, upload_run
 from .web import UA
@@ -1881,9 +1881,18 @@ def shape_prompt(brief: dict, style: str, title: str, facts: str, lesson: Option
     if style in ("education", "concept", "story"):          # whatever style "auto" lands on for a subject
         text += REAL_WORLD + technique_text(title, facts)
     text += lesson_text(lesson)
+    if brief.get("code"):                                  # a tested program: walked through on screen, never invented
+        text += CODE_SHOTS + samplecode.screen_text(brief["code"])
     text += notes.block()                                  # the owner's notes for this video
     shots = f"{max(14, round(minutes * 7))} to {max(20, round(minutes * 10))}"
     return text.replace("{", "{{").replace("}", "}}"), shots
+
+
+CODE_SHOTS = """
+- SAMPLE CODE: in the part that explains how it works, give ONE or TWO shots that walk through the key lines of the
+  tested sample program below: say in plain words what those lines do and why (never read code aloud symbol by
+  symbol), and give each such shot "picture": "a code part with lines A-B of the sample program" (at most 10 lines).
+  Show no other code and describe no other program."""
 
 
 def check_brief(raw, style: str) -> dict:
@@ -2332,6 +2341,8 @@ class VideoMaker:
         brief = self.brief(title, facts, style, lesson)
         brief["level"] = meta.get("level") or "intermediate"         # who the lesson is for (the run's --level)
         brief["channel"] = self.s.channel_name                       # named once, in the welcome
+        if meta.get("source") == "topic":                            # a programming topic gets a tested sample program
+            brief["code"] = samplecode.for_run(run_dir, self.llm.complete_json, title, facts, self.log)
         plan = self.script(title, facts, sources, brief["style"], brief,
                            report=bool((meta.get("gumroad") or {}).get("url")), lesson=lesson)
         scenes = plan["scenes"]
@@ -2934,7 +2945,8 @@ class VideoMaker:
             room = cap - len(asked)
             idx = sorted(asked + [rest[int(k * len(rest) / room)] for k in range(room)] if room > 0 else asked)
         made = diagram.design(self.design_json, scenes, idx, title, f"{brief['mood']} {brief['tone']}", _verified,
-                              tex_complete, self.log, brief.get("look", ""))
+                              tex_complete, self.log, brief.get("look", "") + (
+                                  samplecode.screen_text(brief["code"]) if brief.get("code") else ""))
         bad = typeset_errors([el["tex"] for s in scenes for el in (s.get("diagram") or {}).get("elements", [])
                               if el["type"] == "tex"])
         for s in scenes:
