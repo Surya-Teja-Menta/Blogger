@@ -53,7 +53,7 @@ def test_only_due_reels_are_published_and_a_failing_one_is_retried_then_dropped(
         {"folder": "r", "item": "short3", "file": "c.mp4", "title": "C", "description": "", "due": 999, "tries": 0}])
     monkeypatch.setenv("IG_ACCESS_TOKEN", "tok")
     monkeypatch.setattr(instagram, "access_token", lambda s, log=print: "tok")
-    monkeypatch.setattr(instagram, "_call", lambda m, path, token, **k: {"user_id": "42", "username": "adyora"})
+    monkeypatch.setattr(instagram, "ig_account", lambda token: {"id": "42", "username": "adyora"})
     monkeypatch.setattr(instagram, "for_reels", lambda src, out: None)
 
     class Client:
@@ -86,3 +86,14 @@ def test_an_error_never_carries_the_token(monkeypatch):
     with pytest.raises(RuntimeError) as err:
         instagram._call("GET", "me", "SECRET123")
     assert "SECRET123" not in str(err.value) and err.value.__cause__ is None
+
+
+def test_the_instagram_account_is_found_through_the_linked_facebook_page(monkeypatch):
+    pages = {"data": [{"id": "p1", "name": "No IG here"},
+                      {"id": "p2", "name": "The Page", "instagram_business_account": {"id": "17", "username": "adyoraai"}}]}
+    monkeypatch.setattr(instagram, "_call", lambda m, path, token, **k: pages)
+    assert instagram.ig_account("tok") == {"id": "17", "username": "adyoraai"}
+
+    monkeypatch.setattr(instagram, "_call", lambda m, path, token, **k: {"data": [{"id": "p1", "name": "No IG"}]})
+    with pytest.raises(RuntimeError, match="No IG"):
+        instagram.ig_account("tok")

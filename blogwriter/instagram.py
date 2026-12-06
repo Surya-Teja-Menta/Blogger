@@ -1,4 +1,7 @@
-"""The video's Shorts as Instagram Reels, published through the Instagram API (Instagram Login).
+"""The video's Shorts as Instagram Reels, published through the Instagram API (Facebook Login / Business Settings
+System User: Settings > Users > System users > the "Adyora uploader" system user, assigned the Facebook Page and the
+Instagram account with Content access, "Generate token" with instagram_basic, instagram_content_publish,
+pages_show_list and pages_read_engagement checked).
 
 The owner's "Upload Short" click (blogwriter/youtube.py) also queues each Short for Instagram, at the same spread as
 YouTube (1, 4 and 7 hours after the click), in the private bucket (instagram/queue.json). The Instagram Reels job
@@ -8,11 +11,12 @@ removes the temporary copy and emails the links. Instagram's API cannot schedule
 
     python -m blogwriter.instagram          # publish the Reels that are due (the hourly job)
 
-Sign-in: IG_ACCESS_TOKEN (GitHub Secret), a long-lived Instagram token (60 days). The job refreshes it every week and
-keeps the fresh one in the private bucket (instagram/token.json), so it never runs out while the job runs; a new
-secret replaces it. A token is never printed: errors carry Instagram's message only, never a request URL.
+Sign-in: IG_ACCESS_TOKEN (GitHub Secret), the system user's token from Business Settings. A System User token
+generated there is not refreshed through an API call (that grant type belongs to the other, Instagram Login flow);
+it is either set to never expire or is replaced by hand when it is close to its chosen expiry - just regenerate it on
+that same page and update the secret. A token is never printed: errors carry Instagram's message only, never a
+request URL.
 """
-import hashlib
 import json
 import os
 import re
@@ -24,11 +28,9 @@ from typing import Callable, List, Optional
 
 import requests
 
-GRAPH = "https://graph.instagram.com/" + os.environ.get("IG_API_VERSION", "v25.0")
+GRAPH = "https://graph.facebook.com/" + os.environ.get("IG_API_VERSION", "v25.0")
 QUEUE = "instagram/queue.json"
-TOKEN = "instagram/token.json"
 TRIES = 3                        # a Reel that fails this many hourly runs leaves the queue (and the owner is told)
-REFRESH_DAYS = 7
 CAPTION = 2200                   # Instagram's caption limit
 URL = re.compile(r"https?://\S+")
 
@@ -92,24 +94,12 @@ def _load(text: str, empty):
 
 # ---- the sign-in --------------------------------------------------------------------------------------------------
 def access_token(s, log=print) -> str:
-    """The freshest token: the bucket's refreshed one, unless the secret was replaced since; refreshed weekly."""
-    from .storage import get_text, put_text
-    secret = os.environ.get("IG_ACCESS_TOKEN", "").strip()
-    if not secret:
+    """The system user's token, straight from the secret: this token type has no API refresh call (that grant type
+    belongs to the other, Instagram Login flow). When it is close to expiry (or was set to never expire), regenerate
+    it in Business Settings and replace the secret."""
+    token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    if not token:
         raise RuntimeError("IG_ACCESS_TOKEN is not set: add it in the repository's Secrets")
-    seed = hashlib.sha256(secret.encode()).hexdigest()[:12]
-    kept = _load(get_text(s, TOKEN), {})
-    token, at = (kept["token"], kept.get("at", 0)) if kept.get("seed") == seed and kept.get("token") else (secret, 0)
-    if time.time() - at > REFRESH_DAYS * 86400:
-        try:
-            fresh = _call("GET", "refresh_access_token", token, grant_type="ig_refresh_token")["access_token"]
-            _mask(fresh)
-            put_text(s, TOKEN, json.dumps({"seed": seed, "token": fresh, "at": int(time.time())}),
-                     "application/json; charset=utf-8")
-            token = fresh
-            log("[instagram] sign-in refreshed (good for 60 more days)")
-        except (RuntimeError, KeyError) as exc:      # a token under a day old cannot be refreshed yet: it still works
-            log(f"[instagram] sign-in not refreshed this time ({str(exc)[:120]})")
     _mask(token)
     return token
 
@@ -117,6 +107,18 @@ def access_token(s, log=print) -> str:
 def _mask(token: str) -> None:
     if os.environ.get("GITHUB_ACTIONS"):            # hide it in the public job log, should anything ever print it
         print(f"::add-mask::{token}")
+
+
+def ig_account(token: str) -> dict:
+    """{"id", "username"} of the Instagram account linked to the first Facebook Page this system user can reach.
+    Raises RuntimeError (naming the account's state, not the token) if no Page has one linked."""
+    pages = _call("GET", "me/accounts", token, fields="name,instagram_business_account{id,username}").get("data") or []
+    for p in pages:
+        ig = p.get("instagram_business_account")
+        if ig and ig.get("id"):
+            return ig
+    seen = ", ".join(p.get("name", "?") for p in pages) or "none"
+    raise RuntimeError(f"no Instagram account is linked to a Facebook Page this token can reach (Pages seen: {seen})")
 
 
 # ---- one Reel -----------------------------------------------------------------------------------------------------
@@ -163,7 +165,7 @@ def publish_due(log: Callable[[str], None] = print, now: Optional[float] = None)
     if not due:
         return []
     token = access_token(s, log)
-    user = _call("GET", "me", token, fields="user_id,username")
+    user = ig_account(token)
     lines, done, failed = [], set(), {}
     for q in due:
         key = (q["folder"], q["item"])
@@ -175,7 +177,7 @@ def publish_due(log: Callable[[str], None] = print, now: Optional[float] = None)
                 _client(s).download_file(s.s3_bucket, f"videos/{q['folder']}/{q['file']}", src)
                 for_reels(src, out)
                 _client(s).upload_file(out, s.s3_bucket, tmp_key, ExtraArgs={"ContentType": "video/mp4"})
-            reel = publish_reel(token, user.get("user_id") or user["id"], link_for(s, tmp_key), caption(q["title"], q["description"]), log)
+            reel = publish_reel(token, user["id"], link_for(s, tmp_key), caption(q["title"], q["description"]), log)
             put_text(s, f"uploads/{q['folder']}/ig-{q['item']}.json", json.dumps({**reel, "at": int(time.time())}),
                      "application/json; charset=utf-8")
             lines.append(f"- {label}: [on Instagram]({reel['url'] or 'https://www.instagram.com/' + user.get('username', '')})")
@@ -212,8 +214,8 @@ def check(log: Callable[[str], None] = print) -> str:
     """Read-only: confirm the sign-in works and name the account. Posts nothing."""
     from .config import Settings
     token = access_token(Settings.from_env(), log)
-    me = _call("GET", "me", token, fields="user_id,username")
-    return f"Instagram sign-in works: connected as @{me.get('username', '?')} (id {me.get('user_id', '?')}). Nothing was posted."
+    me = ig_account(token)
+    return f"Instagram sign-in works: connected as @{me.get('username', '?')} (id {me.get('id', '?')}). Nothing was posted."
 
 
 def main(argv=None) -> int:
