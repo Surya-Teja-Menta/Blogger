@@ -4,10 +4,12 @@ name: Instagram Reels
 # with the same spread as YouTube (1, 4 and 7 hours after the click); this job runs every 10 minutes and publishes
 # the ones that are due, then emails the links (blogwriter/instagram.py). Instagram's API cannot schedule a post
 # itself, so each Reel goes live at close to the same moment YouTube releases its matching Short.
+# The minutes are offset (7, 17, 27...) instead of round numbers: GitHub's scheduler is more likely to delay or
+# drop a run queued at :00/:10/:20, since every other workflow on GitHub tends to ask for that same round minute.
 # It needs the GitHub Secret IG_ACCESS_TOKEN (a long-lived Instagram token); without it the job does nothing.
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "7,17,27,37,47,57 * * * *"
   workflow_dispatch:
     inputs:
       check_only:
