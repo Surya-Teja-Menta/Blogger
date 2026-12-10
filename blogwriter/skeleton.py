@@ -19,7 +19,7 @@ import json
 import random
 from typing import Dict, List, Optional
 
-# (capAlign and logo are gone: the badge is always top left and the captions always centred, the owner's rule; the
+# (capAlign and logo are gone: the badge is always top right and the captions always centred, the owner's rule; the
 # shapes, dots and band decorations read as a template)
 # every option is drawn by video/src/skeleton.jsx, scenes.jsx, graphics.jsx or Video.jsx (tests/test_skeleton.py checks)
 OPTIONS: Dict[str, List[str]] = {

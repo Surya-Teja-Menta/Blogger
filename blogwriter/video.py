@@ -41,6 +41,10 @@ from .writer import LANGS, strip_site_credits, strip_unsupported_numbers
 VIDEO_APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "video")
 VOICES = {"en": "en-US-BrianMultilingualNeural", "hi": "hi-IN-MadhurNeural", "te": "te-IN-MohanNeural",
           "kn": "kn-IN-GaganNeural", "ta": "ta-IN-ValluvarNeural"}
+# words the cloned voice says wrong (heard, not spelled, so this never touches captions/notes): respelled for
+# speech only, inside speakable() below. "dengue" came out as a Telugu slur.
+SPEECH_FIXES = {"dengue": "den-ghee", "adyora": "adhyora"}
+_SPEECH_FIX_RE = re.compile(r"\b(" + "|".join(SPEECH_FIXES) + r")\b", re.IGNORECASE)
 FPS = 30
 TRANSITION = 15           # frames two scenes overlap; must equal TRANSITION in video/src/theme.js
 LEAD = 6                  # frames after a shot starts before its narration begins
@@ -1720,14 +1724,16 @@ GREEK = ("alpha", "beta", "gamma", "delta", "epsilon", "theta", "lambda", "mu", 
 
 
 def speakable(text: str) -> str:
-    r"""Narration is read aloud: LaTeX a model slipped into it becomes words (\hat{y} -> "y hat", \beta -> "beta")."""
+    r"""Narration is read aloud: LaTeX a model slipped into it becomes words (\hat{y} -> "y hat", \beta -> "beta"),
+    and any word in SPEECH_FIXES is respelled for the voice (the on-screen spelling is untouched)."""
     text = unicodedata.normalize("NFD", text)
     text = re.sub(r"\\hat\s*\{?\\?([A-Za-z]+)\}?|\\?([A-Za-z]+)\u0302(?![A-Za-z])", lambda m: f"{m.group(1) or m.group(2)} hat", text)
     text = re.sub(r"\\(" + "|".join(GREEK) + r")\b", r"\1", text)
     text = re.sub(r"\\partial", "d", text)
     text = re.sub(r"\\[A-Za-z]+", "", text)
     text = re.sub(r"[{}\\$]", "", text)
-    return unicodedata.normalize("NFC", re.sub(r"\s+", " ", text)).strip()
+    text = unicodedata.normalize("NFC", re.sub(r"\s+", " ", text)).strip()
+    return _SPEECH_FIX_RE.sub(lambda m: SPEECH_FIXES[m.group(0).lower()], text)
 
 
 WORDS_IN_TEX = re.compile(r"(?<![\\A-Za-z{])([A-Za-z]{3,}(?:[ ]+[A-Za-z]+)+)(?![A-Za-z}])")
@@ -2437,12 +2443,12 @@ class VideoMaker:
                 ask = line.rfind("?") + 1 if kind == "long" and scenes[idx]["kind"] == "check" else 0
                 tone = scenes[idx].get("tone", "") if kind == "long" else ""
                 if 0 < ask < len(line.rstrip()):   # a check: question and answer spoken apart, a pause between
-                    jobs += [(line[:ask].strip(), VOICES[lang], path[:-4] + "_q.wav"),
-                             (line[ask:].strip(), VOICES[lang], path[:-4] + "_a.wav")]
+                    jobs += [(speakable(line[:ask].strip()), VOICES[lang], path[:-4] + "_q.wav"),
+                             (speakable(line[ask:].strip()), VOICES[lang], path[:-4] + "_a.wav")]
                     keys += [(lang, kind, idx, "q"), (lang, kind, idx, "a")]
                     tones += [tone, tone]
                     continue
-                jobs.append((line, VOICES[lang], path))
+                jobs.append((speakable(line), VOICES[lang], path))
                 keys.append((lang, kind, idx))
                 tones.append(tone)
         spoken = {k: v for k, v in zip(keys, speak_cloned(jobs, self.s, job, self.log, tones)) if v is not None}

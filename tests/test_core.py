@@ -1449,6 +1449,7 @@ def test_narration_is_speakable_and_typed_hats_are_repaired():
     assert speakable(r"We model the predicted price \hat y as w times x") == "We model the predicted price y hat as w times x"
     assert speakable(r"so \betâ shrinks, and \lambda grows; a rôle") == "so beta hat shrinks, and lambda grows; a rôle"
     assert "\\" not in speakable(r"the cost \frac{1}{n} of it")
+    assert speakable("Dengue cases rose") == "den-ghee cases rose"
     g = graphics.timed({"type": "versus", "nodes": [{"icon": "x", "label": "inflated slope"}, {"icon": "y", "label": "true slope"}]},
                        "", [(9.0, 9.5, "inflated"), (9.6, 10.0, "true")], 400, 30, 6)
     assert all(n["at"] <= 6 + 6 + 240 // 2 + 30 for n in g["nodes"]) and g["nodes"][0]["at"] < 200

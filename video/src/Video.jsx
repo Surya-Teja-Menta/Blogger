@@ -36,7 +36,7 @@ const cut = (name, width, height) => {
 };
 
 const Badge = ({channel, vertical}) => (
-  <div style={{position: "absolute", ...(!vertical && layoutOf().logo === "tr" ? {right: 70} : {left: vertical ? 50 : 70}),
+  <div style={{position: "absolute", ...(layoutOf().logo === "tr" ? {right: vertical ? 50 : 70} : {left: vertical ? 50 : 70}),
                top: vertical ? 120 : 56, display: "flex", alignItems: "center", gap: 14}}>
     <Img src={staticFile("logo.png")} style={{width: vertical ? 72 : 60, height: vertical ? 72 : 60,
                                              filter: `drop-shadow(0 4px 14px ${alpha("#000000", 0.35)})`}}/>

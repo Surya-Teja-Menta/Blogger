@@ -23,7 +23,7 @@ import {AbsoluteFill, random, useCurrentFrame, useVideoConfig} from "remotion";
 import {C, FONT, SERIES, alpha} from "./theme";
 import {Shape} from "./gen";
 
-const DEFAULT = {decor: "shapes", kicker: "all", outro: "side", flow: "line", capAlign: "center", logo: "tl", progress: "top",
+const DEFAULT = {decor: "shapes", kicker: "all", outro: "side", flow: "line", capAlign: "center", logo: "tr", progress: "top",
   hub: "ring", spot: "left", versus: "diag", stack: "center", quote: "left", list: "stack", title: "left", hook: "center", hud: "none"};
 export const layoutOf = () => ({...DEFAULT, ...(C.layout || {})});
 
