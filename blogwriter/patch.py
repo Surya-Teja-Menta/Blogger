@@ -8,6 +8,7 @@ changes only what you ask, redraws only the shots that changed, and puts them ba
                                         {"at": "3:12", "headline": "Fixed title", "replace": {"colour": "color"}}]
   shot       the shot number (1 = the first shot); or  at  a time like "3:12" inside that shot
   narration  the new spoken text of the shot (spoken again in the owner's voice, fitted into the same time)
+  respeak    true: speak the shot's existing narration again, unchanged (e.g. after a SPEECH_FIXES pronunciation fix)
   headline / kicker / label   the shot's on-screen words
   replace    {"old": "new"} in every on-screen word of the shot (a typo in a diagram label, a formula)
 
@@ -324,10 +325,10 @@ def main() -> int:
         if k in cuts or e.get("cut"):
             continue
         changed = apply_text_edit(scenes[k], e)
-        if e.get("narration"):
-            text = " ".join(str(e["narration"]).split())
+        if e.get("narration") or e.get("respeak"):
+            text = " ".join(str(e["narration"] if e.get("narration") else scenes[k]["narration"]).split())
             path = os.path.join(JOB, f"en_long{k}.wav")
-            got = video.speak_cloned([(text, video.VOICES["en"], path)], s, JOB, log)[0]
+            got = video.speak_cloned([(video.speakable(text), video.VOICES["en"], path)], s, JOB, log)[0]
             if not got:
                 raise RuntimeError(f"shot {k + 1}: the new narration could not be spoken")
             words = video.tighten(path, got)

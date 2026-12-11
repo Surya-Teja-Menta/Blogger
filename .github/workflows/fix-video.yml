@@ -17,7 +17,7 @@ on:
         description: "What to fix, in plain words (e.g. 'it keeps repeating the same points'). Leave BOTH boxes blank and the AI reviews the video itself: finds repeated shots, cuts or rewrites them"
         default: ""
       edits:
-        description: 'Or exact changes as JSON: [{"shot": 12, "narration": "..."}] (shot = number from 1, or "at": "3:12"; also headline, kicker, label, replace). Leave blank to use the plain-words box above'
+        description: 'Or exact changes as JSON: [{"shot": 12, "narration": "..."}] (shot = number from 1, or "at": "3:12"; also headline, kicker, label, replace, respeak: true to re-record unchanged text). Leave blank to use the plain-words box above'
         required: false
         default: ""
       video:
