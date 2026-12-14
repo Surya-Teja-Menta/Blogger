@@ -100,7 +100,8 @@ def research(title: str, tags: List[str], log: Callable[[str], None] = print, as
     if not topic:
         return {}
     found = {q: suggestions(q) for q in dict.fromkeys(f.format(t=topic) for f in FORMS)}
-    trends = [t for geo in GEOS for t in trending(geo)]
+    by_geo = {geo: trending(geo) for geo in GEOS}
+    trends = [t for geo in GEOS for t in by_geo[geo]]
     mine = words_of(topic + " " + " ".join(tags))
     about = [t for t in trends if len(words_of(t) & mine) >= min(2, max(1, len(words_of(t))))]      # trending AND about this topic
     first = re.split(r"\s*[:|—]\s*", asked or title)[0].strip()      # the topic asked for keeps its course ("Statistics: ...")
@@ -109,8 +110,12 @@ def research(title: str, tags: List[str], log: Callable[[str], None] = print, as
     phrases = [p for ps in found.values() for p in ps[:3]]
     # reach tags, unfiltered: today's biggest searches, on topic or not (the owner's call: a few off-topic tags cost
     # nothing and some videos get most of their reach from whatever is trending that hour)
-    viral = [h for h in (hashtag(t) for t in dict.fromkeys(trends)) if h][:5]
-    out = {"hashtags": tagged, "phrases": list(dict.fromkeys(phrases))[:10], "trending": about[:5], "viral": viral}
+    world = [t for geo in GEOS if geo != "IN" for t in by_geo[geo]]
+    india = by_geo.get("IN", [])
+    mixed = [t for pair in zip(world, india) for t in pair] + world[len(india):] + india[len(world):]      # worldwide and India alternate
+    viral = [h for h in (hashtag(t) for t in dict.fromkeys(mixed)) if h][:15]
+    out = {"hashtags": tagged, "phrases": list(dict.fromkeys(phrases))[:10], "trending": about[:5], "viral": viral,
+           "world": list(dict.fromkeys(world))[:4], "india": list(dict.fromkeys(india))[:4]}
     log(f"[tags] searched for {topic!r}: {len(phrases)} suggestions, {len(trends)} trending searches ({len(about)} on topic) -> "
         + (" ".join(tagged) or "nothing found") + (f"; reach tags: {' '.join(viral)}" if viral else ""))
     return out
