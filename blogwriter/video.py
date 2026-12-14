@@ -2340,6 +2340,8 @@ class VideoMaker:
             meta = json.load(f)
         facts, sources = research["facts"], research["sources"]
         title = meta.get("title", meta.get("topic", ""))
+        if meta.get("source") == "topic" and meta.get("topic"):     # the owner's own words, not the report's catchy headline
+            title = meta["topic"]                                    # (which drifted to "...Guides Your Route" once)
         self.log("\n=== Video: script, pictures, voices, sound, render ===")
         style = {"explainer": "education"}.get(style, style) or meta.get("style") or \
             ("news" if meta.get("source") != "topic" else "auto")
