@@ -312,10 +312,12 @@ class Researcher:
         a request ("How the Auto mobile Engine works, end to end process explanation"): a typo, a sentence, a hint of what to
         cover. The encyclopedia lookup, the search engine and the relevance filter all need the subject ("Internal combustion
         engine"), so the model names it, spelled right, with the articles that cover it; without a model, the first clause."""
-        first = re.split(r",|:|—| - ", topic)[0].strip() or topic.strip()
+        area, _, rest = topic.partition(":")             # "Machine Learning: Bias-Variance Trade-off" -> the part after the colon
+        first = re.split(r",|—| - ", rest if rest.strip() else area)[0].strip() or topic.strip()
         fallback = {"subject": first, "wikipedia": [], "keywords": []}
         prompt = ("Someone asked for a video on this topic (the spelling may be wrong, and it may say what to cover): "
                   f'"{topic}"\n\nName the subject as an encyclopedia would: 2 to 6 words, spelling corrected, no instructions. '
+                  'Keep every concept it names: "Field: A and B" means the subject is "A and B", never just the field. '
                   "Give up to 3 exact English Wikipedia article titles that cover it best, and 3 to 6 plain search keywords.\n"
                   'Return JSON: {"subject": "...", "wikipedia": ["Article title", ...], "keywords": ["...", ...]}')
         try:
@@ -326,6 +328,9 @@ class Researcher:
                    "keywords": [str(k)[:40] for k in (raw.get("keywords") or [])[:6] if isinstance(k, str)]}
         except (LLMError, AttributeError, TypeError):
             out = fallback
+        plain = unicodedata.normalize("NFKD", out["subject"].lower()).encode("ascii", "ignore").decode()
+        if rest.strip() and not all(w in plain for w in _terms(first)):   # the model dropped a concept the owner named
+            out["subject"] = first
         if out["subject"] != topic.strip():
             self.log(f"[research] topic understood as {out['subject']!r}" + (f" (articles: {', '.join(out['wikipedia'])})" if out["wikipedia"] else ""))
         return out

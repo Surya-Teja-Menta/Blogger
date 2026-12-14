@@ -63,3 +63,16 @@ def test_a_sentence_with_a_typo_becomes_a_subject_before_the_encyclopedia_is_ask
         def complete_json(self, prompt, **kw):
             raise TypeError("no model")
     assert research.Researcher(Down(), lambda m: None).clean_topic("Gears, a long request about what to cover")["subject"] == "Gears"
+    # "Field: topic" is about the topic, never just the field (the Bias-Variance video came out about "Machine Learning")
+    assert research.Researcher(Down(), lambda m: None).clean_topic("Machine Learning: Bias-Variance Trade-off")["subject"] == "Bias-Variance Trade-off"
+
+    class Says:
+        def __init__(self, subject):
+            self.subject = subject
+
+        def complete_json(self, prompt, **kw):
+            return {"subject": self.subject, "wikipedia": ["Overfitting"], "keywords": []}
+    pick = lambda said, asked: research.Researcher(Says(said), lambda m: None).clean_topic(asked)["subject"]
+    assert pick("Machine Learning Overfitting", "Machine Learning: Underfitting and Overfitting") == "Underfitting and Overfitting"
+    assert pick("Machine Learning", "Machine Learning: Bias-Variance Trade-off") == "Bias-Variance Trade-off"
+    assert pick("Bias–variance tradeoff", "Machine Learning: Bias-Variance Trade-off") == "Bias–variance tradeoff"
