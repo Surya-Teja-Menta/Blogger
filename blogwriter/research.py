@@ -301,7 +301,8 @@ class Researcher:
             page = fetch_text(url, 6000)
             text = page if len(page) > len(text) else text
         self.subject_words = _terms(" ".join([subject, *clean["keywords"]]))
-        title = topic.strip()[:1].upper() + topic.strip()[1:]
+        request = clean.get("title") or subject             # the whole request (question, comparison...) is what gets researched
+        title = request.strip()[:1].upper() + request.strip()[1:]
         article = Article(title, (text[:300] or ", ".join(clean["keywords"])), url or f"topic:{topic}", datetime.now(timezone.utc),
                           domain(url) if url else "requested topic", "topic")
         self.log(f"[research] topic seed: {len(text)} chars from {url or 'nowhere'}")
@@ -314,25 +315,39 @@ class Researcher:
         engine"), so the model names it, spelled right, with the articles that cover it; without a model, the first clause."""
         area, _, rest = topic.partition(":")             # "Machine Learning: Bias-Variance Trade-off" -> the part after the colon
         first = re.split(r",|—| - ", rest if rest.strip() else area)[0].strip() or topic.strip()
-        fallback = {"subject": first, "wikipedia": [], "keywords": []}
-        prompt = ("Someone asked for a video on this topic (the spelling may be wrong, and it may say what to cover): "
-                  f'"{topic}"\n\nName the subject as an encyclopedia would: 2 to 6 words, spelling corrected, no instructions. '
-                  'Keep every concept it names: "Field: A and B" means the subject is "A and B", never just the field. '
-                  "Give up to 3 exact English Wikipedia article titles that cover it best, and 3 to 6 plain search keywords.\n"
-                  'Return JSON: {"subject": "...", "wikipedia": ["Article title", ...], "keywords": ["...", ...]}')
+        mine = " ".join((rest if rest.strip() else topic).split())     # the owner's request itself, minus a "Field:" label
+        fallback = {"subject": first, "title": mine, "kind": "", "wikipedia": [], "keywords": []}
+        prompt = ("Someone asked for a video (the spelling may be wrong, and it may say what to cover): "
+                  f'"{topic}"\n\nIt may be a topic, a question, a statement, a comparison or an analysis. Think about what it '
+                  "really asks, then give:\n"
+                  '- "kind": topic, question, statement, comparison or analysis\n'
+                  '- "title": the request as a clean title in the SAME form (a question stays a question, a comparison stays '
+                  "A vs B), spelling and grammar fixed, every concept kept, no instructions\n"
+                  '- "subject": what an encyclopedia would call it, 2 to 6 words, joining every part it names (a question '
+                  'linking two fields names both). "Field: A and B" means the subject is "A and B", never just the field\n'
+                  '- "wikipedia": up to 3 exact English Wikipedia article titles, one per part when it has several parts\n'
+                  '- "keywords": 3 to 6 plain search keywords\n'
+                  'Return JSON: {"kind": "...", "title": "...", "subject": "...", "wikipedia": ["...", ...], "keywords": ["...", ...]}')
         try:
-            raw = self.llm.complete_json(prompt, max_tokens=300)
+            raw = self.llm.complete_json(prompt, max_tokens=400)
             subject = " ".join(str(raw.get("subject", "")).split())[:80]
-            out = {"subject": subject or first,
+            out = {"subject": subject or first, "title": " ".join(str(raw.get("title", "")).split())[:160] or mine,
+                   "kind": str(raw.get("kind", ""))[:20],
                    "wikipedia": [str(t)[:80] for t in (raw.get("wikipedia") or [])[:3] if isinstance(t, str)],
                    "keywords": [str(k)[:40] for k in (raw.get("keywords") or [])[:6] if isinstance(k, str)]}
         except (LLMError, AttributeError, TypeError):
             out = fallback
-        plain = unicodedata.normalize("NFKD", out["subject"].lower()).encode("ascii", "ignore").decode()
-        if rest.strip() and not all(w in plain for w in _terms(first)):   # the model dropped a concept the owner named
+
+        def keeps(text: str, words: set) -> bool:           # every word the owner named, typos aside, is still there
+            plain = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
+            return all(w in plain for w in words)
+        if rest.strip() and not keeps(out["subject"], _terms(first)):    # the model dropped a concept the owner named
             out["subject"] = first
+        if rest.strip() and not keeps(out["title"], _terms(first)):
+            out["title"] = mine
         if out["subject"] != topic.strip():
-            self.log(f"[research] topic understood as {out['subject']!r}" + (f" (articles: {', '.join(out['wikipedia'])})" if out["wikipedia"] else ""))
+            self.log(f"[research] topic understood as {out['kind'] or 'a'} {out['title']!r} (subject {out['subject']!r})"
+                     + (f" (articles: {', '.join(out['wikipedia'])})" if out["wikipedia"] else ""))
         return out
 
     def _queries(self, article: Article, angles, per_angle: int) -> Dict[str, List[str]]:
@@ -343,6 +358,9 @@ class Researcher:
         lines = "\n".join(f'- "{n}": {d}' for n, d in angles)
         prompt = (f"Today is {datetime.now():%d %B %Y}. "
                   f"{'Topic to teach' if getattr(self, 'study', False) else 'News story'}: {article.title}\nSummary: {article.description}\n\n"
+                  + ("The topic may be a question, a statement, a comparison or an analysis: every query looks for what "
+                     "answers exactly that (the evidence for an answer, both sides of a comparison, the link between the "
+                     "fields it names), never the wider field alone.\n\n" if article.api == "topic" else "") +
                   f"For each research angle write {per_angle} short web-search query/queries (3-8 words, plain keywords, "
                   f"include the key names/places/companies from the story). Do NOT put a year in any query unless the "
                   f"story itself names that year - we want current coverage.\nAngles:\n{lines}\n\n"

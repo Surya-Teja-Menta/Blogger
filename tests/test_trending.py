@@ -51,18 +51,22 @@ def test_a_sentence_with_a_typo_becomes_a_subject_before_the_encyclopedia_is_ask
     class Model:
         def complete_json(self, prompt, **kw):
             assert "Auto mobile" in prompt
-            return {"subject": "Internal combustion engine", "wikipedia": ["Internal combustion engine"], "keywords": ["combustion", "exhaust"]}
+            return {"subject": "Internal combustion engine", "title": "How a car engine works, end to end",
+                    "wikipedia": ["Internal combustion engine"], "keywords": ["combustion", "exhaust"]}
 
     lead = "An internal combustion engine is a heat engine in which the combustion of a fuel occurs with an oxidizer. " * 6
     monkeypatch.setattr(research, "wikipedia_leads", lambda q, n: asked.append(q) or [("Internal combustion engine", "https://en.wikipedia.org/wiki/X", lead)])
     r = research.Researcher(Model(), lambda m: None)
     article, text = r.seed("How the Auto mobile Engine works, end to end process explanation")
-    assert article.title == "Internal combustion engine" and text and asked[0] == "Internal combustion engine"
+    # the encyclopedia is searched for the subject; the whole request, in its own form, is what gets researched
+    assert article.title == "How a car engine works, end to end" and text and asked[0] == "Internal combustion engine"
 
     class Down:
         def complete_json(self, prompt, **kw):
             raise TypeError("no model")
     assert research.Researcher(Down(), lambda m: None).clean_topic("Gears, a long request about what to cover")["subject"] == "Gears"
+    q = "How does quantum physics can improve the reinforcement Learning"     # without a model, the question itself is researched
+    assert research.Researcher(Down(), lambda m: None).clean_topic(q)["title"] == q
     # "Field: topic" is about the topic, never just the field (the Bias-Variance video came out about "Machine Learning")
     assert research.Researcher(Down(), lambda m: None).clean_topic("Machine Learning: Bias-Variance Trade-off")["subject"] == "Bias-Variance Trade-off"
 
@@ -71,7 +75,7 @@ def test_a_sentence_with_a_typo_becomes_a_subject_before_the_encyclopedia_is_ask
             self.subject = subject
 
         def complete_json(self, prompt, **kw):
-            return {"subject": self.subject, "wikipedia": ["Overfitting"], "keywords": []}
+            return {"subject": self.subject, "title": self.subject, "wikipedia": ["Overfitting"], "keywords": []}
     pick = lambda said, asked: research.Researcher(Says(said), lambda m: None).clean_topic(asked)["subject"]
     assert pick("Machine Learning Overfitting", "Machine Learning: Underfitting and Overfitting") == "Underfitting and Overfitting"
     assert pick("Machine Learning", "Machine Learning: Bias-Variance Trade-off") == "Bias-Variance Trade-off"

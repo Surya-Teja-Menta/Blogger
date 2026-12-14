@@ -124,6 +124,10 @@ needs (for example: a mystery told clue by clue; a problem, the failed fixes and
 question, the model, the maths, the uses; a day-by-day countdown; a myth and its debunking).
 
 Subject: {title}
+(The subject is exactly what the owner asked for. It may be a topic (teach it), a question (answer it, showing the
+reasoning), a statement (test it: true, false or partly, and why), a comparison (both sides fairly, and where each
+wins) or an analysis (break it down, weigh it, conclude). The video delivers exactly that and covers every part it
+names, never a wider field or only one part.)
 Style: {style}
 Facts available (short):
 {facts}
@@ -158,6 +162,8 @@ video built ONLY from these verified facts. This video has its own voice: {narra
 line, and carry the whole video with this device: {device}
 
 Subject: {title}
+(Exactly what the owner asked for: answer the question, test the statement, compare both sides or analyse, as it
+asks, covering every part it names; never drift to the wider field.)
 
 Verified facts (number, [the website it was found on: for you only, never said aloud], claim | supporting quote):
 {facts}
