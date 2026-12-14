@@ -31,7 +31,8 @@ import requests
 
 GRAPH = "https://graph.facebook.com/" + os.environ.get("IG_API_VERSION", "v25.0")
 QUEUE = "instagram/queue.json"
-TRIES = 3                        # a Reel that fails this many hourly runs leaves the queue (and the owner is told)
+TRIES = 3                        # a Reel that fails this many runs leaves the queue (and the owner is told)
+AHEAD = 15 * 60                  # a Reel due within this long is prepared now and published at its exact time
 CAPTION = 2200                   # Instagram's caption limit
 URL = re.compile(r"https?://\S+")
 
@@ -135,8 +136,9 @@ def for_reels(src: str, dest: str) -> None:
     subprocess.run(cmd, check=True, timeout=1800)
 
 
-def publish_reel(token: str, user: str, video_url: str, text: str, log=print, wait: int = 900) -> dict:
-    """{"id", "url"} of the published Reel: a container from the link, processed by Instagram, then published."""
+def publish_reel(token: str, user: str, video_url: str, text: str, log=print, wait: int = 900, at: float = 0) -> dict:
+    """{"id", "url"} of the published Reel: a container from the link, processed by Instagram, then (not before the
+    time `at`) published, so a Reel prepared a little early still goes live at its exact moment."""
     box = _call("POST", f"{user}/media", token, media_type="REELS", video_url=video_url, caption=text,
                 share_to_feed="true")["id"]
     t0, state = time.time(), ""
@@ -150,6 +152,8 @@ def publish_reel(token: str, user: str, video_url: str, text: str, log=print, wa
         time.sleep(15)
     else:
         raise RuntimeError(f"Instagram was still processing the video after {wait // 60} minutes ({state or 'no status'})")
+    if at > time.time():
+        time.sleep(at - time.time())
     media = _call("POST", f"{user}/media_publish", token, creation_id=box)["id"]
     link = _call("GET", media, token, fields="permalink").get("permalink", "")
     log(f"[instagram] published {link or media}")
@@ -157,12 +161,14 @@ def publish_reel(token: str, user: str, video_url: str, text: str, log=print, wa
 
 
 def publish_due(log: Callable[[str], None] = print, now: Optional[float] = None) -> List[str]:
-    """Publish every queued Reel that is due; returns the report lines (empty when nothing was due)."""
+    """Publish every queued Reel that is due, or due within AHEAD seconds: those are made ready now and published at their
+    exact due time (YouTube releases its Shorts to the second; this job only wakes every 10 minutes). Returns the report
+    lines (empty when nothing was due)."""
     from .config import Settings
     from .storage import _client, get_text, link_for, put_text, remove
     s = Settings.from_env()
     now = time.time() if now is None else now
-    due = [q for q in _load(get_text(s, QUEUE), []) if q.get("due", 0) <= now]
+    due = sorted((q for q in _load(get_text(s, QUEUE), []) if q.get("due", 0) <= now + AHEAD), key=lambda q: q.get("due", 0))
     if not due:
         return []
     token = access_token(s, log)
@@ -178,7 +184,8 @@ def publish_due(log: Callable[[str], None] = print, now: Optional[float] = None)
                 _client(s).download_file(s.s3_bucket, f"videos/{q['folder']}/{q['file']}", src)
                 for_reels(src, out)
                 _client(s).upload_file(out, s.s3_bucket, tmp_key, ExtraArgs={"ContentType": "video/mp4"})
-            reel = publish_reel(token, user["id"], link_for(s, tmp_key), caption(q["title"], q["description"]), log)
+            reel = publish_reel(token, user["id"], link_for(s, tmp_key), caption(q["title"], q["description"]), log,
+                                at=q.get("due", 0))
             put_text(s, f"uploads/{q['folder']}/ig-{q['item']}.json", json.dumps({**reel, "at": int(time.time())}),
                      "application/json; charset=utf-8")
             lines.append(f"- {label}: [on Instagram]({reel['url'] or 'https://www.instagram.com/' + user.get('username', '')})")
@@ -187,7 +194,7 @@ def publish_due(log: Callable[[str], None] = print, now: Optional[float] = None)
             msg = str(exc)[:250] if isinstance(exc, RuntimeError) else type(exc).__name__
             failed[key] = msg
             last = q.get("tries", 0) + 1 >= TRIES
-            lines.append(f"- {label}: not published ({msg})" + ("; gave up after 3 tries." if last else "; tried again next hour."))
+            lines.append(f"- {label}: not published ({msg})" + ("; gave up after 3 tries." if last else "; will try again at the next check."))
         finally:
             remove(s, tmp_key)
     # read the queue again: the upload click may have added Reels meanwhile

@@ -3279,12 +3279,15 @@ def hashtags(tags: List[str], n: int = 3) -> List[str]:
 
 def pick_hashtags(plan: dict, n: int = 5) -> List[str]:
     """The hashtags under a description: what the research found people search for this topic (the topic's own tag first),
-    then the writer's tags, no repeats, at most `n` (YouTube ignores all hashtags past 15 and a stuffed line looks like spam)."""
-    out: List[str] = []
-    for tag in list((plan.get("trend") or {}).get("hashtags", [])) + hashtags([str(t) for t in plan.get("tags", [])], 12):
-        if tag and tag.lower() not in {x.lower() for x in out}:
-            out.append(tag)
-    return out[:n]
+    then the writer's tags, no repeats, at most `n` (YouTube ignores all hashtags past 15 and a stuffed line looks like spam).
+    The last two places go to today's biggest trending searches, on topic or not (the owner's choice: reach first)."""
+    trend = plan.get("trend") or {}
+    relevant: List[str] = []
+    for tag in list(trend.get("hashtags", [])) + hashtags([str(t) for t in plan.get("tags", [])], 12):
+        if tag and tag.lower() not in {x.lower() for x in relevant}:
+            relevant.append(tag)
+    viral = [t for t in trend.get("viral", []) if t.lower() not in {x.lower() for x in relevant}][:2]
+    return relevant[:max(1, n - len(viral))] + viral
 
 
 def youtube_text(plan: dict, texts: Dict[str, List[str]], n_lines: int, credits: List[dict], product: str,

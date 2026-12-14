@@ -68,7 +68,7 @@ def test_only_due_reels_are_published_and_a_failing_one_is_retried_then_dropped(
     monkeypatch.setattr(storage, "_client", lambda s: Client())
     monkeypatch.setattr(storage, "link_for", lambda s, key: "https://signed/" + key)
     posted = []
-    monkeypatch.setattr(instagram, "publish_reel", lambda token, user, url, text, log=print: (
+    monkeypatch.setattr(instagram, "publish_reel", lambda token, user, url, text, log=print, **k: (
         posted.append((user, url, text)), {"id": "m1", "url": "https://instagram.com/reel/m1"})[1])
     lines = instagram.publish_due(print, now=50)
     assert posted == [("42", "https://signed/instagram/tmp/r_short.mp4", "A")]
@@ -120,7 +120,7 @@ def test_publish_now_queues_only_shorts_already_on_youtube_and_skips_the_wait(bu
     monkeypatch.setattr(storage, "_client", lambda s: Client())
     monkeypatch.setattr(storage, "link_for", lambda s, key: "https://signed/" + key)
     posted = []
-    monkeypatch.setattr(instagram, "publish_reel", lambda token, user, url, text, log=print: (
+    monkeypatch.setattr(instagram, "publish_reel", lambda token, user, url, text, log=print, **k: (
         posted.append(text), {"id": "m1", "url": "https://instagram.com/reel/m1"})[1])
     lines = instagram.publish_now("r", print)
     assert len(lines) == 2 and all("on Instagram" in x for x in lines)

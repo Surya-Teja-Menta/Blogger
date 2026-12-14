@@ -3,8 +3,9 @@
 Two free sources, no key needed:
   * YouTube's own search suggestions (what viewers type for the topic, in the order YouTube ranks them), asked for the topic
     and for a few ways people phrase it ("explained", "for beginners", "interview", "vs");
-  * Google Trends' "trending now" list (country by country): a trending search is only used when it is about this topic,
-    because a tag that has nothing to do with the video is spam and costs reach.
+  * Google Trends' "trending now" list (country by country): the ones about this topic rank the topic's own tags higher,
+    and today's biggest searches are also kept whole as "viral" reach tags (the owner's choice, 2026-12-14: reach over
+    relevance for a few of the tags, so they need not be about the video).
 The result (plan["trend"]) feeds the hashtags under the title of the video and of its Short, and the hidden tags. Never
 raises: with no network the video keeps the tags its writer chose."""
 import re
@@ -106,7 +107,10 @@ def research(title: str, tags: List[str], log: Callable[[str], None] = print, as
     track = first if 0 < len(first.split()) <= 3 and first != topic else ""             # "System Design", "Statistics"
     tagged = rank(topic, found, about, track)[:8]
     phrases = [p for ps in found.values() for p in ps[:3]]
-    out = {"hashtags": tagged, "phrases": list(dict.fromkeys(phrases))[:10], "trending": about[:5]}
+    # reach tags, unfiltered: today's biggest searches, on topic or not (the owner's call: a few off-topic tags cost
+    # nothing and some videos get most of their reach from whatever is trending that hour)
+    viral = [h for h in (hashtag(t) for t in dict.fromkeys(trends)) if h][:5]
+    out = {"hashtags": tagged, "phrases": list(dict.fromkeys(phrases))[:10], "trending": about[:5], "viral": viral}
     log(f"[tags] searched for {topic!r}: {len(phrases)} suggestions, {len(trends)} trending searches ({len(about)} on topic) -> "
-        + (" ".join(tagged) or "nothing found"))
+        + (" ".join(tagged) or "nothing found") + (f"; reach tags: {' '.join(viral)}" if viral else ""))
     return out

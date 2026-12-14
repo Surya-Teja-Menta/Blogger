@@ -3644,3 +3644,11 @@ def test_the_story_editor_cuts_repeats_and_rewrites_before_anything_is_made():
     assert out["short"] is None and len(asked) == 2                                  # re-checked after the fix
     assert "2 & 3" in asked[0]                                                       # the detector pointed at the pair
     assert any("repeat" in m for m in logs)
+
+
+def test_the_last_hashtags_are_todays_trending_searches_on_topic_or_not():
+    from blogwriter.video import pick_hashtags
+    plan = {"trend": {"hashtags": ["#Bayes", "#Statistics", "#Probability", "#Math"], "viral": ["#WorldCup", "#Bayes", "#Budget"]},
+            "tags": []}
+    assert pick_hashtags(plan, 5) == ["#Bayes", "#Statistics", "#Probability", "#WorldCup", "#Budget"]
+    assert pick_hashtags({"trend": {"hashtags": ["#Bayes"]}, "tags": []}, 5) == ["#Bayes"]
