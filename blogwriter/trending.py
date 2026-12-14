@@ -4,10 +4,11 @@ Two free sources, no key needed:
   * YouTube's own search suggestions (what viewers type for the topic, in the order YouTube ranks them), asked for the topic
     and for a few ways people phrase it ("explained", "for beginners", "interview", "vs");
   * Google Trends' "trending now" list (country by country): the ones about this topic rank the topic's own tags higher,
-    and today's biggest searches are also kept whole as "viral" reach tags (the owner's choice, 2026-12-14: reach over
-    relevance for a few of the tags, so they need not be about the video).
+    and the 3 most searched right now (worldwide and India) become reach tags with their news headlines, on topic or
+    not (the owner's choice, 2026-12-14: 2 topic tags + 3 trending tags, and a "What's going on" line about the trends).
 The result (plan["trend"]) feeds the hashtags under the title of the video and of its Short, and the hidden tags. Never
 raises: with no network the video keeps the tags its writer chose."""
+import html
 import re
 from typing import Callable, Dict, List
 
@@ -16,6 +17,7 @@ from .web import get
 SUGGEST = "https://suggestqueries.google.com/complete/search"
 TRENDS = "https://trends.google.com/trending/rss"
 GEOS = ("US", "IN", "GB")
+VIRAL = 3                      # trending hashtags per video (the other 2 are about the topic)
 FORMS = ("{t}", "{t} explained", "{t} for beginners", "{t} interview", "how {t} works", "{t} vs")
 STOP = {"the", "a", "an", "of", "and", "or", "to", "in", "on", "for", "with", "is", "are", "how", "why", "what", "your", "you", "do", "does"}
 
@@ -48,13 +50,28 @@ def suggestions(query: str) -> List[str]:
         return []
 
 
-def trending(geo: str) -> List[str]:
-    """What is trending in a country's Google searches today ([] on any failure)."""
+def feed(geo: str) -> List[dict]:
+    """What is trending in a country's Google searches now: [{"name", "traffic" (searches, about), "news" (headlines)}],
+    in the feed's order ([] on any failure)."""
+    def text(s: str) -> str:
+        return html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", s)).strip()
     try:
         r = get(TRENDS, params={"geo": geo}, timeout=10, tries=1)
-        return [re.sub(r"<!\[CDATA\[|\]\]>", "", t).strip() for t in re.findall(r"<item>\s*<title>(.*?)</title>", r.text, re.S)]
+        out = []
+        for item in re.findall(r"<item>(.*?)</item>", r.text, re.S):
+            name = re.search(r"<title>(.*?)</title>", item, re.S)
+            traffic = re.search(r"<ht:approx_traffic>([\d,]+)", item)
+            if name:
+                out.append({"name": text(name.group(1)), "traffic": int(traffic.group(1).replace(",", "")) if traffic else 0,
+                            "news": [text(h) for h in re.findall(r"<ht:news_item_title>(.*?)</ht:news_item_title>", item, re.S)][:3]})
+        return out
     except Exception:
         return []
+
+
+def trending(geo: str) -> List[str]:
+    """What is trending in a country's Google searches today ([] on any failure)."""
+    return [x["name"] for x in feed(geo)]
 
 
 def words_of(text: str) -> set:
@@ -100,22 +117,27 @@ def research(title: str, tags: List[str], log: Callable[[str], None] = print, as
     if not topic:
         return {}
     found = {q: suggestions(q) for q in dict.fromkeys(f.format(t=topic) for f in FORMS)}
-    by_geo = {geo: trending(geo) for geo in GEOS}
-    trends = [t for geo in GEOS for t in by_geo[geo]]
+    by_geo = {geo: feed(geo) for geo in GEOS}
+    trends = [x["name"] for geo in GEOS for x in by_geo[geo]]
     mine = words_of(topic + " " + " ".join(tags))
     about = [t for t in trends if len(words_of(t) & mine) >= min(2, max(1, len(words_of(t))))]      # trending AND about this topic
     first = re.split(r"\s*[:|—]\s*", asked or title)[0].strip()      # the topic asked for keeps its course ("Statistics: ...")
     track = first if 0 < len(first.split()) <= 3 and first != topic else ""             # "System Design", "Statistics"
     tagged = rank(topic, found, about, track)[:8]
     phrases = [p for ps in found.values() for p in ps[:3]]
-    # reach tags, unfiltered: today's biggest searches, on topic or not (the owner's call: a few off-topic tags cost
-    # nothing and some videos get most of their reach from whatever is trending that hour)
-    world = [t for geo in GEOS if geo != "IN" for t in by_geo[geo]]
-    india = by_geo.get("IN", [])
-    mixed = [t for pair in zip(world, india) for t in pair] + world[len(india):] + india[len(world):]      # worldwide and India alternate
-    viral = [h for h in (hashtag(t) for t in dict.fromkeys(mixed)) if h][:15]
-    out = {"hashtags": tagged, "phrases": list(dict.fromkeys(phrases))[:10], "trending": about[:5], "viral": viral,
-           "world": list(dict.fromkeys(world))[:4], "india": list(dict.fromkeys(india))[:4]}
+    # reach tags, on topic or not (the owner's call, 2026-12-14): the most searched trends right now, worldwide and in India
+    # alternating, each with its news headlines so the description can say what is going on
+    world = sorted((x for geo in GEOS if geo != "IN" for x in by_geo[geo]), key=lambda x: -x["traffic"])
+    india = sorted(by_geo.get("IN", []), key=lambda x: -x["traffic"])
+    mixed = [x for pair in zip(world, india) for x in pair] + world[len(india):] + india[len(world):]
+    viral, news, seen = [], [], set()
+    for x in mixed:
+        h = hashtag(x["name"])                         # Latin-script names only: the channel is in English
+        if h and h.lower() not in seen and len(viral) < VIRAL:
+            seen.add(h.lower())
+            viral.append(h)
+            news.append({"name": x["name"], "news": x["news"]})
+    out = {"hashtags": tagged, "phrases": list(dict.fromkeys(phrases))[:10], "trending": about[:5], "viral": viral, "news": news}
     log(f"[tags] searched for {topic!r}: {len(phrases)} suggestions, {len(trends)} trending searches ({len(about)} on topic) -> "
         + (" ".join(tagged) or "nothing found") + (f"; reach tags: {' '.join(viral)}" if viral else ""))
     return out

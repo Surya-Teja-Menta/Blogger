@@ -3646,10 +3646,11 @@ def test_the_story_editor_cuts_repeats_and_rewrites_before_anything_is_made():
     assert any("repeat" in m for m in logs)
 
 
-def test_every_hashtag_after_the_topics_own_is_a_trending_search_and_the_description_names_them():
+def test_two_topic_hashtags_three_trending_and_a_whats_going_on_line():
     from blogwriter.video import pick_hashtags, trending_line
     plan = {"trend": {"hashtags": ["#Bayes", "#Statistics", "#Probability"], "viral": ["#WorldCup", "#Bayes", "#Budget", "#Monsoon"],
-                      "world": ["World Cup", "Budget"], "india": ["Monsoon"]}, "tags": []}
-    assert pick_hashtags(plan, 5) == ["#Bayes", "#Statistics", "#WorldCup", "#Budget", "#Monsoon"]
-    assert trending_line(plan) == "Trending worldwide: World Cup, Budget. Trending in India: Monsoon."
-    assert pick_hashtags({"trend": {"hashtags": ["#Bayes"]}, "tags": []}, 5) == ["#Bayes"] and trending_line({}) == ""
+                      "whats_on": "The World Cup final is tonight."}, "tags": []}
+    assert pick_hashtags(plan) == ["#Bayes", "#Statistics", "#WorldCup", "#Budget", "#Monsoon"]
+    assert trending_line(plan) == "What's going on: The World Cup final is tonight."
+    assert pick_hashtags({"trend": {"hashtags": ["#Bayes", "#Stats", "#More"]}, "tags": []}) == ["#Bayes", "#Stats", "#More"]
+    assert trending_line({}) == ""

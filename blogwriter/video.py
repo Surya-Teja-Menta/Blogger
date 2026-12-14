@@ -2357,6 +2357,7 @@ class VideoMaker:
         edges = [sum(len(part) for part in sets[:n]) for n in range(len(sets) + 1)]
         groups = [range(a, b) for a, b in zip(edges, edges[1:])]
         plan["trend"] = trending.research(plan["title"], plan.get("tags", []), self.log, asked=meta.get("topic", ""))      # the tags people search and follow now
+        plan["trend"]["whats_on"] = self.whats_on(plan["trend"].get("news", []))
         skeleton.mark_parts(scenes)         # the label above a headline may be shown only where a part begins
         recent = palettes.load_history(self.s)           # what the last videos used: no two in a row look alike
         vizlib.RECENT = set(recent.get("techs", []))      # ... and the pictures they used come lower in the offers
@@ -2691,7 +2692,7 @@ class VideoMaker:
                           linked=self.s.description_report)
         yt.update(category="27", lesson=st.get("lesson") or {})        # 27 = Education
         yt["shorts"] = [{"file": f"short_en_{k}.mp4", "title": f"{m['title']} #Shorts",
-                         "description": "\n\n".join(x for x in (m["title"], trending_line(plan), f"{' '.join(pick_hashtags(plan, 14))} #Shorts") if x)}
+                         "description": "\n\n".join(x for x in (m["title"], trending_line(plan), f"{' '.join(pick_hashtags(plan, 5))} #Shorts") if x)}
                         for k, m in enumerate(plan.get("more_shorts") or [], 2) if f"short_en_{k}.mp4" in files]
         with open(os.path.join(out, "youtube.json"), "w", encoding="utf-8") as f:
             json.dump(yt, f, ensure_ascii=False, indent=1)
@@ -2961,6 +2962,19 @@ class VideoMaker:
                 if not diagram.enough(s["diagram"]["elements"]):
                     s.pop("diagram")
         self.log(f"[diagram] {made} diagram(s) designed for {len(idx)} idea shot(s)")
+
+    def whats_on(self, news: List[dict]) -> str:
+        """A few plain sentences on what is happening with the trends behind the hashtags, from their headlines only."""
+        items = "\n".join(f"- {x['name']}: " + " | ".join(x["news"]) for x in news if x.get("news"))
+        if not items:
+            return ""
+        try:
+            reply = self.llm.complete_json(WHATS_ON.format(items=items), max_tokens=400, temperature=0.6)
+            text = " ".join(str(reply.get("text", "")).split()) if isinstance(reply, dict) else ""
+        except (LLMError, ValueError):
+            text = ""
+        self.log(f"[tags] what's going on: {text[:200] or '(not written)'}")
+        return text
 
     def stills(self, shots: List[tuple], job: str) -> Dict[int, str]:
         """shots: (key, props, frame) -> {key: jpeg path}, all from one bundle and one browser."""
@@ -3278,10 +3292,9 @@ def hashtags(tags: List[str], n: int = 3) -> List[str]:
 
 
 def pick_hashtags(plan: dict, n: int = 5) -> List[str]:
-    """The hashtags under a description: what the research found people search for this topic (the topic's own tag first),
-    then the writer's tags, no repeats, at most `n` (YouTube ignores all hashtags past 15 and a stuffed line looks like spam).
-    Only the first two places (the topic's own tag and its course) are about the video; every other place goes to today's
-    biggest trending searches, worldwide and in India alternating, on topic or not (the owner's choice: reach first)."""
+    """The hashtags under a description (and in the Instagram caption, which allows 5): 2 about the video (what people search
+    for the topic, then the writer's tags) and 3 of the most searched trends right now, on topic or not (the owner's
+    choice, 2026-12-14). Fewer trends found: the topic's tags fill in."""
     trend = plan.get("trend") or {}
     relevant: List[str] = []
     for tag in list(trend.get("hashtags", [])) + hashtags([str(t) for t in plan.get("tags", [])], 12):
@@ -3294,13 +3307,20 @@ def pick_hashtags(plan: dict, n: int = 5) -> List[str]:
     return (out + relevant[2:])[:n]
 
 
+WHATS_ON = """Write 2 or 3 short sentences for a video description, under the heading "What's going on". They say, in plain
+everyday English (a 12-year-old follows it), what is happening right now with each of these trending searches. Use ONLY
+what the headlines below say: no guesses, no opinions, no names or numbers that are not in them, nothing about the video.
+Never mention a website or a newspaper. Vary the wording; no list, no hashtags.
+
+{items}
+
+Return JSON: {{"text": "..."}}"""
+
+
 def trending_line(plan: dict) -> str:
-    """One plain sentence naming what is trending worldwide and in India right now: the caption and description words
-    Instagram and YouTube search on (empty when the trend research found nothing)."""
-    trend = plan.get("trend") or {}
-    parts = [f"{head}: {', '.join(names)}." for head, names in (("Trending worldwide", trend.get("world")),
-                                                                ("Trending in India", trend.get("india"))) if names]
-    return " ".join(parts)
+    """The "What's going on" paragraph about the trends behind the hashtags (empty when there is none)."""
+    text = str((plan.get("trend") or {}).get("whats_on") or "").strip()
+    return f"What's going on: {text}" if text else ""
 
 
 def youtube_text(plan: dict, texts: Dict[str, List[str]], n_lines: int, credits: List[dict], product: str,
@@ -3312,7 +3332,7 @@ def youtube_text(plan: dict, texts: Dict[str, List[str]], n_lines: int, credits:
     title, desc = lines[n_lines], lines[n_lines + 1]
     trend = plan.get("trend") or {}
     tags = list(dict.fromkeys([str(t) for t in plan.get("tags", [])][:12] + [str(p) for p in trend.get("phrases", [])]))[:15]
-    tagline = " ".join(pick_hashtags(plan, 15))
+    tagline = " ".join(pick_hashtags(plan, 5))
     extra = ""
     if linked:
         g = meta.get("gumroad") or {}
@@ -3328,7 +3348,7 @@ def youtube_text(plan: dict, texts: Dict[str, List[str]], n_lines: int, credits:
                                           trending_line(plan), tagline) if x)
     short_title = (title if len(title) <= 90 else title[:89].rsplit(" ", 1)[0]) + " #Shorts"
     short_description = "\n\n".join(x for x in (desc.strip(), trending_line(plan),
-                                                 (" ".join(pick_hashtags(plan, 14)) + " #Shorts").strip()) if x)
+                                                 (" ".join(pick_hashtags(plan, 5)) + " #Shorts").strip()) if x)
     return {"title": title[:100], "description": description[:4900], "tags": tags,
             "short_title": short_title, "short_description": short_description[:4900]}
 
