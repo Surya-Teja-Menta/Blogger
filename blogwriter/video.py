@@ -3307,10 +3307,12 @@ def pick_hashtags(plan: dict, n: int = 5) -> List[str]:
     return (out + relevant[2:])[:n]
 
 
-WHATS_ON = """Write 2 or 3 short sentences for a video description, under the heading "What's going on". They say, in plain
-everyday English (a 12-year-old follows it), what is happening right now with each of these trending searches. Use ONLY
-what the headlines below say: no guesses, no opinions, no names or numbers that are not in them, nothing about the video.
-Never mention a website or a newspaper. Vary the wording; no list, no hashtags.
+WHATS_ON = """Write 2 or 3 short, punchy sentences for a video description, under the heading "What's going on". They tell the
+reader what is happening right now with these trending searches, in a way that grabs attention and makes them curious:
+talk to the reader ("you"), open with a hook, let each sentence pull them to the next, casual everyday English a
+12-year-old follows. Convincing, never false: use ONLY what the headlines below say - no guesses, no made-up names,
+numbers or outcomes, no opinions on who is right. Never mention a website or a newspaper. No list, no hashtags, no
+emojis, no links, nothing about the video itself.
 
 {items}
 
