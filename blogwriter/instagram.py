@@ -34,6 +34,7 @@ QUEUE = "instagram/queue.json"
 TRIES = 3                        # a Reel that fails this many runs leaves the queue (and the owner is told)
 AHEAD = 15 * 60                  # a Reel due within this long is prepared now and published at its exact time
 CAPTION = 2200                   # Instagram's caption limit
+HASHTAGS = 5                     # Instagram's hashtag limit per Reel
 URL = re.compile(r"https?://\S+")
 
 
@@ -62,9 +63,10 @@ def caption(title: str, description: str) -> str:
     lines = [ln.rstrip() for ln in text.splitlines() if not ln.strip().lower().startswith(("watch", "full lesson"))]
     body = "\n".join(lines).strip()
     tags = re.findall(r"#\w+", body)
-    if len(tags) > 30:                          # Instagram refuses a caption with more than 30 hashtags
-        for t in tags[30:]:
+    if len(tags) > HASHTAGS:                    # Instagram allows only 5 hashtags per Reel since 2025-12-18 (was 30)
+        for t in tags[HASHTAGS:]:
             body = body.replace(t, "", 1)
+        body = re.sub(r"[ \t]{2,}", " ", body).strip()
     return (title + ("\n\n" + body if body else ""))[:CAPTION].strip()
 
 
