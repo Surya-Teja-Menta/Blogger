@@ -1,0 +1,43 @@
+name: Organize playlists
+
+# Puts every full lesson on the channel into its playlist: Statistics, System Design or Machine Learning/AI
+# (blogwriter/playlists.py). Each upload already files its own video; this job is for the videos uploaded before that,
+# and to retry one that failed. It only adds: nothing is removed, and a video is never added twice.
+on:
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: "Only show what would be added"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: organize-playlists
+
+jobs:
+  playlists:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Organize
+        env:
+          # only what this job uses, named one by one (see youtube-upload.yml)
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          S3_REGION: ${{ secrets.S3_REGION }}
+          PREVIEW: ${{ inputs.preview && '--preview' || '' }}
+        run: python -u -m blogwriter.playlists $PREVIEW

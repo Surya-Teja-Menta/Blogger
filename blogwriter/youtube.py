@@ -382,6 +382,10 @@ def run(request: str, log=print, privacy: str = "") -> str:
                     for a in added) + " (the Instagram Reels job posts each when it is due and emails the link).")
         if "video" in known and "short" in known:
             lines += link_pair(access_token(), known["video"], known["short"], log)
+        if "video" in known:                       # into Statistics, System Design or Machine Learning/AI
+            from . import playlists
+            lines.append(playlists.file_video(access_token(), known["video"]["id"], folder, meta.get("title", ""),
+                                              meta.get("tags"), log))
         if "video" in known:                       # every further Short points to the full lesson too
             for item in (k for k in known if k in ("short2", "short3")):
                 add_link_line(access_token(), known[item]["id"], f"The full lesson: {known['video']['url']}",
