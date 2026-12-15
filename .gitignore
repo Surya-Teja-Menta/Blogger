@@ -27,3 +27,6 @@ video/out/
 voices/
 .voice/
 upload_worker/.wrangler/
+
+# Claude Code: per-machine settings stay local; shared skills are committed
+.claude/settings.local.json
