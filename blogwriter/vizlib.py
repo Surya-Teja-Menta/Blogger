@@ -1,4 +1,4 @@
-"""The visual-technique library: 226 animated diagram parts (video/src/viz/*.jsx draws them) the diagram designer
+"""The visual-technique library: 239 animated diagram parts (video/src/viz/*.jsx draws them) the diagram designer
 can drop into a shot, beside the eleven older parts in diagram.py. Each technique is a moving picture of one kind
 of idea: charts (waffle, sankey, ridgeline...), system design (hash rings, Raft elections, caches, queues, sequence
 diagrams...), machine learning, deep learning, LLMs and GenAI architecture (attention, KV cache, RLHF, RAG...), Kubernetes
@@ -558,6 +558,79 @@ _t("sieve", "maths", "the sieve of Eratosthenes on the numbers 1 to n (30-200): 
    "what is left is prime, counted at the end",
    {"n": ("int", 30, 200, 100)}, {"n": 100},
    "prime numbers primes sieve eratosthenes number theory divisibility factors multiples maths math", (75, 75))
+# ------------------------------------------------ more simulations and findings (viz/science3, mind3, maths3, history2)
+_t("pendulum", "physics", "pendulums run from their equations: 'wave' = 15 pendulums of slightly different lengths falling in "
+   "and out of step; 'chaos' = two double pendulums started a thousandth of a radian apart that soon move nothing alike",
+   {"mode": ("choice", ("wave", "chaos"), "wave")}, {"mode": "chaos"},
+   "pendulum swing period length gravity oscillation harmonic motion double pendulum chaos butterfly effect "
+   "sensitive dependence pendulum wave", (75, 75))
+_t("collision", "physics", "two carts collide on a track (cart 1 on the left moving right faster than cart 2): momentum is the "
+   "same before and after; motion energy too if 'elastic', part turned to heat if 'inelastic' (they stick). Masses in kg, "
+   "speeds in m/s (negative = moving left)",
+   {"m1": ("num", 0.5, 20, 2), "m2": ("num", 0.5, 20, 1), "v1": ("num", -10, 10, 3), "v2": ("num", -10, 10, -1),
+    "kind": ("choice", ("elastic", "inelastic"), "elastic")},
+   {"m1": 2, "m2": 1, "v1": 3, "v2": -1, "kind": "inelastic"},
+   "collision momentum conservation elastic inelastic crash impact newton's laws kinetic energy carts car crash "
+   "billiards recoil impulse", (75, 75))
+_t("standing", "physics", "standing waves on a string fixed at both ends: each harmonic (1-8) vibrating with its loops and "
+   "still points (nodes), n times the pitch; 'sum' adds a row with them together, the shape the string really makes",
+   {"harmonics": ("nums", 1, 4), "sum": ("bool", True)}, {"harmonics": [1, 2, 3], "sum": True},
+   "standing wave harmonics overtones string guitar violin music sound nodes antinodes resonance frequency pitch "
+   "musical instrument vibration", (75, 75))
+_t("lorenz", "physics", "the Lorenz equations (a toy weather model) drawn by one moving point: the butterfly-shaped strange "
+   "attractor; 'twin' adds a second start a hundred-thousandth away that soon takes a completely different path",
+   {"twin": ("bool", True)}, {"twin": True},
+   "chaos theory lorenz attractor butterfly effect weather prediction forecast unpredictable sensitive dependence "
+   "dynamical systems strange attractor", (75, 75))
+_t("states", "chem", "states of matter from a real molecular simulation: 64 atoms pulling and pushing each other (Lennard-Jones), "
+   "heated from solid to liquid to gas ('cool': the other way, gas condensing then freezing), each coloured by its "
+   "speed, with a thermometer",
+   {"cool": ("bool", False)}, {"cool": False},
+   "states of matter solid liquid gas melting boiling evaporation phase change temperature heat molecules kinetic "
+   "theory particles ice water steam", (75, 75))
+ISOTOPES = ("carbon-14", "uranium-238", "iodine-131", "radon-222", "cobalt-60", "caesium-137", "potassium-40",
+            "plutonium-239", "tritium")                                    # viz/science3.jsx holds their half-lives
+_t("halflife", "chem", "radioactive decay of a crowd of atoms: each decays at its own random moment, half are gone every "
+   "half-life, the count beside the exact curve. Isotope: " + ", ".join(ISOTOPES),
+   {"isotope": ("choice", tuple(ISOTOPES), "carbon-14"), "count": ("int", 100, 900, 400)},
+   {"isotope": "carbon-14", "count": 400},
+   "radioactive decay half life radioactivity carbon dating isotope nuclear radiation uranium atoms decay "
+   "exponential decay dating fossils", (75, 75))
+_t("bystander", "mind", "the bystander effect from Darley and Latane's 1968 study: the share who helped someone having a "
+   "seizure, alone (85%), with 1 other listening (62%), with 4 others (31%); 'caption' names the study under it",
+   {"caption": ("bool", True)}, {"caption": True},
+   "bystander effect diffusion of responsibility helping emergency crowd social psychology kitty genovese "
+   "darley latane apathy", (75, 75))
+_t("milgram", "mind", "Milgram's 1963 obedience study: the switchboard climbs from 15 to 450 volts and each of the 40 men is a "
+   "dot that drops out where he refused to go on; 26 went to the end; 'caption' notes no one was really shocked",
+   {"caption": ("bool", True)}, {"caption": True},
+   "milgram obedience authority experiment shock social psychology conformity orders compliance ethics", (75, 75))
+_t("prospect", "mind", "loss aversion on Tversky and Kahneman's value curve: winning an amount feels less good than losing "
+   "it feels bad (about 2.25 times), shown for one amount and currency sign",
+   {"amount": ("num", 1, 1000000, 100), "currency": ("text", 1)}, {"amount": 100, "currency": "$"},
+   "loss aversion prospect theory kahneman tversky behavioural economics decision making risk gains losses "
+   "bias money psychology", (75, 75))
+_t("lineage", "history", "a family tree or royal line (2-24 people, each a name, their parent's name, empty for the first, "
+   "and a short note such as reign years); generations drawn top to bottom; the line from 'focus' up to the first glows",
+   {"people": ("list", 2, 24, {"text": ("text", 3), "parent": ("text", 3), "note": ("text", 4)}), "focus": ("text", 3)},
+   {"people": [{"text": "Chandragupta", "parent": "", "note": "322-297 BC"}, {"text": "Bindusara", "parent": "Chandragupta", "note": "297-273 BC"},
+               {"text": "Ashoka", "parent": "Bindusara", "note": "268-232 BC"}, {"text": "Susima", "parent": "Bindusara", "note": ""},
+               {"text": "Mahinda", "parent": "Ashoka", "note": ""}, {"text": "Kunala", "parent": "Ashoka", "note": ""}],
+    "focus": "Ashoka"},
+   "dynasty family tree royal line succession kings queens heirs genealogy ancestors descendants monarchy "
+   "house lineage", (75, 75))
+_t("fractal", "maths", "fractals from simple rules: 'mandelbrot' = a deep zoom into z² + c; 'koch' = the snowflake whose edge "
+   "grows without end around a finite area; 'sierpinski' = the chaos game drawing Sierpinski's triangle from random jumps",
+   {"kind": ("choice", ("mandelbrot", "koch", "sierpinski"), "mandelbrot")}, {"kind": "mandelbrot"},
+   "fractal mandelbrot set koch snowflake sierpinski triangle self similarity infinite chaos game complex numbers "
+   "patterns nature geometry", (75, 75))
+_t("golden", "maths", "Fibonacci squares (each side the two before added) curling into the golden spiral while the ratio of "
+   "neighbours closes on phi = 1.618; terms = how many squares (5-10)", {"terms": ("int", 5, 10, 10)}, {"terms": 10},
+   "fibonacci sequence golden ratio phi spiral nature sunflower shell golden rectangle numbers pattern", (75, 75))
+_t("pascal", "maths", "Pascal's triangle built row by row (each number the two above added), the odd ones coloured so "
+   "Sierpinski's triangle appears", {"rows": ("int", 5, 64, 16)}, {"rows": 16},
+   "pascal's triangle binomial coefficients combinations choose combinatorics counting binomial expansion "
+   "probability patterns", (75, 75))
 _t("llmreal", "llm","a small real language model (GPT-2) reading a short sentence of 4 to 10 words: the attention one of its heads "
    "really paid, word by word, and the chances it really gave the next word (written in the field text: a plain sentence the "
    "narration reads, ending where the next word is the question)", {"text": ("text", 12)},
@@ -1373,6 +1446,26 @@ def _special(el: dict, why: List[str]) -> bool:
         if not el["eras"]:
             why.append("eras needs periods with a start year before their end year")
             return True
+    if t == "lineage":
+        ppl = list({p["text"].strip().lower(): p for p in el["people"] if p["text"].strip()}.values())   # one box per name
+        at = {p["text"].strip().lower(): i for i, p in enumerate(ppl)}
+        for i, p in enumerate(ppl):
+            j = at.get(p["parent"].strip().lower(), -1)
+            p["parent"] = j if j != i else -1
+        for i, p in enumerate(ppl):                         # a loop in the parents (A of B, B of A): cut it at its first
+            seen, j = {i}, p["parent"]
+            while j >= 0 and j not in seen:
+                seen.add(j)
+                j = ppl[j]["parent"]
+            if j >= 0:
+                p["parent"] = -1
+        el["people"], el["focus"] = ppl, at.get(el["focus"].strip().lower(), -1)
+        if len(ppl) < 2:
+            why.append("lineage needs 2 or more people, each with their parent's name (empty for the first)")
+            return True
+    if t == "collision" and el["v1"] <= el["v2"]:
+        why.append("collision needs cart 1 (on the left) moving right faster than cart 2, or they never meet")
+        return True
     if t == "calculus":
         from . import mathexpr
         expr = (el["expr"] or "x^2").replace("**", "^")
@@ -1536,7 +1629,8 @@ LIVE = {"nntrain", "optimizers", "orbits", "engine4", "gears", "rigidbody", "bla
         "model3d", "efield", "ecircuit", "induction", "ripple", "optics", "projectile", "lightclock", "spring", "buoyancy", "heat",
         "periodic", "atom", "orbital", "reaction", "titration", "bond", "molecule3d", "energy",
         "brain", "spike", "stroop", "forgetting", "conditioning", "conformity", "dilemma", "empire", "campaign", "eras",
-        "proof", "unitcircle", "calculus", "epicycles", "transform", "sieve"}
+        "proof", "unitcircle", "calculus", "epicycles", "transform", "sieve", "pendulum", "collision", "standing", "lorenz",
+        "states", "halflife", "bystander", "milgram", "prospect", "lineage", "fractal", "golden", "pascal"}
 
 
 # Where each technique can be chosen (every one is also a part the diagram designer can draw):

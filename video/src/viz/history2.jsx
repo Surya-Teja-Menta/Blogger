@@ -202,4 +202,49 @@ export const Eras = ({e, rect, frame, end, vertical}) => {
   );
 };
 
-export const HISTORY2 = {empire: Empire, campaign: Campaign, eras: Eras};
+
+// =================================================================================================================
+// lineage: a family tree or a dynasty, generation by generation; the line to one person can be lit
+// =================================================================================================================
+export const Lineage = ({e, rect, frame, end, vertical}) => {
+  const B = box(rect, vertical), T = timing(e, frame, end), ppl = e.people || [];
+  if (!ppl.length) return null;
+  const kids = ppl.map((_, i) => ppl.map((p, j) => (p.parent === i ? j : -1)).filter((j) => j >= 0));
+  const roots = ppl.map((p, i) => (p.parent < 0 ? i : -1)).filter((i) => i >= 0);
+  const depth = [], xs = [];
+  let leaf = 0;
+  const place = (i, d) => {                       // leaves left to right, each parent centred over its children
+    depth[i] = d;
+    if (!kids[i].length) { xs[i] = leaf++; return; }
+    kids[i].forEach((j) => place(j, d + 1));
+    xs[i] = (xs[kids[i][0]] + xs[kids[i][kids[i].length - 1]]) / 2;
+  };
+  roots.forEach((r) => place(r, 0));
+  const gens = Math.max(...depth) + 1, fs = B.fs * 0.66, cw = B.W / Math.max(1, leaf), rh = B.H / gens;
+  const nw = Math.min(cw * 0.92, fs * 9), nh = Math.min(rh * 0.42, fs * 1.6);
+  const X = (i) => B.x0 + cw * (xs[i] + 0.5), Y = (i) => B.y0 + rh * (depth[i] + 0.35);
+  const lit = new Set();
+  for (let i = e.focus ?? -1; i >= 0; i = ppl[i].parent) lit.add(i);
+  const per = Math.max(14, (end - (e.at ?? 0) - 40) / gens), on = (i) => clamp((T.t - 10 - depth[i] * per) / 12);
+  return (
+    <g opacity={clamp(T.t / 10)}>
+      {ppl.map((p, i) => (p.parent >= 0 && on(i) > 0 ? (
+        <path key={`l${i}`} d={`M${X(p.parent)},${Y(p.parent) + nh / 2} L${X(p.parent)},${(Y(p.parent) + Y(i)) / 2} L${X(i)},${(Y(p.parent) + Y(i)) / 2} L${X(i)},${Y(i) - nh / 2}`}
+              fill="none" stroke={lit.has(i) ? C.accent : alpha(C.text, 0.35)} strokeWidth={lit.has(i) ? 4 : 2.5} opacity={on(i)}/>
+      ) : null))}
+      {ppl.map((p, i) => {
+        const o = on(i), hot = lit.has(i), size = Math.max(24, Math.min(fs, (nw / Math.max(4, p.text.length)) * 1.7));
+        return o > 0 ? (
+          <g key={i} opacity={o}>
+            <rect x={X(i) - nw / 2} y={Y(i) - nh / 2} width={nw} height={nh} rx={nh / 2} fill={hot ? alpha(C.accent, 0.9) : alpha(C.panel, 0.95)}
+                  stroke={hot ? C.accent : alpha(C.text, 0.35)} strokeWidth={2} style={hot ? {filter: glowF(C.accent, 0.6)} : undefined}/>
+            <Txt x={X(i)} y={Y(i)} size={size * 0.85} color={hot ? "#111" : C.text} halo={false}>{p.text}</Txt>
+            {p.note && <Txt x={X(i)} y={Y(i) + nh / 2 + fs * 0.6} size={fs * 0.6} color={C.muted} weight={600}>{p.note}</Txt>}
+          </g>
+        ) : null;
+      })}
+    </g>
+  );
+};
+
+export const HISTORY2 = {empire: Empire, campaign: Campaign, eras: Eras, lineage: Lineage};
