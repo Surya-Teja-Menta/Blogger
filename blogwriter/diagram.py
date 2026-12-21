@@ -189,9 +189,7 @@ shot with only labels and arrows is the last resort.
 
 MORE MOVING PARTS: the technique library, the parts that best fit these shots. Each fills a region like the parts above
 (give x, y, w, h and the fields named), at most one per shot. A technique already used in another shot of this
-video is not used again, EXCEPT the live pictures (nntrain, optimizers, orbits, engine4, gears, rigidbody, blackbox, montecarlo,
-randomwalk, markov, bayes, qubit, qcircuit, doubleslit, molecule, gaslaw, equilibrium, transit, doppler, binarycards, illusion,
-llmreal): those run the real thing and draw their own labels, so give each the whole room it asks for and put NO label, arrow,
+video is not used again, EXCEPT the live pictures ({live}): those run the real thing and draw their own labels, so give each the whole room it asks for and put NO label, arrow,
 stamp or other part on top of it (a short label may sit beside it); use them again in other shots when each shot shows another
 stage or setting (engine4 with stroke "exhaust" for the exhaust shot, "power" for the power shot). When a shot's WANTED names a part ("a "hashring" part ..."), build that shot around
 exactly that part, filled with this sentence's own things.
@@ -286,7 +284,8 @@ def prompt(scenes: List[dict], idx: List[int], title: str, mood: str, style: str
     rows = "\n".join(f"{i} | {scenes[i].get('headline', '')} | {scenes[i].get('narration', '')}"
                      + (f" | WANTED: {scenes[i]['picture']}" if scenes[i].get("picture") else "") for i in idx)
     return PROMPT.format(title=title, mood=mood or "-", icons=" ".join(sorted(graphics.ICONS)), shots=rows,
-                         style=style + "\n" if style else "", library=vizlib.catalogue(names), max3d=vizlib.MAX_3D)
+                         style=style + "\n" if style else "", library=vizlib.catalogue(names), max3d=vizlib.MAX_3D,
+                         live=", ".join(sorted(vizlib.LIVE - {"model3d"})))
 
 
 ICON_LIST = " ".join(sorted(graphics.ICONS))

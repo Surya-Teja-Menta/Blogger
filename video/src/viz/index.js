@@ -18,5 +18,10 @@ import {CHEM} from "./chem";
 import {ASTRO} from "./astro";
 import {MIND} from "./mind";
 import {LLMREAL} from "./llmreal";
+import {PHYSICS2} from "./physics2";
+import {CHEM2} from "./chem2";
+import {MIND2} from "./mind2";
+import {HISTORY2} from "./history2";
+import {MATHS2} from "./maths2";
 
-export const VIZ = {...CHARTS, ...SYSTEMS1, ...SYSTEMS2, ...ML, ...EXPLAIN, ...DATA, ...AI, ...OPS, ...PATTERNS, ...GLOBE, ...SIM, ...PHYSICS, ...BLACKBOX, ...PROB, ...QUANTUM, ...CHEM, ...ASTRO, ...MIND, ...LLMREAL};
+export const VIZ = {...CHARTS, ...SYSTEMS1, ...SYSTEMS2, ...ML, ...EXPLAIN, ...DATA, ...AI, ...OPS, ...PATTERNS, ...GLOBE, ...SIM, ...PHYSICS, ...BLACKBOX, ...PROB, ...QUANTUM, ...CHEM, ...ASTRO, ...MIND, ...LLMREAL, ...PHYSICS2, ...CHEM2, ...MIND2, ...HISTORY2, ...MATHS2};

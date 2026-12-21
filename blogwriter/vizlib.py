@@ -1,4 +1,4 @@
-"""The visual-technique library: 169 animated diagram parts (video/src/viz/*.jsx draws them) the diagram designer
+"""The visual-technique library: 226 animated diagram parts (video/src/viz/*.jsx draws them) the diagram designer
 can drop into a shot, beside the eleven older parts in diagram.py. Each technique is a moving picture of one kind
 of idea: charts (waffle, sankey, ridgeline...), system design (hash rings, Raft elections, caches, queues, sequence
 diagrams...), machine learning, deep learning, LLMs and GenAI architecture (attention, KV cache, RLHF, RAG...), Kubernetes
@@ -24,7 +24,8 @@ TECH: Dict[str, dict] = {}
 
 def _t(name: str, fam: str, use: str, fields: dict, sample: dict, tags: str = "", size: Tuple[int, int] = (40, 45),
        need: Tuple[str, ...] = ()) -> None:
-    TECH[name] = {"fam": fam, "use": use, "fields": fields, "sample": sample, "size": size,
+    assert name not in TECH, f"technique {name} declared twice"
+    TECH[name] ={"fam": fam, "use": use, "fields": fields, "sample": sample, "size": size,
                   "tags": set(tags.split()) | set(re.findall(r"[a-z]+", use.lower())), "need": need}
 
 
@@ -340,7 +341,224 @@ _t("illusion", "explain", "an optical illusion whose lines or circles are really
    "Muller-Lyer arrows, Ebbinghaus circles, or the Hermann grid's ghost spots (perception, the mind's shortcuts)",
    {"kind": ("choice", ("mullerlyer", "ebbinghaus", "hermann"), "mullerlyer")}, {"kind": "mullerlyer"},
    "optical illusion perception vision brain eyes mentalism psychology cognitive bias seeing trick", (55, 50))
-_t("llmreal", "llm", "a small real language model (GPT-2) reading a short sentence of 4 to 10 words: the attention one of its heads "
+# ------------------------------------------------------------------ physics, computed from the real laws (viz/physics2.jsx)
+_t("efield", "physics", "electric field lines of 1-4 point charges traced from Coulomb's law over the electric potential, and a "
+   "small test charge let go that follows its field line (charges: q from -3 to 3, x from -1.4 to 1.4, y from -0.8 to 0.8)",
+   {"charges": ("list", 1, 4, {"q": ("num", -3, 3, 1), "x": ("num", -1.4, 1.4, 0), "y": ("num", -0.8, 0.8, 0)})},
+   {"charges": [{"q": 1, "x": -0.7, "y": 0}, {"q": -1, "x": 0.7, "y": 0}]},
+   "electric field charge coulomb electrostatics positive negative dipole potential force lines voltage static electricity "
+   "capacitor", (55, 55))
+_t("ecircuit", "physics", "a battery, a switch and 1-3 bulbs in series or parallel, solved by Ohm's law: charges flow at the speed "
+   "the current sets and each bulb glows by the power it really takes (resistors in ohms)",
+   {"layout": ("choice", ("series", "parallel"), "series"), "volts": ("num", 1, 240, 9), "resistors": ("nums", 1, 3)},
+   {"layout": "parallel", "volts": 9, "resistors": [10, 20]},
+   "electric circuit current voltage resistance ohm law series parallel bulb battery electricity power watts amps electrons "
+   "switch", (55, 55))
+_t("induction", "physics", "a bar magnet pushed into a coil and pulled out: the changing flux induces a voltage (Faraday's law), "
+   "a meter needle swings one way then the other and the voltage is traced over time",
+   {"poles": ("choice", ("N first", "S first"), "N first"), "speed": ("num", 0.5, 2, 1)}, {"poles": "N first", "speed": 1},
+   "electromagnetic induction faraday lenz magnet coil flux generator dynamo transformer voltage alternating current "
+   "electricity magnetism", (60, 55))
+_t("ripple", "physics", "waves on water computed wave by wave: 'one' source spreading, 'two' sources interfering (bright and dark "
+   "bands), or a 'moving' source bunching its waves ahead (Doppler effect; speed 1 or more makes the cone of a sonic boom)",
+   {"kind": ("choice", ("one", "two", "moving"), "two"), "wavelength": ("num", 4, 20, 10), "speed": ("num", 0.3, 1.6, 0.6)},
+   {"kind": "two", "wavelength": 10, "speed": 0.6},
+   "wave interference superposition ripple water sound doppler sonic boom shock wave frequency wavelength diffraction "
+   "constructive destructive", (55, 50))
+_t("optics", "physics", "light rays traced by the real laws: a 'convex' or 'concave' lens forming the image of an arrow (object "
+   "distance in focal lengths), a 'prism' splitting white light into colours, a curved 'mirror' focusing parallel light, "
+   "'refraction' into glass or water (n, angle in degrees) or total internal reflection ('tir') as the angle passes critical",
+   {"kind": ("choice", ("convex", "concave", "prism", "mirror", "refraction", "tir"), "convex"), "object": ("num", 0.5, 4, 2.5),
+    "n": ("num", 1.1, 2.5, 1.5), "angle": ("num", 5, 80, 40)}, {"kind": "prism", "object": 2.5, "n": 1.5, "angle": 40},
+   "light optics lens refraction reflection prism rainbow dispersion snell mirror focus image telescope camera eye glasses "
+   "optical fibre total internal reflection", (55, 55))
+_t("projectile", "physics", "projectiles launched at 1-4 angles (degrees) at one speed (m/s), their real paths under gravity; "
+   "with drag on, the path without air is dashed beside the real one with air resistance",
+   {"angles": ("nums", 1, 4), "speed": ("num", 5, 60, 20), "drag": ("bool", False)}, {"angles": [30, 45, 60], "speed": 20, "drag": False},
+   "projectile motion trajectory gravity parabola launch angle range throw ball cannon air resistance drag kinematics "
+   "newton", (55, 50))
+_t("lightclock", "physics", "two light clocks, one at rest and one moving at a share of light speed (0.1 to 0.99): the moving one's "
+   "light runs a longer zig-zag, so it ticks slower by the Lorentz factor (time dilation, special relativity)",
+   {"speed": ("num", 0.1, 0.99, 0.8)}, {"speed": 0.8},
+   "relativity einstein time dilation special relativity light speed lorentz clock twin paradox spacetime moving clocks",
+   (55, 55))
+_t("spring", "physics", "a mass bouncing on a spring (simple harmonic motion, mass in kg, stiffness in N/m, damping 0 to 0.5): its "
+   "position traced into a sine wave over time and its energy swapping between motion and the spring",
+   {"mass": ("num", 0.1, 10, 1), "stiffness": ("num", 1, 200, 20), "damping": ("num", 0, 0.5, 0.05)},
+   {"mass": 1, "stiffness": 20, "damping": 0.05},
+   "spring oscillation simple harmonic motion hooke law vibration period frequency pendulum energy kinetic potential "
+   "damping resonance sine wave", (55, 50))
+_t("buoyancy", "physics", "1-4 objects dropped into a liquid settle where the liquid they push aside weighs as much as they do "
+   "(Archimedes): the share under the surface is their density over the liquid's; denser ones sink (densities in kg/m3, water 1000)",
+   {"objects": ("list", 1, 4, {"text": ("text", 2), "density": ("num", 10, 25000, 500)}), "fluid": ("num", 600, 14000, 1000)},
+   {"objects": [{"text": "wood", "density": 600}, {"text": "ice", "density": 917}, {"text": "iron", "density": 7870}], "fluid": 1000},
+   "buoyancy float sink archimedes density fluid water upthrust ship iceberg pressure displacement", (55, 50))
+HEAT_MATERIALS = ("copper", "aluminium", "aluminum", "gold", "silver", "iron", "steel", "stainless steel", "brick", "glass",
+                  "water", "wood", "rubber", "air", "ice", "concrete")      # viz/physics2.jsx holds their diffusivities
+_t("heat", "physics", "1-3 bars of different materials, one end of each held hot: heat creeps along by the heat equation with each "
+   "material's real diffusivity (materials: " + ", ".join(HEAT_MATERIALS) + "; seconds of time shown, 30-3600)",
+   {"materials": ("texts", 2, 1, 3), "seconds": ("num", 30, 3600, 600)}, {"materials": ["copper", "steel", "glass"], "seconds": 600},
+   "heat conduction temperature thermal conductor insulator diffusion thermodynamics metal hot cold transfer", (55, 50))
+# ------------------------------------------------------------- chemistry from real data and rules (viz/chem2.jsx, chem.py)
+_t("periodic", "chem", "the whole periodic table, every element in its true place, tiles arriving in order of atomic number; "
+   "coloured by kind (metals, nonmetals, noble gases...), or by atomic radius or mass; elements named in focus (symbols or "
+   "names), a group (column 1-18) or a period (row 1-7) light up while the rest dim",
+   {"color_by": ("choice", ("kind", "radius", "mass"), "kind"), "focus": ("texts", 2, 0, 8), "group": ("int", 0, 18, 0),
+    "period": ("int", 0, 7, 0)}, {"color_by": "kind", "focus": [], "group": 0, "period": 0},
+   "periodic table elements mendeleev groups periods metals nonmetals noble gases halogens alkali atomic number trends "
+   "chemistry element", (65, 60))
+_t("atom", "chem", "an atom of one element (symbol or name) in the shell picture: protons in the nucleus and its real electron "
+   "shells filling one electron at a time (exceptions like copper included), the outer shell lit and the configuration "
+   "written out (1s2 2s2 2p6 ...)", {"element": ("text", 2, True)}, {"element": "sodium"},
+   "atom electron shells configuration bohr model protons neutrons nucleus valence electrons orbitals energy levels "
+   "atomic structure element", (55, 55))
+_t("orbital", "chem", "where a hydrogen electron can be found, sampled dot by dot from the real wavefunction: 1-3 of the orbitals "
+   "1s, 2s, 2p, 3s, 3p, 3d side by side (lobes coloured by the wave's sign)", {"orbitals": ("texts", 1, 1, 3)},
+   {"orbitals": ["1s", "2p", "3d"]}, "orbital quantum electron cloud probability wavefunction s p d orbitals shape "
+   "atomic orbital quantum mechanics hydrogen schrodinger", (60, 50))
+_t("reaction", "chem", "a chemical equation (written like 'CH4 + O2 -> CO2 + H2O', formulas only) balanced exactly and acted "
+   "out: the reactant molecules break apart and every atom flies to its place in the products; the atom count is the same "
+   "on both sides", {"equation": ("text", 14, True)}, {"equation": "CH4 + O2 -> CO2 + H2O"},
+   "chemical reaction equation balancing combustion conservation of mass atoms molecules reactants products burning "
+   "rusting photosynthesis stoichiometry", (60, 55))
+_t("titration", "chem", "a titration: base dripped into 25 mL of acid, the pH curve solved from the acid's real constant "
+   "(a 'strong' acid, or a 'weak' one with its pKa), the indicator in the flask changing colour at the right pH",
+   {"acid": ("choice", ("strong", "weak"), "weak"), "pka": ("num", 2, 10, 4.76),
+    "indicator": ("choice", ("phenolphthalein", "methyl orange", "universal"), "phenolphthalein")},
+   {"acid": "weak", "pka": 4.76, "indicator": "phenolphthalein"},
+   "acid base titration ph neutralisation indicator equivalence point buffer pka weak acid strong acid alkali "
+   "phenolphthalein", (60, 55))
+_t("bond", "chem", "how two elements bond, with the electrons each really has in its outer shell: 'ionic' (a metal a hands "
+   "electrons to a nonmetal b, the ions attract, the formula like MgCl2 comes out), 'covalent' (a and b share pairs: "
+   "single, double or triple) or 'metallic' (metal a's ions in a sea of electrons)",
+   {"kind": ("choice", ("ionic", "covalent", "metallic"), "ionic"), "a": ("text", 2, True), "b": ("text", 2)},
+   {"kind": "ionic", "a": "sodium", "b": "chlorine"},
+   "chemical bond ionic covalent metallic electrons shared transfer ions salt lewis structure valence octet "
+   "double bond", (60, 55))
+_t("molecule3d", "chem", "a molecule turning slowly in its true 3D shape (RDKit's force field: tetrahedral methane, bent water, "
+   "flat benzene...), atoms as shaded spheres in their element colours (common molecules by name, like molecule)",
+   {"name": ("text", 3, True)}, {"name": "ethanol"},
+   "molecule 3d shape geometry structure tetrahedral bent linear vsepr bond angle atoms organic", (50, 55))
+_t("energy", "chem", "a reaction's energy hill: reactants climb the activation energy and drop to the products (energy released "
+   "when dh is negative, taken in when positive, in kJ/mol); with catalyst on, a lower hill is drawn beside it",
+   {"dh": ("num", -400, 400, -90), "ea": ("num", 10, 400, 120), "catalyst": ("bool", True), "labels": ("texts", 2, 0, 2)},
+   {"dh": -90, "ea": 120, "catalyst": True, "labels": ["reactants", "products"]},
+   "activation energy catalyst enzyme exothermic endothermic reaction rate energy profile enthalpy transition state "
+   "collision theory", (55, 50))
+# ------------------------------------------------------------- psychology and the brain from real models (viz/mind2.jsx)
+BRAIN_PARTS = ("frontal", "parietal", "temporal", "occipital", "motor", "sensory", "prefrontal", "broca", "wernicke",
+               "auditory", "visual", "cerebellum", "brainstem", "thalamus", "hypothalamus", "amygdala", "hippocampus")
+_t("brain", "mind", "the left side of a brain in its true anatomy (lobes, folds, cerebellum, brainstem); 1-4 named parts light "
+   "up one by one with what each does. Parts: " + ", ".join(BRAIN_PARTS), {"regions": ("texts", 3, 1, 4)},
+   {"regions": ["frontal", "hippocampus", "amygdala"]},
+   "brain lobes cortex neuroscience anatomy memory fear emotion speech vision movement hippocampus amygdala frontal "
+   "psychology mind nervous system", (60, 60))
+_t("spike", "mind", "a neuron firing, computed by the Hodgkin-Huxley equations: sodium rushing in and potassium flowing out "
+   "through the membrane while the voltage spikes; mode single (one spike), threshold (a small push fails, a bigger one "
+   "fires the same full spike: all or nothing) or train (a steady push fires again and again)",
+   {"mode": ("choice", ("single", "threshold", "train"), "single")}, {"mode": "threshold"},
+   "neuron action potential nerve impulse spike firing sodium potassium membrane voltage synapse brain signal all or "
+   "nothing threshold nervous system", (60, 55))
+_t("stroop", "mind", "the Stroop effect: colour words printed in matching inks beside words in clashing inks; naming the ink "
+   "of the clashing ones is slower because reading wins", {"rows": ("int", 2, 4, 3)}, {"rows": 3},
+   "stroop attention interference reading automatic cognitive control colour words focus brain test", (55, 50))
+_t("forgetting", "mind", "Ebbinghaus' forgetting curve: memory fades exponentially over the days; reviews on the given days "
+   "(reviews: day numbers) reset it and each one makes it fade slower, beside the curve with no reviews",
+   {"reviews": ("nums", 0, 6), "days": ("int", 7, 90, 30), "stability": ("num", 0.3, 10, 1), "gain": ("num", 1.2, 5, 2.5)},
+   {"reviews": [1, 3, 7, 14], "days": 30, "stability": 1, "gain": 2.5},
+   "forgetting curve memory ebbinghaus spaced repetition review study learning recall retention exam revision", (55, 50))
+_t("conditioning", "mind", "classical conditioning (Pavlov) learned by the Rescorla-Wagner rule: trials of a cue paired with a "
+   "reward build the response to the cue alone; then the cue alone (extinction) makes it fade. Cue and reward are words "
+   "(bell, food) with icons; the subject an icon (dog)",
+   {"trials": ("int", 3, 20, 10), "extinction": ("int", 0, 20, 8), "rate": ("num", 0.05, 0.8, 0.3), "cue": ("text", 2),
+    "reward": ("text", 2), "cue_icon": ("icon",), "reward_icon": ("icon",), "subject_icon": ("icon",)},
+   {"trials": 10, "extinction": 8, "rate": 0.3, "cue": "bell", "reward": "food", "cue_icon": "bell", "reward_icon": "bone",
+    "subject_icon": "dog"},
+   "classical conditioning pavlov dog bell learning association reward habit behaviour behaviorism stimulus response "
+   "extinction psychology", (55, 55))
+_t("conformity", "mind", "Asch's conformity test: a card with one line and three to match, a row of people all giving the same "
+   "wrong answer, then the real subject; with ally on, one person gives the right answer first",
+   {"people": ("int", 4, 9, 7), "ally": ("bool", False)}, {"people": 7, "ally": False},
+   "conformity asch peer pressure social influence group majority obedience social psychology experiment", (55, 50))
+IPD_STRATEGIES = ("tit for tat", "always cooperate", "always defect", "grudger", "pavlov", "tit for two tats",
+                  "suspicious tit for tat", "random")        # viz/mind2.jsx plays them
+_t("dilemma", "mind", "a prisoner's dilemma tournament (Axelrod): 3-7 strategies each play every other many rounds of share or "
+   "cheat; the payoffs, each match's moves and the running scores, all really played. Strategies: " + ", ".join(IPD_STRATEGIES),
+   {"strategies": ("texts", 4, 3, 7), "rounds": ("int", 10, 200, 100)},
+   {"strategies": ["tit for tat", "always defect", "always cooperate", "grudger", "tit for two tats", "random"], "rounds": 100},
+   "prisoner's dilemma game theory cooperation trust betrayal tit for tat axelrod evolution of cooperation strategy "
+   "nash equilibrium behavioural economics", (60, 55))
+# ------------------------------------------------------------- history on real maps and calendars (viz/history2.jsx)
+_t("empire", "history", "an empire or country's territory stage by stage on the world map (2-6 stages, each a label, a year "
+   "(negative for BC) and the TODAY's countries it covered, English names); countries gained glow in, lost ones fade. "
+   "Old region names work too (Gaul, Persia, Mesopotamia, Hispania, Anatolia, Levant...); the picture notes it uses "
+   "today's borders",
+   {"name": ("text", 4), "stages": ("list", 2, 6, {"text": ("text", 4), "year": ("num", -5000, 2100, None),
+                                                    "countries": ("texts", 4, 1, 30)})},
+   {"name": "Roman Empire", "stages": [
+       {"text": "the Republic", "year": -264, "countries": ["Italy"]},
+       {"text": "after the Punic Wars", "year": -133, "countries": ["Italy", "Spain", "Tunisia", "Greece", "Macedonia"]},
+       {"text": "under Trajan", "year": 117, "countries": ["Italy", "Spain", "Portugal", "France", "Belgium", "United Kingdom",
+        "Tunisia", "Greece", "Turkey", "Egypt", "Syria", "Israel", "Romania", "Bulgaria", "Iraq", "Libya", "Morocco", "Algeria"]}]},
+   "empire kingdom conquest territory expansion rise fall history map dynasty colonial colonisation rule ancient medieval "
+   "war border world history", (70, 60))
+_t("campaign", "history", "a campaign, voyage or journey between 2-8 real places (cities, battlefields, ancient cities: "
+   "Hastings, Waterloo, Carthage, Alexandria, Panipat, Stalingrad...), each with a year (negative for BC); the route is "
+   "drawn stop by stop on the map",
+   {"stops": ("list", 2, 8, {"text": ("text", 3), "year": ("num", -5000, 2100, None)})},
+   {"stops": [{"text": "Paris", "year": 1812}, {"text": "Vilnius", "year": 1812}, {"text": "Borodino", "year": 1812},
+              {"text": "Moscow", "year": 1812}]},
+   "campaign march route journey voyage invasion army battle war conquest explorer expedition retreat travel history "
+   "map silk road trade route", (70, 60))
+_t("eras", "history", "periods side by side on one time axis (1-10 eras, each a name, start and end year (negative for BC) "
+   "and a lane: the place or theme it belongs to, up to 4 lanes), with up to 6 events pinned; a year cursor sweeps "
+   "across and the bars fill as it passes",
+   {"eras": ("list", 1, 10, {"text": ("text", 4), "start": ("num", -10000, 2100, None), "end": ("num", -10000, 2100, None),
+                              "lane": ("text", 3)}),
+    "events": ("list", 0, 6, {"text": ("text", 4), "year": ("num", -10000, 2100, None)})},
+   {"eras": [{"text": "Maurya", "start": -322, "end": -185, "lane": "India"}, {"text": "Gupta", "start": 320, "end": 550, "lane": "India"},
+             {"text": "Han", "start": -206, "end": 220, "lane": "China"}, {"text": "Tang", "start": 618, "end": 907, "lane": "China"},
+             {"text": "Roman Empire", "start": -27, "end": 476, "lane": "Rome"}],
+    "events": [{"text": "Fall of Rome", "year": 476}]},
+   "timeline era period dynasty age history chronology centuries ancient medieval modern parallel civilisations "
+   "civilizations kingdoms reign", (70, 55))
+# ------------------------------------------------------------- maths you can watch being true (viz/maths2.jsx)
+_t("proof", "maths", "a proof that moves: pythagoras (four triangles rearranged in one square show a² + b² = c², legs a and "
+   "b), anglesum (a triangle's three corners torn off line up into a straight line: 180°), circlearea (a circle cut into "
+   "more and more slices becomes a rectangle π r by r) or inscribed (the angle at the edge is always half the angle at "
+   "the centre)",
+   {"proof": ("choice", ("pythagoras", "anglesum", "circlearea", "inscribed"), "pythagoras"), "a": ("num", 1, 12, 3),
+    "b": ("num", 1, 12, 4)}, {"proof": "pythagoras", "a": 3, "b": 4},
+   "proof geometry pythagoras theorem triangle angles sum 180 circle area pi radius inscribed angle centre euclid "
+   "maths math visual proof", (60, 55))
+_t("unitcircle", "maths", "a point going round the unit circle; its height draws the sine wave and its across the cosine "
+   "(waves: sine, cosine or both), with the angle in degrees and radians",
+   {"turns": ("num", 0.5, 3, 1.25), "waves": ("choice", ("sine", "cosine", "both"), "both")}, {"turns": 1.25, "waves": "both"},
+   "unit circle trigonometry sine cosine sin cos wave angle radians degrees periodic oscillation maths math", (60, 50))
+_t("calculus", "maths", "calculus on a real curve (expr in x with + - * / ^ and sin cos tan exp log sqrt abs, from lo to hi): "
+   "derivative mode closes a secant through two points into the tangent at x0, its slope computed; integral mode fills "
+   "the area with 2, 4, 8... 128 rectangles closing in on the exact area",
+   {"mode": ("choice", ("derivative", "integral"), "derivative"), "expr": ("text", 6), "lo": ("num", -100, 100, 0),
+    "hi": ("num", -100, 100, 3), "x0": ("num", -100, 100, 1)},
+   {"mode": "derivative", "expr": "x^2", "lo": 0, "hi": 3, "x0": 1},
+   "calculus derivative slope tangent rate of change limit integral area under the curve riemann sum differentiation "
+   "integration newton leibniz maths math", (60, 55))
+_t("epicycles", "maths", "Fourier series as circles spinning on circles: their sum draws a wave (square, sawtooth, triangle) "
+   "or a closed shape (heart, star, infinity) from its Fourier transform; the number of circles grows up to terms",
+   {"shape": ("choice", ("square", "sawtooth", "triangle", "heart", "star", "infinity"), "square"), "terms": ("int", 1, 80, 0)},
+   {"shape": "square", "terms": 9},
+   "fourier series transform epicycles frequency harmonics signal sine waves sum circles sound music jpeg compression "
+   "maths math", (60, 55))
+_t("transform", "maths", "a 2x2 matrix [a, b, c, d] (rows) bending the whole grid: î and ĵ land on its columns, the unit "
+   "square's area scales by the determinant, and its eigenvector lines are drawn when they are real",
+   {"matrix": ("nums", 4, 4)}, {"matrix": [2, 1, 0, 1]},
+   "matrix linear transformation linear algebra determinant eigenvector eigenvalue vector basis shear rotation "
+   "scaling grid maths math", (60, 55))
+_t("sieve", "maths", "the sieve of Eratosthenes on the numbers 1 to n (30-200): each prime in turn crosses out its multiples, "
+   "what is left is prime, counted at the end",
+   {"n": ("int", 30, 200, 100)}, {"n": 100},
+   "prime numbers primes sieve eratosthenes number theory divisibility factors multiples maths math", (60, 55))
+_t("llmreal", "llm","a small real language model (GPT-2) reading a short sentence of 4 to 10 words: the attention one of its heads "
    "really paid, word by word, and the chances it really gave the next word (written in the field text: a plain sentence the "
    "narration reads, ending where the next word is the question)", {"text": ("text", 12)},
    {"text": "The cat sat on the"}, "llm attention transformer language model next token prediction probabilities gpt "
@@ -801,6 +1019,16 @@ FAMILY_WORDS = {
     "ops": "mlops aiops llmops devops pipeline monitoring drift deployment evaluation ci cd production",
     "pattern": "design pattern patterns object oriented class gang four solid software architecture",
     "paper": "paper research arxiv study results benchmark ablation",
+    "physics": "physics force motion energy electricity magnetism wave waves light optics heat gravity newton field "
+               "current voltage circuit relativity momentum thermodynamics",
+    "chem": "chemistry chemical element elements atom atoms molecule molecules reaction bond acid base periodic "
+            "compound electron",
+    "mind": "psychology brain mind behaviour behavior memory emotion cognitive bias habit learning motivation social "
+            "personality neuroscience",
+    "history": "history empire war ancient medieval dynasty kingdom revolution civilisation civilization century "
+               "battle colonial",
+    "maths": "maths math mathematics geometry algebra calculus trigonometry theorem proof number prime equation "
+             "matrix",
 }
 
 
@@ -820,7 +1048,9 @@ GENERIC = {"data", "type", "types", "system", "systems", "design", "designs", "p
 PHRASES = {("system", "design"): "system", ("design", "pattern"): "pattern", ("design", "patterns"): "pattern",
            ("research", "paper"): "paper", ("research", "papers"): "paper", ("machine", "learning"): "ml",
            ("deep", "learning"): "dl", ("data", "structure"): "data", ("data", "structures"): "data",
-           ("neural", "network"): "dl", ("language", "model"): "llm", ("language", "models"): "llm"}
+           ("neural", "network"): "dl", ("language", "model"): "llm", ("language", "models"): "llm",
+           ("world", "war"): "history", ("social", "psychology"): "mind", ("linear", "algebra"): "maths",
+           ("number", "theory"): "maths"}
 
 
 def _stem(w: str) -> str:
@@ -955,6 +1185,56 @@ def fill(el: dict, e: dict, allowed: str, verified: Callable[[str, str], bool], 
     return _special(el, why)
 
 
+def _brain_part(name: str) -> Optional[str]:
+    """frontal lobe / Broca's area / the hippocampus -> the part's key in BRAIN_PARTS, or None."""
+    words = re.sub(r"[^a-z ]", "", str(name).lower().replace("'s", "")).split()
+    words = [w for w in words if w not in ("the", "lobe", "lobes", "area", "cortex", "region", "primary", "brain")]
+    key = " ".join(words)
+    alias = {"premotor": "motor", "somatosensory": "sensory", "pfc": "prefrontal", "brain stem": "brainstem",
+             "medulla": "brainstem", "pons": "brainstem", "hippocampi": "hippocampus", "amygdalae": "amygdala"}
+    key = alias.get(key, key)
+    return key if key in BRAIN_PARTS else None
+
+
+# old region names -> the countries that cover them today (for the empire map)
+HISTORIC_REGIONS = {
+    "gaul": ["France", "Belgium"], "hispania": ["Spain", "Portugal"], "iberia": ["Spain", "Portugal"],
+    "britannia": ["United Kingdom"], "persia": ["Iran"], "mesopotamia": ["Iraq", "Syria"], "anatolia": ["Turkey"],
+    "asia minor": ["Turkey"], "levant": ["Israel", "Lebanon", "Syria", "Jordan", "Palestine"], "dacia": ["Romania"],
+    "macedon": ["Macedonia", "Greece"], "macedonia": ["Macedonia"], "bohemia": ["Czechia"], "prussia": ["Germany", "Poland"],
+    "ceylon": ["Sri Lanka"], "burma": ["Myanmar"], "siam": ["Thailand"], "abyssinia": ["Ethiopia"], "holland": ["Netherlands"],
+    "bengal": ["Bangladesh", "India"], "punjab": ["Pakistan", "India"], "korea": ["South Korea", "North Korea"],
+    "soviet union": ["Russia", "Ukraine", "Belarus", "Kazakhstan", "Uzbekistan", "Georgia", "Armenia", "Azerbaijan", "Lithuania",
+                     "Latvia", "Estonia", "Moldova", "Kyrgyzstan", "Tajikistan", "Turkmenistan"],
+    "ussr": ["Russia", "Ukraine", "Belarus", "Kazakhstan", "Uzbekistan", "Georgia", "Armenia", "Azerbaijan", "Lithuania",
+             "Latvia", "Estonia", "Moldova", "Kyrgyzstan", "Tajikistan", "Turkmenistan"],
+    "yugoslavia": ["Serbia", "Croatia", "Slovenia", "Bosnia and Herz.", "Montenegro", "Macedonia", "Kosovo"],
+    "czechoslovakia": ["Czechia", "Slovakia"], "rhodesia": ["Zimbabwe"], "zaire": ["Dem. Rep. Congo"],
+}
+
+
+def _countries(name: str) -> List[str]:
+    """A country (or an old region) as today's country names on the map; [] when unknown."""
+    from . import video
+    names = getattr(_countries, "names", None)
+    if names is None:
+        names = _countries.names = video.country_names()
+    key = " ".join(str(name).lower().replace("the ", "").split())
+    if key in HISTORIC_REGIONS:
+        return [n for n in HISTORIC_REGIONS[key] if n.lower() in names] if names else HISTORIC_REGIONS[key]
+    hit = names.get(key) or names.get(video.COUNTRY_ALIASES.get(key, "").lower())
+    return [hit] if hit else []
+
+
+def _strategy(name: str) -> Optional[str]:
+    key = " ".join(re.sub(r"[^a-z0-9 ]", " ", str(name).lower().replace("-", " ")).split())
+    alias = {"tft": "tit for tat", "always cheat": "always defect", "always share": "always cooperate", "alld": "always defect",
+             "allc": "always cooperate", "grim trigger": "grudger", "grim": "grudger", "win stay lose shift": "pavlov",
+             "tf2t": "tit for two tats", "suspicious tft": "suspicious tit for tat", "random player": "random"}
+    key = alias.get(key, key)
+    return key if key in IPD_STRATEGIES else None
+
+
 def _special(el: dict, why: List[str]) -> bool:
     """Checks one technique needs beyond its field kinds."""
     t = el["type"]
@@ -989,6 +1269,127 @@ def _special(el: dict, why: List[str]) -> bool:
         if len(el["geo"]) < 2:
             why.append("globe needs at least 2 places it knows (big cities or cloud regions such as us-east)")
             return True
+    if t == "efield":
+        el["charges"] = [c for c in el["charges"] if abs(c["q"]) >= 0.2]
+        if not el["charges"]:
+            why.append("efield needs at least one charge that is not zero")
+            return True
+    if t == "ecircuit":
+        el["resistors"] = [round(min(10000, max(0.5, r)), 2) for r in el["resistors"][:3]]
+        if not el["resistors"]:
+            why.append("ecircuit needs 1-3 resistors (ohms)")
+            return True
+    if t == "projectile":
+        el["angles"] = sorted({int(min(85, max(5, a))) for a in el["angles"]})[:4]
+        if not el["angles"]:
+            why.append("projectile needs 1-4 launch angles in degrees")
+            return True
+    if t == "heat":
+        el["materials"] = [m.lower() for m in el["materials"] if m.lower() in HEAT_MATERIALS]
+        if not el["materials"]:
+            why.append(f"heat needs materials it knows ({', '.join(HEAT_MATERIALS)})")
+            return True
+    if t == "periodic":
+        from . import chem
+        el["table"] = chem.table()
+        found = [chem.element(f) for f in el["focus"]]
+        el["focus"] = [f["sym"] for f in found if f]
+        if not el["table"]:
+            why.append("periodic needs RDKit for the element data")
+            return True
+    if t in ("atom", "bond"):
+        from . import chem
+        names = [el["element"]] if t == "atom" else [el["a"]] + ([el["b"]] if el["kind"] != "metallic" else [])
+        found = [chem.element(n) for n in names]
+        if not all(found):
+            why.append(f'{t}: "{", ".join(n for n, f in zip(names, found) if not f)}" is not an element it knows')
+            return True
+        if t == "atom":
+            el["el"] = found[0]
+        else:
+            el["a"], el["b"] = found[0], found[-1]
+            metal = lambda f: f["kind"] in ("alkali metal", "alkaline earth", "transition metal", "post-transition metal", "lanthanide", "actinide")  # noqa: E731
+            if el["kind"] == "ionic" and not (metal(found[0]) and not metal(found[1]) and found[0]["valence"] <= 3 and 5 <= found[1]["valence"] <= 7):
+                why.append("ionic bond needs a main-group metal a (like sodium, magnesium) and a nonmetal b (like chlorine, oxygen)")
+                return True
+            if el["kind"] == "covalent" and (metal(found[0]) or metal(found[1]) or found[0]["kind"] == "noble gas" or found[1]["kind"] == "noble gas"):
+                why.append("covalent bond needs two nonmetals (like hydrogen, oxygen, nitrogen, chlorine, carbon)")
+                return True
+            if el["kind"] == "metallic" and not metal(found[0]):
+                why.append("metallic bond needs a metal a")
+                return True
+    if t == "orbital":
+        el["orbitals"] = [o.lower() for o in el["orbitals"] if o.lower() in ("1s", "2s", "2p", "3s", "3p", "3d")]
+        if not el["orbitals"]:
+            why.append("orbital needs some of 1s, 2s, 2p, 3s, 3p, 3d")
+            return True
+    if t == "reaction":
+        from . import chem
+        el["eq"] = chem.balance(el["equation"])
+        if not el["eq"] or sum(c * sum(a.values()) for side in el["eq"].values() for c, _, a in side) > 120:
+            why.append(f'reaction "{el["equation"]}" cannot be balanced (or is too big to draw); write formulas like CH4 + O2 -> CO2 + H2O')
+            return True
+    if t == "molecule3d":
+        from . import chem
+        el["mol3d"] = chem.embed3d(el["name"])
+        if not el["mol3d"]:
+            why.append(f'molecule3d "{el["name"]}" is not one it can build (common molecules like water, methane, ethanol, benzene)')
+            return True
+    if t == "brain":
+        el["regions"] = list(dict.fromkeys(p for p in (_brain_part(r) for r in el["regions"]) if p))
+        if not el["regions"]:
+            why.append("brain needs parts it knows: " + ", ".join(BRAIN_PARTS))
+            return True
+    if t == "dilemma":
+        el["strategies"] = list(dict.fromkeys(s for s in (_strategy(x) for x in el["strategies"]) if s))
+        if len(el["strategies"]) < 3:
+            why.append("dilemma needs 3 or more strategies it can play: " + ", ".join(IPD_STRATEGIES))
+            return True
+    if t == "empire":
+        for s in el["stages"]:
+            s["countries"] = list(dict.fromkeys(c for x in s["countries"] for c in _countries(x)))
+        el["stages"] = [s for s in el["stages"] if s["countries"]]
+        if len(el["stages"]) < 2:
+            why.append("empire needs 2 or more stages, each with today's countries it covered (English names)")
+            return True
+    if t == "campaign":
+        for s in el["stops"]:
+            key = re.sub(r"^(the )?(battle|siege|sack|fall) of ", "", s["text"].lower().strip())
+            at = places.lookup(key)
+            s["geo"] = list(at) if at else None
+        el["stops"] = [s for s in el["stops"] if s["geo"]]
+        if len(el["stops"]) < 2:
+            why.append("campaign needs 2 or more places it knows (big cities, famous battlefields and ancient cities)")
+            return True
+    if t == "eras":
+        el["eras"] = [x for x in el["eras"] if x["start"] is not None and x["end"] is not None and x["end"] > x["start"]]
+        el["events"] = [x for x in el["events"] if x["year"] is not None]
+        lanes = list(dict.fromkeys(x["lane"] for x in el["eras"]))[:4]
+        el["eras"] = [x for x in el["eras"] if x["lane"] in lanes]
+        if not el["eras"]:
+            why.append("eras needs periods with a start year before their end year")
+            return True
+    if t == "calculus":
+        from . import mathexpr
+        expr = (el["expr"] or "x^2").replace("**", "^")
+        lo, hi = el["lo"], el["hi"]
+        try:
+            f = mathexpr.compile_expr(expr)
+        except ValueError:
+            f = None
+        if (f is None or re.search(r"(?<![a-z])a(?![a-z])", expr.lower()) or not lo < hi
+                or mathexpr.finite_share(f, lo, hi, [1.0]) < 1):
+            why.append(f'calculus needs a curve in x that is finite from lo to hi (got "{expr}" on {lo}..{hi})')
+            return True
+        el["expr"], el["x0"] = expr, min(hi, max(lo, el["x0"]))
+    if t == "forgetting":
+        el["reviews"] = sorted({r for r in el["reviews"] if 0 < r < el["days"]})
+    if t == "conditioning":
+        neutral = graphics.icon("")
+        for k, d in (("cue_icon", "bell"), ("reward_icon", "bone"), ("subject_icon", "dog")):
+            if el[k] == neutral:
+                el[k] = d
+        el["cue"], el["reward"] = el["cue"] or "bell", el["reward"] or "food"
     if t == "molecule":
         from . import chem
         el["mol"] = chem.layout(el["name"])
@@ -1128,7 +1529,10 @@ def catalogue(names: List[str]) -> str:
 # the pictures that run the real thing: they draw their own labels, and may be used in several shots of one video
 LIVE = {"nntrain", "optimizers", "orbits", "engine4", "gears", "rigidbody", "blackbox", "montecarlo", "randomwalk", "markov", "bayes",
         "qubit", "qcircuit", "doubleslit", "molecule", "gaslaw", "equilibrium", "transit", "doppler", "binarycards", "illusion", "llmreal",
-        "model3d"}
+        "model3d", "efield", "ecircuit", "induction", "ripple", "optics", "projectile", "lightclock", "spring", "buoyancy", "heat",
+        "periodic", "atom", "orbital", "reaction", "titration", "bond", "molecule3d", "energy",
+        "brain", "spike", "stroop", "forgetting", "conditioning", "conformity", "dilemma", "empire", "campaign", "eras",
+        "proof", "unitcircle", "calculus", "epicycles", "transform", "sieve"}
 
 
 # Where each technique can be chosen (every one is also a part the diagram designer can draw):

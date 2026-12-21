@@ -95,7 +95,7 @@ KINDS = ("hook", "photo", "stat", "compare", "bars", "line", "donut", "kpis", "t
          "quote", "equation", "plot", "graph", "derive", "surface", "check", "diagram")
 MATH_KINDS = ("equation", "plot", "graph", "derive", "surface")   # lesson shots drawn from maths, not facts or photos
 PLOTS = ("scatter", "fit", "residuals", "squares", "descent")
-# plus vizlib.PLOT_TYPES (15 more plot types) and vizlib.SHOT_KINDS (125 more shot kinds): a shot that picks one
+# plus vizlib.PLOT_TYPES (15 more plot types) and vizlib.SHOT_KINDS (180 more shot kinds): a shot that picks one
 # becomes a "diagram" shot that WANTS that technique, and the diagram designer fills it in (check_scene)
 FIGURE_KINDS = {"compare": (2, 3), "bars": (3, 6), "line": (3, 8), "donut": (2, 4), "kpis": (3, 4)}  # items (min, max)
 CHART_KINDS = ("stat", "hook", "compare", "bars", "line", "donut", "kpis")      # a hit sound lands under these
@@ -505,7 +505,8 @@ COUNTRY_ALIASES = {"united states": "United States of America", "usa": "United S
                    "us": "United States of America", "uk": "United Kingdom", "britain": "United Kingdom",
                    "great britain": "United Kingdom", "uae": "United Arab Emirates", "czech republic": "Czechia",
                    "south korea": "South Korea", "north korea": "North Korea", "drc": "Dem. Rep. Congo",
-                   "democratic republic of the congo": "Dem. Rep. Congo", "ivory coast": "Côte d'Ivoire"}
+                   "democratic republic of the congo": "Dem. Rep. Congo", "ivory coast": "Côte d'Ivoire",
+                   "north macedonia": "Macedonia", "bosnia": "Bosnia and Herz.", "bosnia and herzegovina": "Bosnia and Herz."}
 
 
 def audio_seconds(path: str) -> float:
