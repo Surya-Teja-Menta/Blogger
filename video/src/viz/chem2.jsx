@@ -3,7 +3,7 @@
 // the actual wavefunctions, equations balanced exactly with every atom carried across, a titration curve solved from the
 // acid's real constant, bonds formed by the electrons each atom really has, molecules in their true 3D shape (RDKit's force
 // field) and a reaction's energy hill. Pure functions of the frame: seeded and cached, every render of a frame is identical.
-import {React, box, clamp, ease, lerp, pal, pop, timing, Txt, C, FONT, alpha, glowF, smoothPath} from "./kit";
+import {React, box, clamp, ease, lerp, pal, pop, timing, Txt, C, FONT, alpha, glowF, smoothPath, Para} from "./kit";
 
 const tint = (c, a) => (c[0] === "#" ? alpha(c, a) : c.replace("hsl(", "hsla(").replace(")", `, ${a})`));     // hex or hsl
 
@@ -72,11 +72,11 @@ export const Periodic = ({e, rect, frame, end, vertical}) => {
           <text x={x0 + (2.8 + (q % 4) * 2.45) * s} y={y0 + (0.33 + Math.floor(q / 4) * 0.62) * s} fontSize={Math.max(15, s * 0.3)} fill={alpha(C.text, 0.85)} dominantBaseline="central" fontFamily={FONT.body}>{kn}</text>
         </g>
       ))}
-      <Txt x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * 0.72} color={C.muted}>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * 0.72} color={C.muted}>
         {e.color_by === "radius" ? "atoms grow down a column and shrink across a row (blue small, red large)" : e.color_by === "mass" ? "heavier atoms further down the table"
           : e.group > 0 ? `group ${e.group}: one column, the same outer electrons, so they behave alike` : e.period > 0 ? `period ${e.period}: one row, filling the same outer shell`
           : focus.size ? [...focus].map((sy) => (tab.find((t) => t[0] === sy) || [sy, sy])[1]).join(" · ") : "every element in order of its protons; columns share their chemistry"}
-      </Txt>
+      </Para>
     </g>
   );
 };
@@ -86,7 +86,7 @@ export const Periodic = ({e, rect, frame, end, vertical}) => {
 // =================================================================================================================
 export const Atom = ({e, rect, frame, end, vertical}) => {
   const B = box(rect, vertical), T = timing(e, frame, end), el = e.el || {shells: [1], sym: "H", name: "hydrogen", z: 1, config: [["1s", 1]]};
-  const sh = el.shells, n = sh.length, R = Math.min(B.W * (vertical ? 0.44 : 0.3), (B.H - B.fs * 3.2) / 2), cx = vertical ? B.cx : B.x0 + B.W * 0.34, cy = B.y0 + B.fs * 0.4 + R;
+  const sh = el.shells, n = sh.length, R = Math.min(B.W * (vertical ? 0.44 : 0.3), (B.H - B.fs * (vertical ? 7.8 : 3.2)) / 2), cx = vertical ? B.cx : B.x0 + B.W * 0.34, cy = B.y0 + B.fs * 0.4 + R;
   const ring = (k) => R * (0.28 + (0.72 * (k + 1)) / n), total = el.z, t = Math.max(0, T.t - 10);
   const arrived = Math.min(total, Math.floor(t / Math.max(0.8, 60 / total)));          // electrons placed so far
   let seen = 0;
@@ -120,9 +120,9 @@ export const Atom = ({e, rect, frame, end, vertical}) => {
         <Txt x={0} y={B.fs * 2.6} size={B.fs * 0.95} color={C.accent}>{sh.join(" · ")}</Txt>
         <Txt x={0} y={B.fs * 3.6} size={B.fs * 0.55} color={C.muted}>electrons per shell</Txt>
       </g>
-      <Txt x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * (el.config.length > 8 ? 0.55 : 0.75)} color={C.muted}>
+      <Para maxW={B.W * 0.96} x={B.cx} y={vertical ? cy + R + B.fs * 6.4 : B.y1 - B.fs * 0.3} size={B.fs * (el.config.length > 8 ? 0.55 : 0.75)} color={C.muted}>
         {el.config.map(([s, k]) => `${s}${sup(k)}`).join(" ")}
-      </Txt>
+      </Para>
     </g>
   );
 };
@@ -164,7 +164,7 @@ export const Orbital = ({e, rect, frame, end, vertical}) => {
           </g>
         );
       })}
-      <Txt x={B.cx} y={B.y1 - B.fs * 0.2} size={B.fs * 0.7} color={C.muted}>each dot: one place the electron could be found; denser means more likely</Txt>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.2} size={B.fs * 0.7} color={C.muted}>each dot: one place the electron could be found; denser means more likely</Para>
     </g>
   );
 };
@@ -184,9 +184,39 @@ const cluster = (atoms, r) => {             // a molecule as a little cluster: t
   const ring = r * Math.max(1.55, 0.36 * (list.length - 1) + 0.9);
   return list.map((s, k) => (k === 0 ? [s, 0, 0] : [s, ring * Math.cos((2 * Math.PI * (k - 1)) / (list.length - 1) - Math.PI / 2), ring * Math.sin((2 * Math.PI * (k - 1)) / (list.length - 1) - Math.PI / 2)]));
 };
+// a reaction too big to act out atom by atom: the balanced equation, then each element counted on both sides
+const BigReaction = ({e, B, T}) => {
+  const eq = e.eq, fs = B.fs, count = (side) => side.reduce((m, [c, , at]) => {
+    Object.entries(at).forEach(([s, n]) => (m[s] = (m[s] || 0) + c * n));
+    return m;
+  }, {});
+  const L = count(eq.left), R = count(eq.right), els = Object.keys(L), side = (s) => s.map(([c, f]) => `${c > 1 ? c + " " : ""}${subs(f)}`).join(" + ");
+  const rows = els.length, rh = Math.min(fs * 1.5, (B.H * 0.55) / rows), top = B.y0 + B.H * 0.38;
+  const max = Math.max(...els.map((s) => L[s])), bw = B.W * 0.3;
+  return (
+    <g opacity={clamp(T.t / 8)}>
+      <Para x={B.cx} y={B.y0 + B.H * 0.14} size={fs} color={C.text} maxW={B.W * 0.96}>{`${side(eq.left)}  →  ${side(eq.right)}`}</Para>
+      {els.map((s, k) => {
+        const y = top + rh * (k + 0.5), u = ease(clamp((T.t - 20 - k * 8) / 25)), c = cpk(s);
+        return (
+          <g key={s}>
+            <Txt x={B.cx} y={y} size={fs * 0.8} color={c}>{s}</Txt>
+            <rect x={B.cx - fs * 1.2 - bw * (L[s] / max) * u} y={y - rh * 0.3} width={bw * (L[s] / max) * u} height={rh * 0.6} rx={rh * 0.15} fill={alpha(c === "#FFFFFF" ? "#dddddd" : c, 0.85)}/>
+            <rect x={B.cx + fs * 1.2} y={y - rh * 0.3} width={bw * (R[s] / max) * u} height={rh * 0.6} rx={rh * 0.15} fill={alpha(c === "#FFFFFF" ? "#dddddd" : c, 0.85)}/>
+            <Txt x={B.cx - fs * 1.2 - bw * (L[s] / max) * u - 10} y={y} size={fs * 0.7} color={C.muted} anchor="end" op={u}>{String(L[s])}</Txt>
+            <Txt x={B.cx + fs * 1.2 + bw * (R[s] / max) * u + 10} y={y} size={fs * 0.7} color={C.muted} anchor="start" op={u}>{String(R[s])}</Txt>
+          </g>
+        );
+      })}
+      <Txt x={B.cx - fs * 1.2 - bw / 2} y={top - fs * 0.5} size={fs * 0.65} color={C.muted}>before</Txt>
+      <Txt x={B.cx + fs * 1.2 + bw / 2} y={top - fs * 0.5} size={fs * 0.65} color={C.muted}>after</Txt>
+    </g>
+  );
+};
 export const Reaction = ({e, rect, frame, end, vertical}) => {
   const B = box(rect, vertical), T = timing(e, frame, end), eq = e.eq;
   if (!eq) return null;
+  if (e.big) return <BigReaction e={e} B={B} T={T}/>;
   const sides = [eq.left, eq.right], r = Math.min(B.fs * 0.8, B.W / 46);
   // molecules of each side placed in a block: copies stacked by coefficient
   const layout = (side, x0, x1) => {
@@ -232,7 +262,7 @@ export const Reaction = ({e, rect, frame, end, vertical}) => {
       })}
       <Txt x={B.cx} y={B.y0 + B.H * 0.78} size={B.fs * 0.95} color={C.text}>{`${eqText(eq.left)}  →  ${eqText(eq.right)}`}</Txt>
       <g opacity={done ? clamp((T.k - 40) / 15) : 0}>
-        <Txt x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * 0.68} color={C.muted}>{`every atom kept: ${tally.map(([s, n]) => `${n} ${s}`).join(", ")} on each side`}</Txt>
+        <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * 0.68} color={C.muted}>{`every atom kept: ${tally.map(([s, n]) => `${n} ${s}`).join(", ")} on each side`}</Para>
       </g>
     </g>
   );
@@ -304,7 +334,7 @@ export const Bond = ({e, rect, frame, end, vertical}) => {
           const x = B.cx + (((u * cols + t * 0.02 * s + Math.sin(ph + t * 0.05) * 0.3) % cols) - cols / 2) * sp, y = B.y0 + sp * 0.3 + (((v * rows + Math.cos(ph + t * 0.04 * s) * 0.4) + rows) % rows) * sp;
           return <circle key={k} cx={x} cy={y} r={Math.max(4, sp * 0.06)} fill={C.cool} opacity={0.9}/>;
         })}
-        <Txt x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * 0.75} color={C.muted}>{`${A.name}: metal ions in a sea of shared electrons, free to move (why metals conduct)`}</Txt>
+        <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * 0.75} color={C.muted}>{`${A.name}: metal ions in a sea of shared electrons, free to move (why metals conduct)`}</Para>
       </g>
     );
   }
@@ -338,10 +368,10 @@ export const Bond = ({e, rect, frame, end, vertical}) => {
         return dot(lerp(x1 + R, x2 - R, move), lerp(y1, y2, move) + ((i % 3) - 1) * 12, C.accent, `m${i}`);
       })}
       {!ionic && approach > 0.9 && <ellipse cx={B.cx} cy={cy} rx={R * 0.45} ry={R * 0.8} fill={alpha(C.accent, 0.12 * order)} stroke={alpha(C.accent, 0.5)} strokeWidth={2}/>}
-      <Txt x={B.cx} y={B.y1 - B.fs * 1.4} size={B.fs * 1.1} color={C.text}>{subs(formula)}</Txt>
-      <Txt x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * 0.68} color={C.muted}>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 1.4} size={B.fs * 1.1} color={C.text}>{subs(formula)}</Para>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * 0.68} color={C.muted}>
         {ionic ? `${A.name} hands over ${give} electron${give > 1 ? "s" : ""}; the opposite charges then hold the ions together` : `${["", "one shared pair: a single bond", "two shared pairs: a double bond", "three shared pairs: a triple bond"][order]}`}
-      </Txt>
+      </Para>
     </g>
   );
 };
@@ -381,7 +411,7 @@ export const Molecule3D = ({e, rect, frame, end, vertical}) => {
         const p = P[it.atom], r = R * (p.s === "H" ? 0.1 : 0.17) * p.k * grow;
         return <circle key={`a${it.atom}`} cx={p.x} cy={p.y} r={r} fill={`url(#m3${p.s})`} stroke={alpha(C.bg, 0.5)} strokeWidth={1.5}/>;
       })}
-      <Txt x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * 0.85} color={C.text}>{e.name}</Txt>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * 0.85} color={C.text}>{e.name}</Para>
     </g>
   );
 };
@@ -409,11 +439,11 @@ export const Energy = ({e, rect, frame, end, vertical}) => {
       <line x1={X(0.5)} y1={Y(0)} x2={X(0.5)} y2={Y(ea)} stroke={C.hot} strokeWidth={4} opacity={draw}/>
       <Txt x={X(0.5) + B.fs * 0.3} y={Y(ea / 2)} size={B.fs * 0.62} anchor="start" color={C.hot}>activation energy</Txt>
       <line x1={X(0.93)} y1={Y(0)} x2={X(0.93)} y2={Y(dh)} stroke={C.violet} strokeWidth={4} opacity={draw}/>
-      <Txt x={X(0.93) - B.fs * 0.3} y={Y(dh / 2)} size={B.fs * 0.6} anchor="end" color={C.violet}>{dh < 0 ? "energy released" : "energy taken in"}</Txt>
+      <Txt x={X(0.93) - B.fs * 0.3} y={Math.min(Y(dh / 2), Y(dh) - B.fs * 1.6)} size={B.fs * 0.6} anchor="end" color={C.violet}>{dh < 0 ? "energy released" : "energy taken in"}</Txt>
       <Txt x={X(0.08)} y={Y(0) - B.fs * 0.7} size={B.fs * 0.65} color={C.text}>{(e.labels || [])[0] || "reactants"}</Txt>
       <Txt x={X(0.88)} y={Y(dh) - B.fs * 0.7} size={B.fs * 0.65} color={C.text}>{(e.labels || [])[1] || "products"}</Txt>
       {ball > 0 && <circle cx={bp[0]} cy={bp[1] - 14} r={14} fill={C.accent} style={{filter: glowF(C.accent, 1)}}/>}
-      {cat && <Txt x={X(0.5)} y={Y(E2(0.5)) + B.fs * 0.9} size={B.fs * 0.6} color={C.cool}>with a catalyst: a lower hill</Txt>}
+      {cat && <Txt x={X(0.45)} y={Y(ea) - B.fs * 0.2} size={B.fs * 0.6} anchor="end" color={C.cool}>with a catalyst: a lower hill</Txt>}
     </g>
   );
 };

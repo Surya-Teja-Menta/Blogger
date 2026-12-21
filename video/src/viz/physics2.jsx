@@ -4,7 +4,7 @@
 // mirrors by Snell's law, projectiles with and without air drag, light clocks that slow by the Lorentz factor, a damped
 // spring, floating by Archimedes' principle and heat spreading along bars by the heat equation with real material values.
 // Every one is a pure function of the frame (computations are seeded and cached), so every render of a frame is identical.
-import {React, box, clamp, ease, lerp, pal, pop, timing, Txt, C, alpha, glowF, smoothPath} from "./kit";
+import {React, box, clamp, ease, lerp, pal, pop, timing, Txt, C, alpha, glowF, smoothPath, Para} from "./kit";
 
 const memo = new Map();
 const cached = (key, make) => {
@@ -94,9 +94,9 @@ export const EField = ({e, rect, frame, end, vertical}) => {
         );
       })}
       {tp && T.k > -10 && <circle cx={X(tp[0])} cy={Y(tp[1])} r={B.fs * 0.28} fill={C.accent} stroke={C.bg} strokeWidth={3} style={{filter: glowF(C.accent, 1)}}/>}
-      <Txt x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * 0.78} color={C.muted}>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.3} size={B.fs * 0.78} color={C.muted}>
         {T.k > -10 ? "a small positive charge, let go, follows the field line" : "field lines leave + and end on −; closer lines, stronger field"}
-      </Txt>
+      </Para>
     </g>
   );
 };
@@ -158,9 +158,9 @@ export const Circuit = ({e, rect, frame, end, vertical}) => {
         <line x1={-B.fs} y1={0} x2={-B.fs + 2 * B.fs * Math.cos(0.6 * (1 - on))} y2={-2 * B.fs * Math.sin(0.6 * (1 - on))} stroke={C.text} strokeWidth={6} strokeLinecap="round"/>
       </g>
       {R.map((_, k) => <Bulb key={k} k={k} x={bx(k)} y={by}/>)}
-      <Txt x={B.cx} y={B.y1 - B.fs * 0.1} size={B.fs * 0.75} color={C.muted}>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.1} size={B.fs * 0.75} color={C.muted}>
         {on < 1 ? "close the switch…" : par ? "in parallel each bulb gets the full voltage: all shine fully" : n > 1 ? "in series the same current passes every bulb, so each glows dimmer" : "current flows the moment the loop is closed"}
-      </Txt>
+      </Para>
     </g>
   );
 };
@@ -175,11 +175,12 @@ export const Induction = ({e, rect, frame, end, vertical}) => {
   const flux = (x) => 1 / Math.pow(1 + x * x, 1.5);             // on-axis dipole field through the coil
   const emf = (s) => -(flux(pos(s + 0.01)) - flux(pos(s - 0.01))) / 0.02;
   const peak = 1.4 * sp;
-  const cy = B.y0 + B.H * 0.36, cx = B.x0 + B.W * (vertical ? 0.5 : 0.36), u = Math.min(B.W * (vertical ? 0.18 : 0.11), B.H * 0.16);
+  // a tall box keeps the meter beside the coil (above the trace) with a smaller coil, so the magnet's swing fits
+  const cy = B.y0 + B.H * 0.3, cx = B.x0 + B.W * (vertical ? 0.33 : 0.36), u = Math.min(B.W * (vertical ? 0.1 : 0.11), B.H * (vertical ? 0.12 : 0.16));
   const mx = cx + pos(t) * u * 1.9 + (e.poles === "S first" ? 0 : 0), N = e.poles === "S first" ? C.cool : C.hot, S = e.poles === "S first" ? C.hot : C.cool;
   const v = emf(t), needle = clamp(v / peak, -1, 1) * 55;
-  const gx = vertical ? B.cx : B.x0 + B.W * 0.82, gy = vertical ? B.y0 + B.H * 0.66 : cy, gr = u * 1.15;
-  const gW = vertical ? B.W * 0.86 : B.W * 0.84, gX = vertical ? B.x0 + B.W * 0.07 : B.x0 + B.W * 0.08, gY = vertical ? B.y1 - B.H * 0.1 : B.y1 - B.H * 0.16, gH = B.H * 0.12;
+  const gx = B.x0 + B.W * (vertical ? 0.84 : 0.82), gy = cy, gr = u * (vertical ? 0.95 : 1.15);
+  const gW = vertical ? B.W * 0.86 : B.W * 0.84, gX = vertical ? B.x0 + B.W * 0.07 : B.x0 + B.W * 0.08, gY = vertical ? B.y1 - B.H * 0.16 : B.y1 - B.H * 0.16, gH = B.H * (vertical ? 0.16 : 0.12);
   const span = 6, hist = Array.from({length: 120}, (_, k) => t - span + (k / 119) * span).filter((s) => s >= 0);
   const coilTurns = 9;
   return (
@@ -231,9 +232,9 @@ export const Ripple = ({e, rect, frame, end, vertical}) => {
           {fronts.map((te) => <circle key={te} cx={sx(te)} cy={y} r={c * (now - te)} fill="none" stroke={col} strokeWidth={3.5} opacity={0.25 + 0.75 * (1 - (now - te) / 200)}/>)}
           {xs && <circle cx={xs} cy={y} r={B.fs * 0.45} fill={C.hot} style={{filter: glowF(C.hot, 1)}}/>}
         </g>
-        <Txt x={B.cx} y={B.y1 - B.fs * 0.2} size={B.fs * 0.8} color={C.muted}>
+        <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.2} size={B.fs * 0.8} color={C.muted}>
           {e.speed >= 1 ? "faster than its own waves: they pile into a cone, the shock wave of a sonic boom" : "ahead, waves bunch up (higher pitch); behind, they spread out (lower)"}
-        </Txt>
+        </Para>
       </g>
     );
   }
@@ -255,9 +256,9 @@ export const Ripple = ({e, rect, frame, end, vertical}) => {
         return <rect key={q} x={B.x0 + i * cw} y={B.y0 + j * cw} width={cw + 0.6} height={cw + 0.6} fill={s > 0 ? col : cool} opacity={Math.abs(s) * 0.85}/>;
       })}
       {src.map(([sx, sy], q) => <circle key={q} cx={B.x0 + sx * cw} cy={B.y0 + sy * cw} r={B.fs * 0.3} fill={C.text} style={{filter: glowF(C.text, 0.8)}}/>)}
-      <Txt x={B.cx} y={B.y1 - B.fs * 0.2} size={B.fs * 0.8} color={C.muted}>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.2} size={B.fs * 0.8} color={C.muted}>
         {two ? "where crest meets crest the waves add up; where crest meets trough they cancel (dark lines)" : "a wave spreading out: crests and troughs travel, the water itself only bobs"}
-      </Txt>
+      </Para>
     </g>
   );
 };
@@ -365,7 +366,7 @@ export const Optics = ({e, rect, frame, end, vertical}) => {
   return (
     <g opacity={clamp(T.t / 10)}>
       {body}{rays}
-      <Txt x={B.cx} y={B.y1 - B.fs * 0.2} size={B.fs * 0.75} color={C.muted}>{note}</Txt>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.2} size={B.fs * 0.75} color={C.muted}>{note}</Para>
     </g>
   );
 };
@@ -402,7 +403,7 @@ export const Projectile = ({e, rect, frame, end, vertical}) => {
             <path d={seen.map(([x, y], q) => `${q ? "L" : "M"}${(gx0 + x * s).toFixed(1)},${(gy0 - y * s).toFixed(1)}`).join(" ")} fill="none" stroke={c}
                   strokeWidth={air ? 6 : 4} strokeDasharray={e.drag && !air ? "12 10" : undefined} opacity={e.drag && !air ? 0.6 : 1}/>
             {last && !done && <circle cx={gx0 + last[0] * s} cy={gy0 - last[1] * s} r={B.fs * 0.3} fill={c} style={{filter: glowF(c, 0.8)}}/>}
-            {done && !(e.drag && !air) && <Txt x={gx0 + last[0] * s} y={gy0 + B.fs * 0.95} size={B.fs * 0.6} color={c}>{e.show ? `${a}° · ${Math.round(last[0])} m` : `${a}°`}</Txt>}
+            {done && !(e.drag && !air) && <Txt x={gx0 + last[0] * s} y={gy0 + B.fs * (0.95 + 0.8 * (e.drag ? k >> 1 : k))} size={B.fs * 0.6} color={c}>{e.show ? `${a}° · ${Math.round(last[0])} m` : `${a}°`}</Txt>}
           </g>
         );
       })}
@@ -441,9 +442,9 @@ export const LightClock = ({e, rect, frame, end, vertical}) => {
       <Clock x={restX - w / 2} y={y0} p={restP} ticks={Math.floor(t / per)} label="at rest"/>
       {trail.length > 1 && <path d={trail.map(([x, y], q) => `${q ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ")} fill="none" stroke={alpha(C.accent, 0.5)} strokeWidth={3}/>}
       <Clock x={mx} y={laneY} p={moveP} ticks={Math.floor(movT)} label={e.show ? `moving at ${Math.round(v * 100)}% of light speed` : "moving fast"}/>
-      <Txt x={B.cx} y={B.y1 - B.fs * 0.2} size={B.fs * 0.75} color={C.muted}>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.2} size={B.fs * 0.75} color={C.muted}>
         {e.show ? `the moving clock's light runs a longer zig-zag: it ticks ${fmtN(gam)}× slower` : "the moving clock's light runs a longer zig-zag, so it ticks slower"}
-      </Txt>
+      </Para>
     </g>
   );
 };
@@ -556,7 +557,7 @@ export const Heat = ({e, rect, frame, end, vertical}) => {
           </g>
         );
       })}
-      <Txt x={B.cx} y={B.y1 - B.fs * 0.2} size={B.fs * 0.72} color={C.muted}>{`the left ends held at 100°; ${Math.round(p * secs / 60)} minutes later`}</Txt>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - B.fs * 0.2} size={B.fs * 0.72} color={C.muted}>{`the left ends held at 100°; ${Math.round(p * secs / 60)} minutes later`}</Para>
     </g>
   );
 };

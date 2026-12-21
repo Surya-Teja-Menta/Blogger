@@ -3,7 +3,7 @@
 // cosine, a secant turning into the tangent and Riemann rectangles closing in on the exact area, Fourier epicycles
 // drawing a shape, a 2x2 matrix bending the plane and the sieve of Eratosthenes. Every value drawn is computed.
 // Every one is a pure function of the frame.
-import {React, box, clamp, ease, lerp, pop, timing, Txt, C, FONT, alpha, glowF, smoothPath} from "./kit";
+import {React, box, clamp, ease, lerp, pop, timing, Txt, C, FONT, alpha, glowF, smoothPath, Para} from "./kit";
 import {compile} from "../expr";
 
 const memo = new Map();
@@ -52,7 +52,7 @@ const Pythagoras = ({B, T, a, b, per}) => {
       <Txt x={ox + a * k + (b * k) / 2} y={oy - fs * 0.6} size={fs * 0.8} color={C.muted}>b</Txt>
       <Txt x={ox + side + fs * 0.7} y={oy + (a * k) / 2} size={fs * 0.8} color={C.muted}>a</Txt>
       <Txt x={ox + side + fs * 0.7} y={oy + a * k + (b * k) / 2} size={fs * 0.8} color={C.muted}>b</Txt>
-      <Txt x={B.cx} y={B.y1 - fs * 0.4} size={fs * 0.85} color={C.text} op={clamp((T.t - per * 1.9) / 12)}>same square, same four triangles: a² + b² = c²</Txt>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - fs * 0.4} size={fs * 0.85} color={C.text} op={clamp((T.t - per * 1.9) / 12)}>same square, same four triangles: a² + b² = c²</Para>
     </g>
   );
 };
@@ -123,7 +123,7 @@ const CircleArea = ({B, T, per}) => {
         <path d={`M${sx},${sy + r + fs * 0.7} L${sx + stripW},${sy + r + fs * 0.7}`} stroke={C.muted} strokeWidth={2}/>
         <Txt x={sx + stripW / 2} y={sy + r + fs * 1.4} size={fs * 0.8} color={C.muted}>half the circumference: π r</Txt>
         <Txt x={sx + stripW + fs * 0.6} y={sy + r / 2} size={fs * 0.8} color={C.muted} anchor="start">r</Txt>
-        <Txt x={B.cx} y={B.y1 - fs * 0.4} size={fs} color={C.text} op={clamp((T.t - per * 3.2) / 12)}>more slices, a truer rectangle: area = π r × r = π r²</Txt>
+        <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - fs * 0.4} size={fs} color={C.text} op={clamp((T.t - per * 3.2) / 12)}>more slices, a truer rectangle: area = π r × r = π r²</Para>
       </g>
     </g>
   );
@@ -225,10 +225,12 @@ export const Calculus = ({e, rect, frame, end, vertical}) => {
   const ys = Array.from({length: 201}, (_, k) => f(lo + ((hi - lo) * k) / 200)).filter(Number.isFinite);
   let ylo = Math.min(...ys, integral ? 0 : Infinity), yhi = Math.max(...ys, integral ? 0 : -Infinity);
   const pad = (yhi - ylo) * 0.12 || 1; ylo -= pad; yhi += pad;
-  const gx0 = B.x0 + B.W * 0.06, gx1 = B.x1 - B.W * 0.34, gy0 = B.y0 + B.H * 0.04, gy1 = B.y1 - B.H * 0.1;
+  // beside the plot in a wide box; above it, in two columns, in a tall one
+  const gx0 = B.x0 + B.W * 0.06, gx1 = B.x1 - B.W * (vertical ? 0.04 : 0.34), gy0 = B.y0 + (vertical ? fs * 4.4 : B.H * 0.04), gy1 = B.y1 - B.H * 0.1;
   const X = (x) => lerp(gx0, gx1, (x - lo) / (hi - lo)), Y = (y) => lerp(gy1, gy0, (y - ylo) / (yhi - ylo));
   const curve = smoothPath(Array.from({length: 161}, (_, k) => lo + ((hi - lo) * k) / 160).map((x) => [X(x), Y(f(x))]).filter((p) => Number.isFinite(p[1])));
-  const run = clamp((T.t - 14) / Math.max(40, (end - (e.at ?? 0)) * 0.75)), tx = gx1 + B.W * 0.04;
+  const run = clamp((T.t - 14) / Math.max(40, (end - (e.at ?? 0)) * 0.75));
+  const at = (k) => (vertical ? [k < 3 ? B.x0 + B.W * 0.04 : B.cx, B.y0 + fs * (0.6 + 1.3 * (k % 3))] : [gx1 + B.W * 0.04, gy0 + fs * [0.6, 2, 3.3, 4.8, 6.1][k]]);
   const clip = `cl${Math.round(B.x0)}${Math.round(B.y0)}`;
   if (!integral) {
     const h0 = (hi - lo) * 0.55 * (x0 + (hi - lo) * 0.55 <= hi ? 1 : -1), h = h0 * Math.pow(0.002, run);
@@ -246,11 +248,11 @@ export const Calculus = ({e, rect, frame, end, vertical}) => {
         </g>
         <circle cx={X(x0)} cy={Y(y0)} r={10} fill={C.accent}/>
         {!near && <circle cx={X(x0 + h)} cy={Y(y1)} r={9} fill={C.cool}/>}
-        <Txt x={tx} y={gy0 + fs * 0.6} size={fs * 0.8} color={C.muted} anchor="start" weight={700}>{`y = ${e.expr || "x^2"}`}</Txt>
-        <Txt x={tx} y={gy0 + fs * 2} size={fs * 0.8} color={C.violet} anchor="start">{`gap = ${Number(Math.abs(h).toPrecision(2))}`}</Txt>
-        <Txt x={tx} y={gy0 + fs * 3.3} size={fs} color={near ? C.accent : C.cool} anchor="start">{`slope = ${fmt(near ? exact : m)}`}</Txt>
-        <Txt x={tx} y={gy0 + fs * 4.8} size={fs * 0.8} color={C.text} anchor="start" op={near ? 1 : 0}>the gap closes:</Txt>
-        <Txt x={tx} y={gy0 + fs * 5.9} size={fs * 0.8} color={C.text} anchor="start" op={near ? 1 : 0}>{`the tangent at x = ${fmt(x0)}`}</Txt>
+        <Txt x={at(0)[0]} y={at(0)[1]} size={fs * 0.8} color={C.muted} anchor="start" weight={700}>{`y = ${e.expr || "x^2"}`}</Txt>
+        <Txt x={at(1)[0]} y={at(1)[1]} size={fs * 0.8} color={C.violet} anchor="start">{`gap = ${Number(Math.abs(h).toPrecision(2))}`}</Txt>
+        <Txt x={at(2)[0]} y={at(2)[1]} size={fs} color={near ? C.accent : C.cool} anchor="start">{`slope = ${fmt(near ? exact : m)}`}</Txt>
+        <Txt x={at(3)[0]} y={at(3)[1]} size={fs * 0.8} color={C.text} anchor="start" op={near ? 1 : 0}>the gap closes:</Txt>
+        <Txt x={at(4)[0]} y={at(4)[1]} size={fs * 0.8} color={C.text} anchor="start" op={near ? 1 : 0}>{`the tangent at x = ${fmt(x0)}`}</Txt>
       </g>
     );
   }
@@ -275,11 +277,11 @@ export const Calculus = ({e, rect, frame, end, vertical}) => {
       ))}
       <Axes X={X} Y={Y} lo={lo} hi={hi} ylo={ylo} yhi={yhi} fs={fs}/>
       <path d={curve} fill="none" stroke={C.text} strokeWidth={4}/>
-      <Txt x={tx} y={gy0 + fs * 0.6} size={fs * 0.8} color={C.muted} anchor="start" weight={700}>{`y = ${e.expr || "x^2"}`}</Txt>
-      <Txt x={tx} y={gy0 + fs * 2} size={fs * 0.85} color={C.cool} anchor="start">{`${n} rectangles`}</Txt>
-      <Txt x={tx} y={gy0 + fs * 3.3} size={fs} color={C.cool} anchor="start">{`area ≈ ${fmt(sum)}`}</Txt>
-      <Txt x={tx} y={gy0 + fs * 4.8} size={fs} color={C.accent} anchor="start" op={clamp((run - 0.6) * 4)}>{`exact: ${fmt(exact)}`}</Txt>
-      <Txt x={tx} y={gy0 + fs * 6.1} size={fs * 0.75} color={C.muted} anchor="start" weight={600} op={clamp((run - 0.6) * 4)}>{`off by ${fmt(Math.abs(sum - exact))}`}</Txt>
+      <Txt x={at(0)[0]} y={at(0)[1]} size={fs * 0.8} color={C.muted} anchor="start" weight={700}>{`y = ${e.expr || "x^2"}`}</Txt>
+      <Txt x={at(1)[0]} y={at(1)[1]} size={fs * 0.85} color={C.cool} anchor="start">{`${n} rectangles`}</Txt>
+      <Txt x={at(2)[0]} y={at(2)[1]} size={fs} color={C.cool} anchor="start">{`area ≈ ${fmt(sum)}`}</Txt>
+      <Txt x={at(3)[0]} y={at(3)[1]} size={fs} color={C.accent} anchor="start" op={clamp((run - 0.6) * 4)}>{`exact: ${fmt(exact)}`}</Txt>
+      <Txt x={at(4)[0]} y={at(4)[1]} size={fs * 0.75} color={C.muted} anchor="start" weight={600} op={clamp((run - 0.6) * 4)}>{`off by ${fmt(Math.abs(sum - exact))}`}</Txt>
     </g>
   );
 };
@@ -390,7 +392,7 @@ export const Transform = ({e, rect, frame, end, vertical}) => {
   const B = box(rect, vertical), T = timing(e, frame, end), m = (e.matrix && e.matrix.length === 4 ? e.matrix : [2, 1, 0, 1]);
   const u = ease(clamp((T.t - 20) / Math.max(30, (end - (e.at ?? 0)) * 0.45)));
   const [a, b, c, d] = [lerp(1, m[0], u), lerp(0, m[1], u), lerp(0, m[2], u), lerp(1, m[3], u)];
-  const U = Math.min(B.H / 8, B.W / 14), O = [B.cx - B.W * 0.1, B.cy], fs = B.fs * 0.75;
+  const U = vertical ? Math.min(B.H / 11, B.W / 9) : Math.min(B.H / 8, B.W / 14), O = vertical ? [B.cx, B.y0 + B.H * 0.34] : [B.cx - B.W * 0.1, B.cy], fs = B.fs * 0.75;
   const P = (x, y) => [O[0] + U * (a * x + b * y), O[1] - U * (c * x + d * y)];
   const clip = `tf${Math.round(B.x0)}${Math.round(B.y0)}`, N = 8, det = m[0] * m[3] - m[1] * m[2];
   // real eigenvectors of the final matrix, if any
@@ -414,7 +416,7 @@ export const Transform = ({e, rect, frame, end, vertical}) => {
   };
   return (
     <g opacity={clamp(T.t / 10)}>
-      <defs><clipPath id={clip}><rect x={B.x0} y={B.y0} width={B.W * 0.72} height={B.H} rx={14}/></clipPath></defs>
+      <defs><clipPath id={clip}><rect x={B.x0} y={B.y0} width={vertical ? B.W : B.W * 0.72} height={vertical ? B.H * 0.68 : B.H} rx={14}/></clipPath></defs>
       <g clipPath={`url(#${clip})`}>
         {Array.from({length: 2 * N + 1}, (_, k) => k - N).map((q) => (
           <g key={q}>
@@ -430,7 +432,7 @@ export const Transform = ({e, rect, frame, end, vertical}) => {
       </g>
       {arrow(1, 0, C.accent, "î")}
       {arrow(0, 1, C.cool, "ĵ")}
-      <g transform={`translate(${B.x0 + B.W * 0.76},${B.y0 + B.H * 0.12})`}>
+      <g transform={vertical ? `translate(${B.x0 + B.W * 0.04},${B.y0 + B.H * 0.74})` : `translate(${B.x0 + B.W * 0.76},${B.y0 + B.H * 0.12})`}>
         {e.show && <Txt x={0} y={0} size={fs * 1.05} color={C.text} anchor="start" mono>{`[ ${fmt(m[0])}  ${fmt(m[1])} ]`}</Txt>}
         {e.show && <Txt x={0} y={fs * 1.3} size={fs * 1.05} color={C.text} anchor="start" mono>{`[ ${fmt(m[2])}  ${fmt(m[3])} ]`}</Txt>}
         <Txt x={0} y={fs * 3} size={fs * 0.8} color={C.violet} anchor="start">{`area × ${fmt(a * d - b * c)}`}</Txt>
@@ -457,7 +459,8 @@ export const Sieve = ({e, rect, frame, end, vertical}) => {
     return {steps, struck, primes};
   });
   const cols = N <= 60 ? 10 : N <= 120 ? (vertical ? 10 : 15) : 20, rows = Math.ceil(N / cols);
-  const cw = Math.min((B.W * 0.78) / cols, (B.H * 0.92) / rows), gx = B.x0 + B.W * 0.02, gy = B.y0 + (B.H - cw * rows) / 2;
+  const cw = vertical ? Math.min((B.W * 0.98) / cols, (B.H * 0.8) / rows) : Math.min((B.W * 0.78) / cols, (B.H * 0.92) / rows);
+  const gx = vertical ? B.cx - (cw * cols) / 2 : B.x0 + B.W * 0.02, gy = vertical ? B.y0 : B.y0 + (B.H - cw * rows) / 2;
   const avail = Math.max(40, (end - (e.at ?? 0)) * 0.75 - 20), done = Math.floor(clamp((T.t - 16) / avail) * plan.steps.length);
   const killedAt = new Map(), active = new Set();
   plan.steps.slice(0, done).forEach((s, k) => { if (s.kill) killedAt.set(s.kill, s.p); else active.add(s.p); });
@@ -480,7 +483,7 @@ export const Sieve = ({e, rect, frame, end, vertical}) => {
           </g>
         );
       })}
-      <g transform={`translate(${gx + cols * cw + B.W * 0.03},${B.y0 + B.H * 0.2})`}>
+      <g transform={vertical ? `translate(${gx},${gy + rows * cw + B.fs * 0.8})` : `translate(${gx + cols * cw + B.W * 0.03},${B.y0 + B.H * 0.2})`}>
         {cur > 0 && !finished && <Txt x={0} y={0} size={B.fs * 0.75} color={PCOL[cur] || C.text} anchor="start">{`crossing out multiples of ${cur}`}</Txt>}
         {finished && <Txt x={0} y={0} size={B.fs * 0.8} color={C.accent} anchor="start">{`${plan.primes.length} primes up to ${N}`}</Txt>}
         {finished && <Txt x={0} y={B.fs * 1.2} size={B.fs * 0.6} color={C.muted} anchor="start" weight={600}>{`sieving stopped at √${N}`}</Txt>}

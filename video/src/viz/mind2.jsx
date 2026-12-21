@@ -3,7 +3,7 @@
 // nothing), the Stroop clash, Ebbinghaus' forgetting curve with spaced reviews, Pavlov's conditioning learned by the
 // Rescorla-Wagner rule, Asch's line test and a prisoner's dilemma tournament played move by move (Axelrod's payoffs).
 // Every one is a pure function of the frame (simulations are seeded and cached).
-import {React, box, clamp, ease, lerp, pop, timing, Txt, C, FONT, alpha, glowF, smoothPath, rng, Ico} from "./kit";
+import {React, box, clamp, ease, lerp, pop, timing, Txt, C, FONT, alpha, glowF, smoothPath, rng, Ico, Para} from "./kit";
 
 const memo = new Map();
 const cached = (key, make) => {
@@ -314,7 +314,7 @@ export const Forgetting = ({e, rect, frame, end, vertical}) => {
       {reviews.length > 0 && <path d={curve(reviews)} fill="none" stroke={C.cool} strokeWidth={5} style={{filter: glowF(C.cool, 0.5)}}/>}
       <Txt x={X(upto) + 14} y={Y(endNo)} size={fs * 0.8} color={C.hot} anchor="start">{`${Math.round(endNo * 100)}% never reviewed`}</Txt>
       {reviews.length > 0 && <Txt x={X(upto) + 14} y={Math.min(Y(endRv), Y(endNo) - fs * 1.2)} size={fs * 0.8} color={C.cool} anchor="start">{`${Math.round(endRv * 100)}% with reviews`}</Txt>}
-      <Txt x={B.cx} y={B.y1 - fs * 0.2} size={fs * 0.7} color={C.muted} weight={600} op={clamp((grow - 0.9) * 10)}>a simple model: each review makes the memory fade slower</Txt>
+      <Para maxW={B.W * 0.96} x={B.cx} y={B.y1 - fs * 0.2} size={fs * 0.7} color={C.muted} weight={600} op={clamp((grow - 0.9) * 10)}>a simple model: each review makes the memory fade slower</Para>
     </g>
   );
 };
@@ -328,7 +328,7 @@ export const Conditioning = ({e, rect, frame, end, vertical}) => {
   const V = [0];
   for (let k = 0; k < n; k++) V.push(V[k] + rate * ((k < nA ? 1 : 0) - V[k]));
   const per = Math.max(8, (end - (e.at ?? 0) - 40) / n), trial = Math.min(n - 1, Math.max(0, Math.floor((T.t - 20) / per)));
-  const inT = clamp(((T.t - 20) % per) / per), started = T.t >= 20, paired = trial < nA;
+  const inT = T.t - 20 >= n * per ? 1 : clamp(((T.t - 20) % per) / per), started = T.t >= 20, paired = trial < nA;
   const fs = B.fs * 0.72, cue = e.cue || "bell", reward = e.reward || "food";
   // the trial on top
   const ty = B.y0 + B.H * 0.17, ic = Math.min(B.H * 0.2, B.W * 0.08);
@@ -373,11 +373,11 @@ export const Conformity = ({e, rect, frame, end, vertical}) => {
   const B = box(rect, vertical), T = timing(e, frame, end), N = clamp(Math.round(e.people || 7), 4, 9), ally = !!e.ally;
   const fs = B.fs * 0.75;
   // the card: one line on the left, three to choose from on the right (B is the true match)
-  const cx0 = B.x0 + B.W * 0.04, cw = B.W * (vertical ? 0.92 : 0.38), cy0 = B.y0 + B.H * 0.08, ch = B.H * (vertical ? 0.4 : 0.66);
+  const cx0 = B.x0 + B.W * 0.04, cw = B.W * (vertical ? 0.92 : 0.38), cy0 = B.y0 + B.H * 0.04, ch = B.H * (vertical ? 0.32 : 0.66);
   const L = ch * 0.55, base = cy0 + ch * 0.82, lens = [0.75, 1, 1.3];
   const per = Math.max(10, (end - (e.at ?? 0) - 90) / (N + 2)), turn = Math.floor((T.t - 30) / per);
   const said = (k) => (k === N - 1 ? (ally ? "B" : "A") : ally && k === 1 ? "B" : "A");
-  const px0 = vertical ? B.x0 + B.W * 0.06 : B.x0 + B.W * 0.48, px1 = B.x1 - B.W * 0.03, py = vertical ? B.y0 + B.H * 0.66 : B.y0 + B.H * 0.42;
+  const px0 = vertical ? B.x0 + B.W * 0.06 : B.x0 + B.W * 0.48, px1 = B.x1 - B.W * 0.03, py = vertical ? B.y0 + B.H * 0.66 : B.y0 + B.H * 0.42;  // a tall box: below the card
   const sz = Math.min((px1 - px0) / N * 0.7, B.H * 0.16);
   const done = turn >= N + 1;
   return (
@@ -414,9 +414,9 @@ export const Conformity = ({e, rect, frame, end, vertical}) => {
         );
       })}
       <g opacity={done ? clamp((T.t - 30 - (N + 1) * per) / 12) : 0}>
-        <Txt x={(px0 + px1) / 2} y={vertical ? B.y1 - fs * 1.6 : B.y0 + B.H * 0.75} size={fs * 0.85} color={C.text}>
-          {ally ? "with just one ally, going along fell by about four fifths" : "about a third of answers went with the wrong group"}</Txt>
-        {!ally && <Txt x={(px0 + px1) / 2} y={vertical ? B.y1 - fs * 0.4 : B.y0 + B.H * 0.75 + fs * 1.3} size={fs * 0.75} color={C.muted} weight={600}>three in four people went along at least once (Asch, 1950s)</Txt>}
+        <Para x={vertical ? B.cx : (px0 + px1) / 2} y={vertical ? B.y1 - fs * 3.2 : B.y0 + B.H * 0.75} size={fs * 0.85} color={C.text} maxW={vertical ? B.W * 0.96 : px1 - px0}>
+          {ally ? "with just one ally, going along fell by about four fifths" : "about a third of answers went with the wrong group"}</Para>
+        {!ally && <Para x={vertical ? B.cx : (px0 + px1) / 2} y={vertical ? B.y1 - fs * 1.6 : B.y0 + B.H * 0.75 + fs * 1.3} size={fs * 0.75} color={C.muted} weight={600} maxW={vertical ? B.W * 0.96 : px1 - px0}>three in four people went along at least once (Asch, 1950s)</Para>}
       </g>
     </g>
   );
@@ -465,10 +465,10 @@ export const Dilemma = ({e, rect, frame, end, vertical}) => {
   const fs = B.fs * 0.7, max = Math.max(1, ...score), order = names.map((_, k) => k).sort((a, b) => score[b] - score[a] || a - b);
   const rank = names.map((_, k) => order.indexOf(k));
   // payoff card, the current match's moves, the standings
-  const gx = B.x0 + B.W * 0.02, gy = B.y0 + B.H * 0.05, cell = Math.min(B.W * 0.07, B.H * 0.15);
+  const gx = B.x0 + B.W * (vertical ? 0.2 : 0.02), gy = B.y0 + B.H * 0.02, cell = vertical ? B.W * 0.14 : Math.min(B.W * 0.07, B.H * 0.15);
   const m = matches[cur], seen = Math.floor(part * rounds), show = Math.min(seen, 40), from = seen - show;
-  const sq = Math.min((B.W * 0.5) / 40, fs * 0.7);
-  const bx0 = vertical ? B.x0 + B.W * 0.3 : B.x0 + B.W * 0.42, bx1 = B.x1 - B.W * 0.1, by0 = B.y0 + B.H * 0.3, rh = (B.y1 - by0) / names.length;
+  const sq = Math.min((B.W * (vertical ? 0.9 : 0.5)) / 40, fs * 0.7);
+  const bx0 = vertical ? B.x0 + B.W * 0.3 : B.x0 + B.W * 0.42, bx1 = B.x1 - B.W * 0.1, by0 = B.y0 + B.H * (vertical ? 0.46 : 0.3), rh = (B.y1 - by0) / names.length;
   return (
     <g opacity={clamp(T.t / 10)}>
       {[["C", "C"], ["C", "D"], ["D", "C"], ["D", "D"]].map(([a, b], k) => {
@@ -484,7 +484,7 @@ export const Dilemma = ({e, rect, frame, end, vertical}) => {
       <Txt x={gx + cell * 2.5} y={gy + cell * 0.35} size={fs * 0.6} color={C.hot} weight={700}>cheat</Txt>
       <Txt x={gx + cell * 0.9} y={gy + cell * 0.875} size={fs * 0.6} color={C.cool} anchor="end" weight={700}>share</Txt>
       <Txt x={gx + cell * 0.9} y={gy + cell * 1.425} size={fs * 0.6} color={C.hot} anchor="end" weight={700}>cheat</Txt>
-      <g transform={`translate(${gx + cell * 3.6},${gy + cell * 0.3})`}>
+      <g transform={vertical ? `translate(${B.x0 + B.W * 0.04},${gy + cell * 1.9})` : `translate(${gx + cell * 3.6},${gy + cell * 0.3})`}>
         <Txt x={0} y={0} size={fs * 0.8} color={C.text} anchor="start">{`${names[m.i]}  vs  ${names[m.j]}`}</Txt>
         {[m.ma, m.mb].map((mv, r) => mv.slice(from, seen).map((x, k) => (
           <rect key={`${r}${k}`} x={k * sq * 1.15} y={fs * 0.8 + r * sq * 1.3} width={sq} height={sq} rx={3} fill={x === "C" ? C.cool : C.hot}/>

@@ -152,3 +152,18 @@ export const smoothPath = (pts) => {
 
 // the gaussian, for bells and densities
 export const gauss = (x, m = 0, s = 1) => Math.exp(-((x - m) ** 2) / (2 * s * s));
+
+// a caption that fits maxW: smaller type first (never under 24px), then wrapped onto more lines below the first
+// (up: the lines stack above y instead)
+export const Para = ({x, y, children, size = 28, maxW, up = false, ...rest}) => {
+  const text = String(children ?? ""), fit = Math.min(size, maxW / Math.max(1, text.length * 0.56));
+  if (fit >= 24) return <Txt x={x} y={y} size={fit} {...rest}>{text}</Txt>;
+  const per = Math.max(6, Math.floor(maxW / (24 * 0.56))), out = [];
+  for (const w of text.split(/\s+/).filter(Boolean)) {
+    const last = out[out.length - 1];
+    if (last !== undefined && `${last} ${w}`.length <= per) out[out.length - 1] = `${last} ${w}`;
+    else out.push(w);
+  }
+  const lh = 24 * 1.2, y0 = up ? y - (out.length - 1) * lh : y;
+  return <g>{out.map((l, k) => <Txt key={k} x={x} y={y0 + k * lh} size={24} {...rest}>{l}</Txt>)}</g>;
+};

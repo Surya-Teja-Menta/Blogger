@@ -101,7 +101,7 @@ export const Empire = ({e, rect, frame, end, vertical}) => {
 // =================================================================================================================
 export const Campaign = ({e, rect, frame, end, vertical}) => {
   const B = box(rect, vertical), T = timing(e, frame, end);
-  const stops = (e.stops || []).filter((s) => s.geo);
+  const stops = (e.stops || []).map((s) => (s.geo ? s : BY_NAME.get(s.country) ? {...s, geo: geoCentroid(mainPart(BY_NAME.get(s.country).geometry))} : s)).filter((s) => s.geo);
   if (stops.length < 2) return null;
   const R = [B.x0, B.y0, B.x1, B.y1], id = `cp${Math.round(B.x0)}${Math.round(B.y0)}`, pts = stops.map((s) => s.geo);
   const proj = fitted(`cp${JSON.stringify(pts)}${R}`, [], pts, R, 0.16), path = geoPath(proj);
@@ -145,14 +145,15 @@ export const Campaign = ({e, rect, frame, end, vertical}) => {
 // =================================================================================================================
 // eras: periods of up to four places or themes on one time axis; a year cursor sweeps and the bars fill as it passes
 // =================================================================================================================
-const niceStep = (span) => [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000].find((s) => span / s <= 7) || 5000;
+const niceStep = (span, n) => [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000].find((s) => span / s <= n) || 5000;
 export const Eras = ({e, rect, frame, end, vertical}) => {
   const B = box(rect, vertical), T = timing(e, frame, end), eras = e.eras || [], events = e.events || [];
   if (!eras.length) return null;
   const lanes = [...new Set(eras.map((x) => x.lane || ""))], fs = B.fs * 0.66;
   const lo0 = Math.min(...eras.map((x) => x.start), ...events.map((x) => x.year)), hi0 = Math.max(...eras.map((x) => x.end), ...events.map((x) => x.year));
-  const padY = (hi0 - lo0) * 0.04 || 1, lo = lo0 - padY, hi = hi0 + padY, step = niceStep(hi - lo);
   const named = lanes.some((l) => l), gx0 = B.x0 + (named ? B.W * 0.16 : B.W * 0.03), gx1 = B.x1 - B.W * 0.03;
+  // as many year ticks as fit their labels (about 4 type sizes each)
+  const padY = (hi0 - lo0) * 0.04 || 1, lo = lo0 - padY, hi = hi0 + padY, step = niceStep(hi - lo, Math.max(2, Math.floor((gx1 - gx0) / (fs * 3.6))));
   const top = B.y0 + (events.length ? B.H * 0.26 : B.H * 0.06), axisY = B.y1 - fs * 1.6, lh = Math.min((axisY - top) / lanes.length, fs * 3.2);
   const X = (y) => lerp(gx0, gx1, (y - lo) / (hi - lo));
   const sweep = clamp((T.t - 14) / Math.max(40, (end - (e.at ?? 0)) * 0.7)), cursor = lerp(lo, hi, ease(sweep));
@@ -172,7 +173,8 @@ export const Eras = ({e, rect, frame, end, vertical}) => {
         const lane = lanes.indexOf(x.lane || ""), y = top + lh * (lane + 0.5), a = X(x.start), b = X(Math.min(x.end, cursor));
         if (cursor <= x.start) return null;
         const col = [C.accent, C.cool, C.violet, C.hot][k % 4], w = b - a, label = x.text, room = X(x.end) - a - 16;
-        const span = `${yearText(x.start)} – ${yearText(x.end)}`, fits = label.length * fs * 0.55 < room, dates = e.show && fits && span.length * fs * 0.36 < room;
+        const span = `${yearText(x.start)} – ${yearText(x.end)}`, fits = label.length * Math.max(24, fs * 0.85) * 0.56 < room;
+        const dates = e.show && fits && span.length * Math.max(24, fs * 0.62) * 0.56 < room;   // type never goes under 24px
         return (
           <g key={k}>
             <rect x={a} y={y - lh * 0.34} width={Math.max(2, w)} height={lh * 0.68} rx={lh * 0.16} fill={alpha(col, 0.85)}/>
