@@ -418,4 +418,4 @@ export const Model3D = ({e, w, h, frame, end}) => {
   );
 };
 
-export const THREE3D = {model3d: Model3D};
+export const THREE3D = {model3d: Model3D, object3d: Model3D};     // object3d arrives as a model3d (vizlib)

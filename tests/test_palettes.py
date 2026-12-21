@@ -41,11 +41,13 @@ def test_every_backdrop_and_every_shape_is_drawn():
     fx, gen, back = read("fx.jsx"), read("gen.jsx"), read("backdrops.jsx")
     new = set(re.findall(r"(\w+): \w+(?:,|\})", back.split("export const BACKS = {")[1]))
     new |= set(re.findall(r"(\w+): \w+(?:,|\})", read("backdrops2.jsx").split("export const BACKS2 = {")[1]))
+    new |= set(re.findall(r"(\w+): \w+(?:,|\})", read("backdrops3.jsx").split("export const BACKS3 = {")[1]))
     old = set(re.findall(r'C\.back === "(\w+)"', fx))
     assert (new | old | {"aurora"}) >= set(palettes.BACKDROPS)         # aurora is the plain branch
     assert not set(design.BACKGROUNDS) - (new | old | {"aurora"})
-    for shape in design.SHAPES:
+    for shape in design.SHAPES + tuple(design.OBJECTS):
         assert f'"{shape}"' in gen or f"{shape}:" in gen or shape in ("circle", "dot"), shape
+    assert "...BACKS3" in back
     assert "{layer" in fx                                   # the chosen backdrop is on screen, not just computed
 
 
@@ -97,3 +99,21 @@ def test_every_cut_shape_is_drawn():
     gen = open(os.path.join(os.path.dirname(__file__), "..", "video", "src", "gen.jsx"), encoding="utf-8").read()
     for shape in design.CLIPS:                       # "diagonal" is the fall-through branch of clipFor
         assert shape == "diagonal" or f'"{shape}"' in gen or f"{shape}:" in gen, shape
+
+
+def test_a_lesson_gets_its_own_subject_objects_and_backdrop_and_other_lessons_keep_theirs():
+    assert design.subject_objects("Newton laws of motion")[:1] == ["pendulum"]       # not a Roman column for "laws"
+    assert "flask" in design.subject_objects("Acid base titration chemistry")
+    assert "brain" in design.subject_objects("How memory works: psychology")
+    assert "column" in design.subject_objects("Fall of the Roman Empire")
+    assert design.subject_objects("Kafka consumer groups") == []
+    fx = design.check_fx(None, "seed")
+    design.dress(fx, "Fall of the Roman Empire history", "seed")
+    objs = [L for L in fx["layers"] if L.get("objects")]
+    assert len(objs) == 1 and objs[0]["shape"] in design.OBJECTS and objs[0]["stroke"] and len(fx["layers"]) <= 3
+    design.dress(fx, "Fall of the Roman Empire history", "seed")                     # once is enough
+    assert len([L for L in fx["layers"] if L.get("objects")]) == 1
+    for words, back in (("magnetism and induction", "fieldlines"), ("organic chemistry bonds", "molecules"),
+                        ("memory and the brain", "neurons"), ("age of exploration trade routes", "atlas"),
+                        ("euclid geometry proof", "geometry"), ("einstein relativity gravity", "spacetime")):
+        assert back in palettes.rank(palettes.BACKDROPS, words, "x", 3), (words, back)

@@ -76,6 +76,13 @@ BACKDROPS: Dict[str, str] = {
     "drift": "gentle calm basics introduction lesson nature seasons",
     "ink": "art writing literature psychology creative mind philosophy",
     "threads": "flow streaming connection language time series signal elegant",
+    # the subject backdrops (video/src/backdrops3.jsx)
+    "fieldlines": "physics magnet magnetism electricity electromagnetism induction field force current charge",
+    "molecules": "chemistry molecule bond reaction atom element organic compound water carbon",
+    "neurons": "psychology brain mind neuroscience memory behaviour learning emotion nerve thinking",
+    "atlas": "history empire exploration war trade world voyage civilisation revolution geography ancient",
+    "geometry": "maths math mathematics geometry proof theorem euclid shape triangle circle pythagoras algebra",
+    "spacetime": "relativity gravity space time einstein universe black hole physics cosmos",
 }
 
 

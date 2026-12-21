@@ -24,7 +24,7 @@ def test_every_technique_is_declared_drawn_and_its_example_passes_its_checks(mon
     monkeypatch.setattr(llmprobe, "probe", lambda text, **k: {"tokens": ["The", " cat", " sat", " on", " the"], "layer": 5, "head": 7,
                         "attn": [[1, 0, 0, 0, 0], [0.5, 0.5, 0, 0, 0], [0.3, 0.3, 0.4, 0, 0], [0.2, 0.2, 0.3, 0.3, 0], [0.1, 0.4, 0.1, 0.1, 0.3]],
                         "next": [[" mat", 0.3], [" floor", 0.1], [" couch", 0.05], [" ground", 0.04], [" table", 0.03]]})
-    assert len(vizlib.TECH) == 239
+    assert len(vizlib.TECH) == 240
     assert drawn_names() == set(vizlib.TECH)              # no technique without a component, no stray component
     for name, t in vizlib.TECH.items():
         el, why = {"type": name}, []
@@ -34,11 +34,11 @@ def test_every_technique_is_declared_drawn_and_its_example_passes_its_checks(mon
 
 
 def test_the_library_gives_100_plus_shot_kinds_20_plot_types_and_35_motion_graphics():
-    assert len(video.KINDS) + len(vizlib.SHOT_KINDS) == 213
+    assert len(video.KINDS) + len(vizlib.SHOT_KINDS) == 214
     assert len(video.PLOTS) + len(vizlib.PLOT_TYPES) == 20
     assert len(graphics.TYPES) + len(vizlib.GRAPHIC_TYPES) == 38
     roles = set(vizlib.SHOT_KINDS) | set(vizlib.PLOT_TYPES) | set(vizlib.GRAPHIC_TYPES)
-    assert roles == set(vizlib.TECH) and len(vizlib.SHOT_KINDS + vizlib.PLOT_TYPES + vizlib.GRAPHIC_TYPES) == 239
+    assert roles == set(vizlib.TECH) and len(vizlib.SHOT_KINDS + vizlib.PLOT_TYPES + vizlib.GRAPHIC_TYPES) == 240
     fams = {t["fam"] for t in vizlib.TECH.values()}
     assert {"system", "chart", "ml", "dl", "llm", "genai", "k8s", "ops", "pattern", "paper", "data", "explain", "physics", "chem", "mind",
             "history", "maths"} <= fams
@@ -238,3 +238,14 @@ def test_the_critic_judges_a_3d_model_for_realism_and_knows_its_fields():
     flat = diagram.refine_prompt(scene, {"elements": [{"type": "label", "text": "heart"}]}, "")
     real = diagram.refine_prompt(scene, {"elements": [{"type": "model3d", "parts": []}]}, "")
     assert "toy" not in flat and "toy" in real and '"material"' in real and "muscle" in real
+
+
+def test_every_ready_made_3d_object_is_a_checked_labelled_model():
+    from blogwriter import objects3d
+    for name in objects3d.PRESETS:
+        el, why = {"type": "object3d"}, []
+        assert not vizlib.fill(el, {"object": name}, "", ok, why), (name, why)
+        assert el["type"] == "model3d" and vizlib.MIN_3D_PARTS <= len(el["parts"]) <= 24
+        assert any(p["label"] for p in el["parts"]) and all(len(p["path"]) <= 30 for p in el["parts"])
+    planets = [p for p in objects3d.solar() if p.get("motion") == "orbit"]          # Kepler: speed falls as r^-1.5
+    assert all(a["speed"] > b["speed"] for a, b in zip(planets, planets[1:]))

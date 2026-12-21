@@ -1,4 +1,4 @@
-"""The visual-technique library: 239 animated diagram parts (video/src/viz/*.jsx draws them) the diagram designer
+"""The visual-technique library: 240 animated diagram parts (video/src/viz/*.jsx draws them) the diagram designer
 can drop into a shot, beside the eleven older parts in diagram.py. Each technique is a moving picture of one kind
 of idea: charts (waffle, sankey, ridgeline...), system design (hash rings, Raft elections, caches, queues, sequence
 diagrams...), machine learning, deep learning, LLMs and GenAI architecture (attention, KV cache, RLHF, RAG...), Kubernetes
@@ -15,7 +15,7 @@ import random
 import re
 from typing import Callable, Dict, List, Optional, Tuple
 
-from . import graphics, places
+from . import graphics, objects3d, places
 
 # field kinds: ("text", words) ("texts", words, lo, hi) ("num", lo, hi, default) ("int", lo, hi, default)
 # ("choice", options, default) ("bool", default) ("nums", lo, hi) ("icon",) ("list", lo, hi, {sub}) ("ref", field)
@@ -558,6 +558,14 @@ _t("sieve", "maths", "the sieve of Eratosthenes on the numbers 1 to n (30-200): 
    "what is left is prime, counted at the end",
    {"n": ("int", 30, 200, 100)}, {"n": 100},
    "prime numbers primes sieve eratosthenes number theory divisibility factors multiples maths math", (75, 75))
+_t("object3d", "3d", "a READY-MADE 3D model of a classic object, lit like a product film, its parts labelled and lighting up on "
+   "their words, moving the real way (electrons circle, planets go round at Kepler's speeds): " + ", ".join(objects3d.PRESETS)
+   + ". Use it instead of building a model3d when one of these is the thing the sentence is about",
+   {"object": ("choice", tuple(objects3d.PRESETS), "atom"), "view": ("choice", ("orbit", "push", "exploded", "still"), "orbit")},
+   {"object": "atom", "view": "orbit"},
+   "3d model object atom nucleus electron dna helix gene solar system planets sun telescope astronomy greek temple ancient "
+   "column architecture lab glassware flask beaker test tube salt crystal ionic lattice light bulb filament edison "
+   "hourglass time sand geometry solids cube sphere cone cylinder", (55, 60))
 # ------------------------------------------------ more simulations and findings (viz/science3, mind3, maths3, history2)
 _t("pendulum", "physics", "pendulums run from their equations: 'wave' = 15 pendulums of slightly different lengths falling in "
    "and out of step; 'chaos' = two double pendulums started a thousandth of a radian apart that soon move nothing alike",
@@ -1544,6 +1552,11 @@ def _special(el: dict, why: List[str]) -> bool:
         if t == "histogram":
             el["values"] = [abs(v) for v in el["values"]]
             el["highlight"] = el["highlight"] if el["highlight"] < len(el["values"]) else -1
+    if t == "object3d":                                   # a ready-made model: drawn and checked as a model3d from here on
+        model = {"type": "model3d"}
+        if fill(model, {"parts": objects3d.PRESETS[el["object"]](), "view": el["view"]}, "", lambda *a: True, why):
+            return True
+        el.update(type="model3d", parts=model["parts"], view=model["view"])
     if t == "model3d":
         _model3d(el)
     if t == "table":
@@ -1630,7 +1643,7 @@ LIVE = {"nntrain", "optimizers", "orbits", "engine4", "gears", "rigidbody", "bla
         "periodic", "atom", "orbital", "reaction", "titration", "bond", "molecule3d", "energy",
         "brain", "spike", "stroop", "forgetting", "conditioning", "conformity", "dilemma", "empire", "campaign", "eras",
         "proof", "unitcircle", "calculus", "epicycles", "transform", "sieve", "pendulum", "collision", "standing", "lorenz",
-        "states", "halflife", "bystander", "milgram", "prospect", "lineage", "fractal", "golden", "pascal"}
+        "states", "halflife", "bystander", "milgram", "prospect", "lineage", "fractal", "golden", "pascal", "object3d"}
 
 
 # Where each technique can be chosen (every one is also a part the diagram designer can draw):

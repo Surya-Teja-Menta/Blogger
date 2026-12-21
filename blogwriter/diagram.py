@@ -279,13 +279,14 @@ def prompt(scenes: List[dict], idx: List[int], title: str, mood: str, style: str
         context = " ".join(str(scenes[i].get(k, "")) for k in ("headline", "narration", "picture"))
         per_shot += vizlib.match(context, 7, used, title=title, seed=title)
     names = list(dict.fromkeys(wanted + per_shot))[:34]
-    if "model3d" not in names:            # the 3D model is always on offer: the designer decides 3D or 2D by the sentence
-        names.append("model3d")
+    for name in ("model3d", "object3d"):  # 3D is always on offer: the designer decides 3D or 2D by the sentence
+        if name not in names:
+            names.append(name)
     rows = "\n".join(f"{i} | {scenes[i].get('headline', '')} | {scenes[i].get('narration', '')}"
                      + (f" | WANTED: {scenes[i]['picture']}" if scenes[i].get("picture") else "") for i in idx)
     return PROMPT.format(title=title, mood=mood or "-", icons=" ".join(sorted(graphics.ICONS)), shots=rows,
                          style=style + "\n" if style else "", library=vizlib.catalogue(names), max3d=vizlib.MAX_3D,
-                         live=", ".join(sorted(vizlib.LIVE - {"model3d"})))
+                         live=", ".join(sorted(vizlib.LIVE - {"model3d", "object3d"})))
 
 
 ICON_LIST = " ".join(sorted(graphics.ICONS))

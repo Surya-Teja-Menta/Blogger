@@ -6,6 +6,7 @@ import {AbsoluteFill, random, useVideoConfig} from "remotion";
 import {C, alpha} from "./theme";
 import {Marble, Silk} from "./silk";
 import {BACKS2} from "./backdrops2";
+import {BACKS3} from "./backdrops3";
 
 const R = (tag, k = 0) => random(`bd${tag}${k}`);
 
@@ -163,4 +164,4 @@ const Mesh = ({frame}) => {
                                            `linear-gradient(135deg, ${C.bg}, ${C.panel})`].join(", ")}}/>;
 };
 
-export const BACKS = {stars: Stars, circuit: Circuit, hexgrid: HexGrid, bokeh: Bokeh, ripples: Ripples, stripes: Stripes, flow: FlowField, mesh: Mesh, silk: Silk, marble: Marble, ...BACKS2};
+export const BACKS = {stars: Stars, circuit: Circuit, hexgrid: HexGrid, bokeh: Bokeh, ripples: Ripples, stripes: Stripes, flow: FlowField, mesh: Mesh, silk: Silk, marble: Marble, ...BACKS2, ...BACKS3};

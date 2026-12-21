@@ -72,7 +72,8 @@ Decide:
 - "title": "left" or "center" (where headlines sit); "kicker": "pill" (glass tag) or "rule" (accent line and
   spaced capitals) for the small label above each headline.
 - "fx": the motion language, invented for THIS video (be inventive; it must not look like a stock template):
-  "layers": 1 to 3 backdrop layers, each {{"shape": {shapes},
+  "layers": 1 to 3 backdrop layers, each {{"shape": {shapes}, or an object the lesson is about, drawn as fine line art:
+  {objects},
   "count": 1-80, "size": 0.004-0.7 (share of the screen), "speed": 0-3, "drift": up, down, left, right, orbit,
   float or pulse, "opacity": 0.02-0.5, "color": accent, hot, cool, violet or text, "blur": 0-60, "stroke": true/false}}
   (e.g. a starfield of tiny dots drifting up; a few huge blurred blobs; thin lines sliding right like data);
@@ -136,6 +137,39 @@ def _weight(font: str, want: int) -> int:
 
 SHAPES = ("circle", "ring", "dot", "square", "line", "plus", "triangle", "blob",
           "hex", "diamond", "star", "chevron", "arc", "squiggle", "cross", "pill")
+# subject objects (video/src/gen.jsx draws them as fine line art): a layer of a few of these, drifting, tells the
+# viewer what the lesson is about before a word is read. What each suits:
+OBJECTS = {
+    "atom": "atom physics chemistry nuclear quantum electron particle radioactive energy element",
+    "flask": "chemistry reaction acid base solution lab experiment chemical titration",
+    "testtube": "chemistry lab experiment biology sample reaction test",
+    "dna": "dna gene genetics biology evolution heredity cell protein life",
+    "molecule": "molecule chemistry bond organic benzene carbon compound structure",
+    "magnet": "magnet magnetism magnetic electricity electromagnetism induction field physics",
+    "lens": "light optics lens refraction reflection vision telescope physics photon",
+    "planet": "planet space astronomy orbit gravity solar universe cosmos star physics",
+    "wave": "wave sound vibration oscillation frequency signal physics light harmonic",
+    "bulb": "electricity circuit current idea energy power invention physics",
+    "pendulum": "pendulum motion gravity oscillation physics mechanics time newton force",
+    "brain": "brain psychology mind neuroscience memory thinking learning behaviour emotion",
+    "neuron": "neuron nerve brain neuroscience signal psychology synapse nervous",
+    "eye": "eye vision perception attention psychology illusion sight",
+    "cell": "cell biology life organism membrane nucleus medicine body",
+    "column": "history ancient rome roman greece greek empire civilisation classical",
+    "scroll": "history ancient document treaty writing record manuscript literature",
+    "hourglass": "time history era age period century timeline past patience",
+    "crown": "king queen empire monarchy dynasty royal history power rule kingdom revolution",
+    "compassrose": "exploration voyage map navigation geography discovery trade route history",
+    "quill": "writing literature history document letter author poetry constitution revolution independence declaration",
+    "compass": "geometry construction circle euclid maths math shape angle",
+    "cube": "geometry solid volume dimension maths math shape space",
+    "spiral": "fibonacci golden ratio spiral pattern sequence maths math nature growth",
+    "pi": "pi circle geometry maths math mathematics number trigonometry",
+    "sigma": "sum series sequence algebra statistics maths math mathematics",
+    "integral": "calculus integral area derivative limit maths math mathematics",
+    "infinity": "infinity limit set number theory maths math",
+    "sqrt": "root algebra equation number square maths math",
+}
 DRIFTS = ("up", "down", "left", "right", "orbit", "float", "pulse")
 FX_COLOURS = ("accent", "hot", "cool", "violet", "text")
 ENTERS = ("rise", "blur", "scale", "slide", "drop", "mask", "flip", "spread", "tilt", "write", "type",
@@ -165,7 +199,7 @@ def check_fx(raw, seed: str, light: bool = False) -> dict:
     layers = []
     for L in (raw.get("layers") or [])[:3]:
         if isinstance(L, dict):
-            layers.append({"shape": pick(L.get("shape"), SHAPES), "count": int(num(L.get("count"), 1, 24, rnd.randint(4, 18))),
+            layers.append({"shape": pick(L.get("shape"), SHAPES + tuple(OBJECTS)), "count": int(num(L.get("count"), 1, 24, rnd.randint(4, 18))),
                            "size": num(L.get("size"), 0.004, 0.7, rnd.uniform(0.005, 0.3)),
                            "speed": num(L.get("speed"), 0, 3, rnd.uniform(0.2, 1.5)), "drift": pick(L.get("drift"), DRIFTS),
                            "opacity": num(L.get("opacity"), 0.02, 0.2, rnd.uniform(0.05, 0.16)),
@@ -286,7 +320,7 @@ def generate(seed: str) -> dict:
 
 def prompt(title: str, style: str, mood: str) -> str:
     return PROMPT.format(title=title, style=style, mood=mood or "-", fonts=", ".join(OPEN_FONTS),
-                         backs=", ".join(BACKGROUNDS), cuts=", ".join(CUTS), shapes=", ".join(SHAPES)) + notes.block("the look")
+                         backs=", ".join(BACKGROUNDS), cuts=", ".join(CUTS), shapes=", ".join(SHAPES), objects=", ".join(OBJECTS)) + notes.block("the look")
 
 
 def restyle(d: dict, raw_fx, title: str, style: str, mood: str, liked=((), ()), recent=None) -> dict:
@@ -306,8 +340,36 @@ def restyle(d: dict, raw_fx, title: str, style: str, mood: str, liked=((), ()), 
         rnd.choice([f for f in DISPLAY_FONTS if f not in used] or list(DISPLAY_FONTS))
     body = d["body"] if d["body"] in BODY_FONTS and d["body"] not in used else \
         rnd.choice([f for f in BODY_FONTS if f not in used and f != display] or list(BODY_FONTS))
+    fx = check_fx(raw_fx, pal["bg"] + d["display"] + pal["accent"], light)
+    dress(fx, context, title)
     return _finish(pal, display, body, d["upper"], back, d["named_cuts"], d["pace"], d["source"], d["title"],
-                   d["kicker"], check_fx(raw_fx, pal["bg"] + d["display"] + pal["accent"], light))
+                   d["kicker"], fx)
+
+
+def subject_objects(context: str, n: int = 3) -> List[str]:
+    """The objects that fit the subject (each scored by how many of its words the context has), best first; none
+    when nothing fits, so a lesson on something else keeps its abstract shapes."""
+    words = {w.rstrip("s") for w in re.findall(r"[a-z]+", context.lower()) if len(w) > 2}
+    score = {k: sum(1 for w in v.split() if w.rstrip("s") in words) for k, v in OBJECTS.items()}
+    return [k for k in sorted(score, key=lambda k: -score[k]) if score[k] > 0][:n]
+
+
+def dress(fx: dict, context: str, seed: str) -> None:
+    """A layer of the subject's own objects among the backdrop layers, unless the art director already chose some:
+    a handful, outlined, faint and slow, so they set the scene without competing with the words."""
+    objs = subject_objects(context)
+    if not objs or any(L["shape"] in OBJECTS for L in fx["layers"]):
+        return
+    rnd = random.Random(int(hashlib.sha256(("objects" + seed).encode()).hexdigest(), 16))
+    layer = {"shape": objs[0], "objects": objs, "count": rnd.randint(5, 9), "size": round(rnd.uniform(0.09, 0.13), 3),
+             "speed": round(rnd.uniform(0.15, 0.45), 3), "drift": rnd.choice(("float", "float", "up")),
+             "opacity": round(rnd.uniform(0.08, 0.12), 3), "color": rnd.choice(("accent", "text", "cool")), "blur": 0,
+             "stroke": True, "fixed": True}         # fixed: the same objects stay put from shot to shot
+    small = [k for k, L in enumerate(fx["layers"]) if L["shape"] != "blob"]
+    if len(fx["layers"]) >= 3 and small:
+        fx["layers"][small[-1]] = layer
+    else:
+        fx["layers"].append(layer)
 
 
 def film_look_wanted(title: str, setting: str, recent: List[str]) -> bool:
