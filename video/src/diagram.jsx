@@ -107,6 +107,8 @@ export const DiagramScene = ({s, i, vertical}) => {
   const Y = (y) => box.y0 + ((box.y1 - box.y0) * y) / 100;
   const fs = {s: 40, m: 48, l: 66}, fScale = vertical ? 1.15 : 1;
   const els = (s.diagram && s.diagram.elements) || [];
+  const film = els.find((e) => e.type === "stage");    // a 3D story takes the whole frame, with its own titles and camera
+  if (film) return <AbsoluteFill><Stage e={film} w={width} h={height} frame={frame} end={s.frames || 300}/></AbsoluteFill>;
   const hasTex = els.some((e) => e.type === "tex");
 
   // where an element is now: its own values, eased toward its move target once that word is said
