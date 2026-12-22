@@ -11,6 +11,7 @@ from .config import Settings
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
+CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{}/ai/v1/chat/completions"
 # more OpenAI-compatible providers: name -> (url, timeout s, reasoning headroom tokens, output-token cap or None).
 # Keys and model come from Settings.<name>_keys / <name>_model.
 OPENAI_COMPAT = {
@@ -212,6 +213,12 @@ class LLMClient:
                         out.append((f"nvidia:{model.split('/')[-1]}#{i + 1}", self._openai_compat(
                             NVIDIA_URL, key, model, 240 if slow else 90, headroom=3000,
                             extra={"reasoning_effort": "high"} if slow else None)))
+            elif provider == "cloudflare":       # each account has its own URL and its own daily allowance
+                for i, pair in enumerate(self.s.cloudflare_accounts):
+                    account, _, token = pair.partition(":")
+                    out.append((f"cloudflare#{i + 1}", self._openai_compat(
+                        CLOUDFLARE_URL.format(account), token, self.s.cloudflare_model, 180, headroom=1500,
+                        extra={"reasoning_effort": "low"} if "gpt-oss" in self.s.cloudflare_model else None)))
             elif provider in OPENAI_COMPAT:
                 url, timeout, headroom, cap = OPENAI_COMPAT[provider]
                 model = getattr(self.s, f"{provider}_model")

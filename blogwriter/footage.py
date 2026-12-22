@@ -16,6 +16,7 @@ from urllib.parse import quote
 import requests
 
 from .config import Settings
+from .llm import CLOUDFLARE_URL
 from .web import UA
 
 COMMONS = "https://commons.wikimedia.org/w/api.php"
@@ -87,6 +88,7 @@ GROQ = "https://api.groq.com/openai/v1/chat/completions"
 DIAGRAM_MODELS = ("gemini-3-flash-preview,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,"
                   "gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemma-4-31b-it")
 GROQ_VISION = "qwen/qwen3.8-27b"
+CLOUDFLARE_VISION = "@cf/google/gemma-4-26b-a4b-it"
 VAAYA = "https://vaaya.ai/api/llm/v1/chat/completions"
 VAAYA_VISION = "google/gemma-4-26b-a4b-it:free"
 _down: dict = {}                     # "model" or "model|key-index" -> time it may be tried again
@@ -112,7 +114,7 @@ def gemini_json(settings: Settings, prompt: str, jpegs: Optional[List[bytes]] = 
                 effort: str = "medium", temperature: float = 0.6, timeout: int = 60,
                 log: Optional[Callable[[str], None]] = None):
     """A strong vision model (text and optional images in, JSON out) for the work that needs it most: designing,
-    judging and correcting diagrams. Tries the Gemini models in turn on every key, then Groq's and Vaaya's vision models. A model
+    judging and correcting diagrams. Tries the Gemini models in turn on every key, then Groq's, Cloudflare's and Vaaya's vision models. A model
     that is overloaded or slow is rested for 10 minutes, a key whose quota is spent rests for the day (a per-minute
     limit for a minute), a model that is gone or refuses the request is dropped. None when nothing answers; the
     reasons go to `log`."""
@@ -125,6 +127,9 @@ def gemini_json(settings: Settings, prompt: str, jpegs: Optional[List[bytes]] = 
     if not model:
         groq = os.environ.get("VISION_GROQ_MODEL") or GROQ_VISION
         plan += [(GROQ, groq, k, key) for k, key in enumerate(settings.groq_keys)]
+        for k, pair in enumerate(settings.cloudflare_accounts):
+            account, _, token = pair.partition(":")
+            plan.append((CLOUDFLARE_URL.format(account), CLOUDFLARE_VISION, k, token))
         plan += [(VAAYA, VAAYA_VISION, k, key) for k, key in enumerate(settings.vaaya_keys)]
     reasons = []
     for url, name, k, key in plan:
@@ -134,7 +139,7 @@ def gemini_json(settings: Settings, prompt: str, jpegs: Optional[List[bytes]] = 
         body = {"model": name, "temperature": temperature, "messages": [{"role": "user", "content": content}]}
         if url == GEMINI and not name.startswith("gemma"):
             body["reasoning_effort"] = effort          # Gemma does not take a thinking level
-        if url in (GROQ, VAAYA):
+        if url != GEMINI:
             body["max_tokens"] = 6000
         data = post_json(url, key, body, timeout=timeout)
         if isinstance(data, list):                      # Gemini sends errors as a one-item list

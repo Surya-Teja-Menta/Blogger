@@ -3666,3 +3666,16 @@ def test_vaaya_joins_the_text_chain_and_the_vision_fallbacks(monkeypatch):
     monkeypatch.setattr(footage, "post_json", lambda url, key, body, timeout=0: seen.append(url) or
                         {"choices": [{"message": {"content": '{"ok": true}'}}]})
     assert footage.gemini_json(s, "look", [b"x"]) == {"ok": True} and seen == [footage.VAAYA]
+
+
+def test_every_cloudflare_account_is_its_own_endpoint_for_text_and_pictures(monkeypatch):
+    from blogwriter import footage
+    from blogwriter import llm as L
+    from blogwriter.config import Settings
+    s = Settings(cloudflare_accounts=["a1:t1", "a2:t2"], providers=["cloudflare"])
+    assert [n for n, _ in L.LLMClient(s, log=lambda m: None)._endpoints()] == ["cloudflare#1", "cloudflare#2"]
+    seen = []
+    monkeypatch.setattr(footage, "post_json", lambda url, key, body, timeout=0: seen.append((url, key)) or
+                        {"choices": [{"message": {"content": '{"ok": true}'}}]})
+    assert footage.gemini_json(s, "look", [b"x"]) == {"ok": True}
+    assert seen == [(L.CLOUDFLARE_URL.format("a1"), "t1")]

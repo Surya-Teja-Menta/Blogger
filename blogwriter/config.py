@@ -55,7 +55,7 @@ def mode_for_pages(pages: int) -> Mode:
 
 
 # Cerebras first: the strongest free model (gpt-oss-120b) with the largest daily quota
-DEFAULT_PROVIDERS = ("cerebras", "groq", "gemini", "nvidia", "vaaya", "openrouter", "github", "ollama")
+DEFAULT_PROVIDERS = ("cerebras", "groq", "gemini", "nvidia", "cloudflare", "vaaya", "openrouter", "github", "ollama")
 
 
 @dataclass(frozen=True)
@@ -73,6 +73,8 @@ class Settings:
     cerebras_model: str = "gpt-oss-120b"
     gemini_keys: List[str] = field(default_factory=list)       # Google AI Studio
     gemini_model: str = "gemini-flash-lite-latest"   # alias that follows the current Flash-Lite
+    cloudflare_accounts: List[str] = field(default_factory=list)    # "account_id:api_token" of each Workers AI account
+    cloudflare_model: str = "@cf/openai/gpt-oss-120b"
     vaaya_keys: List[str] = field(default_factory=list)        # vaaya.ai free models (one account only, its terms)
     vaaya_model: str = "openai/gpt-oss-120b:free"
     openrouter_keys: List[str] = field(default_factory=list)
@@ -148,6 +150,8 @@ class Settings:
             cerebras_model=e("CEREBRAS_MODEL", "") or "gpt-oss-120b",
             gemini_keys=_split(e("GEMINI_API_KEYS", e("GEMINI_API_KEY", ""))),
             gemini_model=e("GEMINI_MODEL", "") or "gemini-flash-lite-latest",
+            cloudflare_accounts=_split(e("CLOUDFLARE_ACCOUNTS", "")),
+            cloudflare_model=e("CLOUDFLARE_MODEL", "") or "@cf/openai/gpt-oss-120b",
             vaaya_keys=_split(e("VAAYA_API_KEYS", e("VAAYA_API_KEY", ""))),
             vaaya_model=e("VAAYA_MODEL", "") or "openai/gpt-oss-120b:free",
             openrouter_keys=_split(e("OPENROUTER_API_KEYS", e("OPENROUTER_API_KEY", ""))),
