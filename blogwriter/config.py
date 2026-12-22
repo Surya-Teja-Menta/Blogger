@@ -55,7 +55,7 @@ def mode_for_pages(pages: int) -> Mode:
 
 
 # Groq first: fast, with many keys; a provider without keys is skipped
-DEFAULT_PROVIDERS = ("groq", "gemini", "nvidia", "cloudflare", "inferaft", "requesty", "vaaya", "zai", "openrouter", "github", "ovh", "kilo", "ollama")
+DEFAULT_PROVIDERS = ("groq", "gemini", "nvidia", "cloudflare", "inferaft", "requesty", "agnes", "vaaya", "zai", "openrouter", "github", "ovh", "kilo", "ollama")
 
 
 @dataclass(frozen=True)
@@ -84,6 +84,8 @@ class Settings:
     inferaft_model: str = "deepseek-v4.1-flash"
     requesty_keys: List[str] = field(default_factory=list)
     requesty_model: str = "nvidia/nemotron-3-ultra-550b-a55b"
+    agnes_keys: List[str] = field(default_factory=list)        # agnes-ai.com free models
+    agnes_model: str = "agnes-3.0-flash"
     openrouter_keys: List[str] = field(default_factory=list)
     openrouter_model: str = "nvidia/nemotron-3.5-lightning:free"
     github_keys: List[str] = field(default_factory=list)       # GitHub Models: a PAT, or GITHUB_TOKEN in Actions
@@ -168,6 +170,8 @@ class Settings:
             inferaft_model=e("INFERAFT_MODEL", "") or "deepseek-v4.1-flash",
             requesty_keys=_split(e("REQUESTY_API_KEYS", e("REQUESTY_API_KEY", ""))),
             requesty_model=e("REQUESTY_MODEL", "") or "nvidia/nemotron-3-ultra-550b-a55b",
+            agnes_keys=_split(e("AGNES_API_KEYS", e("AGNES_API_KEY", ""))),
+            agnes_model=e("AGNES_MODEL", "") or "agnes-3.0-flash",
             openrouter_keys=_split(e("OPENROUTER_API_KEYS", e("OPENROUTER_API_KEY", ""))),
             openrouter_model=e("OPENROUTER_MODEL", "") or "nvidia/nemotron-3.5-lightning:free",
             github_keys=_split(e("GITHUB_MODELS_TOKEN", "")),
