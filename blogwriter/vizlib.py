@@ -1142,11 +1142,11 @@ _t("argand", "maths", "two complex numbers z = ar + ai i and w = br + bi i on th
 STAGE_ACTS = ["start", "cruise", "brake", "stop", "toss", "toss_window"]
 _t("stage", "3d", "a 3D STORY acted out in a real world: a person standing in a bus with seated passengers on a moving street. "
    "Beats in order: start (bus pulls away, the body falls back), cruise, brake (the body lurches forward), stop, toss (a coin "
-   "tossed inside the bus), toss_window (tossed out of the window). Use it for inertia, Newton's first law, relative motion "
+   "tossed inside the bus), toss_window (tossed out of the window). Give each beat \"when\": the narration word, copied exactly, on which it must happen. Use it for inertia, Newton's first law, relative motion "
    "and frames of reference; give it the whole canvas and at least 3 seconds a beat",
-   {"beats": ("list", 1, 6, {"do": ("choice", STAGE_ACTS, "cruise")}), "env": ("choice", ["city", "village", "highway"], "city"),
+   {"beats": ("list", 1, 6, {"do": ("choice", STAGE_ACTS, "cruise"), "when": ("text", 1)}), "env": ("choice", ["city", "village", "highway"], "city"),
     "passengers": ("int", 0, 5, 4)},
-   {"beats": [{"do": "start"}, {"do": "toss"}, {"do": "brake"}], "env": "city", "passengers": 4},
+   {"beats": [{"do": "start", "when": ""}, {"do": "toss", "when": ""}, {"do": "brake", "when": ""}], "env": "city", "passengers": 4},
    "inertia newton first law motion rest bus passenger brake accelerate coin toss relative motion frame of reference", (80, 80))
 
 RESERVED = {"type", "id", "x", "y", "w", "h", "r", "color", "on", "anim", "at", "size", "points", "move", "glow",

@@ -9,8 +9,26 @@ const DRAG = 0.55;               // air's grip on a coin outside the window, 1/s
 // the bus speed each beat starts and ends at
 const ends = (act, v) => (act === "start" ? [0, TOP] : act === "brake" ? [v || TOP, 0] : act === "stop" ? [0, 0] : [v || TOP, v || TOP]);
 
-// beats ["start", "toss", ...] of `len` seconds each -> samples every DT of time, speed, distance and the body's tip
-export const simulate = (beats, len) => {
+// when each beat starts, in seconds: on its narration word where it has one (`cues`, else null), and the others
+// spread evenly between their neighbours; a beat is never shorter than MIN_BEAT while there is room for that
+export const MIN_BEAT = 1.5;
+export const schedule = (cues, total) => {
+  const n = cues.length, room = Math.min(MIN_BEAT, total / Math.max(1, n));
+  const starts = cues.map((c, i) => (i === 0 ? 0 : c));
+  for (let i = 1; i < n; i++) {
+    if (starts[i] != null) continue;
+    let j = i + 1;
+    while (j < n && starts[j] == null) j++;
+    const end = j < n ? starts[j] : total;
+    for (let k = i; k < j; k++) starts[k] = starts[i - 1] + ((end - starts[i - 1]) * (k - i + 1)) / (j - i + 1);
+  }
+  for (let i = 1; i < n; i++) starts[i] = Math.max(starts[i], starts[i - 1] + room);
+  for (let i = n - 1; i > 0; i--) starts[i] = Math.min(starts[i], (i + 1 < n ? starts[i + 1] : total) - room);
+  return starts;
+};
+
+// beats ["start", "toss", ...] with their start times -> samples every DT of time, speed, distance and the body's tip
+export const simulate = (beats, starts, total) => {
   let v = 0;
   const plan = beats.map((act) => {
     const [a, b] = ends(act, v);
@@ -19,12 +37,15 @@ export const simulate = (beats, len) => {
   });
   const out = [];
   let x = 0, lean = 0, rate = 0, prev = plan.length ? plan[0].a : 0;
-  const n = Math.ceil((plan.length * len) / DT) + 1;
+  const n = Math.ceil(total / DT) + 1;
+  let i = 0;
   for (let k = 0; k < n; k++) {
-    const t = k * DT, i = Math.min(plan.length - 1, Math.floor(t / len)), u = Math.min(1, t / len - i);
-    const p = plan[i];
-    // the speed changes over the middle of its beat, so the viewer first sees the calm and then the jolt
-    const r = Math.min(1, Math.max(0, (u - 0.25) / 0.25));
+    const t = k * DT;
+    while (i < plan.length - 1 && t >= starts[i + 1]) i++;
+    const p = plan[i], len = (i + 1 < plan.length ? starts[i + 1] : total) - starts[i];
+    const tb = t - starts[i], u = Math.min(1, tb / len);
+    // the jolt comes right after the word that names it
+    const r = Math.min(1, Math.max(0, (tb - 0.1) / 0.9));
     const speed = p.a + (p.b - p.a) * r;
     const acc = (speed - prev) / DT;
     prev = speed;
@@ -32,7 +53,7 @@ export const simulate = (beats, len) => {
     rate += (-acc * 1.8 - 34 * lean - 6 * rate) * DT;
     lean += rate * DT;
     x += speed * DT;
-    out.push({t, i, u, v: speed, x, acc, lean});          // lean > 0 tips the head forward (the way the bus goes)
+    out.push({t, i, u, tb, len, v: speed, x, acc, lean});          // lean > 0 tips the head forward (the way the bus goes)
   }
   return {plan, out};
 };

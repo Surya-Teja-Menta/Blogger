@@ -935,6 +935,9 @@ def timed(d: Optional[dict], words: List[tuple], frames: int, fps: int, lead: in
         el["at"] = min(hit, turn + (20 if k else 0)) if hit is not None else turn      # the first lands at once
         if el["type"] == "model3d":       # each part of a 3D model lights up on its own word
             el["parts"] = [{**p, "at": frame_of(p.get("on", ""))} for p in el.get("parts", [])]
+        if el["type"] == "stage":         # a 3D story: each action starts on the word that names it
+            el["at"] = lead
+            el["beats"] = [{**b, "at": frame_of(re.sub(r"[^\w'-]", "", b.get("when", "")).lower())} for b in el.get("beats", [])]
         for motion in MOTIONS:
             if el.get(motion):
                 m = dict(el[motion])

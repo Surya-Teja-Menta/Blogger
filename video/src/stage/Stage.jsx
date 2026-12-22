@@ -6,7 +6,7 @@ import * as THREE from "three";
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {continueRender, delayRender, useVideoConfig} from "remotion";
 import {React, C, FONT, alpha, clamp, ease} from "../viz/kit";
-import {FLIGHT, at, coin, simulate} from "./physics.mjs";
+import {FLIGHT, at, coin, schedule, simulate} from "./physics.mjs";
 import {loadPeople, person} from "./people";
 import {breath, expression, headTurn} from "./acting";
 import {bus, loadWorld, mat, mesh, street} from "./world";
@@ -101,13 +101,15 @@ export const Stage = ({e, w, h, frame, end}) => {
   const t0 = e.at ?? 0;
   const beats = (e.beats || []).map((b) => b.do);
   if (!beats.length) beats.push("start", "brake");
-  const len = Math.max(1, (end - t0) / fps) / beats.length;          // seconds each beat lasts
-  const key = `${beats}|${len}`;
-  const sim = useMemo(() => simulate(beats, len), [key]);            // eslint-disable-line react-hooks/exhaustive-deps
+  const total = Math.max(1, (end - t0) / fps);
+  const cues = beats.map((_, i) => (e.beats?.[i]?.at == null ? null : (e.beats[i].at - t0) / fps));   // frames of the spoken words
+  const key = `${beats}|${cues}|${total}`;
+  const sim = useMemo(() => simulate(beats, schedule(cues, total), total), [key]);   // eslint-disable-line react-hooks/exhaustive-deps
   const world = useMemo(() => (assets && !assets.failed ? build(assets, e.env, e.passengers) : null), [assets, e.env, e.passengers]);
   const t = Math.max(0, frame - t0) / fps, s = at(sim, t), act = sim.plan[s.i].act;
   const toss = act === "toss" || act === "toss_window", outside = act === "toss_window";
-  const thrown = s.i * len + len * 0.24, tau = t - thrown;              // the flick, then the flight (shown in slow motion)
+  const began = t - s.tb, len = s.len;                               // this beat's own start and length
+  const thrown = began + Math.min(0.3, len * 0.2), tau = t - thrown;              // the flick, then the flight (shown in slow motion)
   const slow = Math.max(1, (len * 0.36) / FLIGHT), air = tau / slow;
   const shots = SHOTS[act], k = Math.max(0, shots.filter((x) => s.u >= x.from).length - 1), shot = shots[k];
   const through = clamp((s.u - shot.from) / ((shots[k + 1] ? shots[k + 1].from : 1) - shot.from));
@@ -129,7 +131,7 @@ export const Stage = ({e, w, h, frame, end}) => {
     ride.near.visible = !shot.cut;
     ride.root.position.y = s.v > 0.1 ? 0.008 * Math.sin(s.x * 5) : 0;
     const lean = Math.max(-0.38, Math.min(0.38, s.lean));
-    const turn = toss ? ease(clamp((t - s.i * len) / (len * 0.18))) : 0;
+    const turn = toss ? ease(clamp(s.tb / Math.min(0.3, len * 0.18))) : 0;
     hero.root.position.z = 0.25 + (outside ? 0.55 * turn : 0);
     hero.root.rotation.y = outside ? (-Math.PI / 2) * turn : 0;       // turns to face the open side
     hero.stand();
@@ -191,7 +193,7 @@ export const Stage = ({e, w, h, frame, end}) => {
     halo.quaternion.copy(cam.quaternion);
     halo.scale.setScalar(1 + 0.15 * Math.sin(t * 9));
     // labels come in as the action starts, pinned to the thing they describe
-    const show = ease(clamp(toss ? (t - thrown) / 0.25 : (s.u - 0.27) / 0.08));
+    const show = ease(clamp(toss ? tau / 0.25 : (s.tb - 0.3) / 0.25));
     const spots = {head: () => hero.where("Head"), feet: () => hero.where("R_Foot"), coin: () => gold.position.clone()};
     NOTES[act].forEach(([spot, text]) => {
       const v = spots[spot]().project(cam);
