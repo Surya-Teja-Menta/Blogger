@@ -3658,6 +3658,7 @@ def test_two_topic_hashtags_three_trending_and_a_whats_going_on_line():
 
 def test_vaaya_joins_the_text_chain_and_the_vision_fallbacks(monkeypatch):
     from blogwriter import footage
+    from blogwriter import llm as L
     from blogwriter.config import Settings
     s = Settings(vaaya_keys=["v1"], providers=["vaaya"])
     assert [n for n, _ in L.LLMClient(s, log=lambda m: None)._endpoints()] == ["vaaya#1"]
