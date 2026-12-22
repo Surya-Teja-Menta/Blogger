@@ -67,6 +67,9 @@ def retry_after(body: str) -> float:
     return min(3600.0, int(h or 0) * 3600 + int(mins or 0) * 60 + s + 1)
 
 
+# who answers first, request by request: Groq (most keys, fastest) takes half, the other good free providers the rest
+SHARE = ("groq", "cloudflare", "groq", "inferaft", "groq", "gemini", "groq", "nvidia")
+
 LIMIT_RE = re.compile(r"on (tokens|requests) per (minute|day) \((\w+)\): Limit (\d+), Used (\d+), Requested (\d+)", re.I)
 
 
@@ -187,8 +190,8 @@ class LLMClient:
 
     # ---- provider plumbing ------------------------------------------------
     def _rotated(self, endpoints: List[Tuple[str, Callable]]) -> List[Tuple[str, Callable]]:
-        """Each request starts at the next key of every provider (and model), so the per-minute load is spread
-        across all keys instead of always exhausting key #1 first. Provider order is kept."""
+        """Spread the load: requests take turns over the providers in SHARE (the rest stay as backups, in order),
+        and each request starts at the next key of every provider (and model)."""
         groups = {}
         for i, (n, _) in enumerate(endpoints):
             if "#" in n:
@@ -201,7 +204,8 @@ class LLMClient:
             same = [endpoints[i] for i in idx]
             for i, ep in zip(idx, same[k:] + same[:k]):
                 out[i] = ep
-        return out
+        lead = SHARE[(self._turn - 1) % len(SHARE)]
+        return sorted(out, key=lambda ep: ep[0].split("#")[0].split(":")[0] != lead)      # stable: the rest keep order
 
     def _endpoints(self) -> List[Tuple[str, Callable]]:
         out = []

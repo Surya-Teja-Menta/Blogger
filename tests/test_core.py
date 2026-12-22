@@ -3724,3 +3724,18 @@ def test_inferaft_joins_the_text_chain_and_the_vision_fallbacks(monkeypatch):
     monkeypatch.setattr(footage, "post_json", lambda url, key, body, timeout=0: seen.append(url) or
                         {"choices": [{"message": {"content": '{"ok": true}'}}]})
     assert footage.gemini_json(s, "look", [b"x"]) == {"ok": True} and seen == [footage.INFERAFT]
+
+
+def test_requests_take_turns_over_providers_and_picture_keys():
+    from blogwriter import footage, llm
+    names = ["groq#1", "groq#2", "cloudflare#1", "inferaft#1", "ovh:x"]
+    client = llm.LLMClient(llm.Settings())
+    first = []
+    for turn in (1, 2, 3, 4):
+        client._turn = turn
+        order = [n for n, _ in client._rotated([(n, None) for n in names])]
+        assert sorted(order) == sorted(names)
+        first.append(order[0].split("#")[0])
+    assert first == ["groq", "cloudflare", "groq", "inferaft"]
+    plan = [("u", "m", k, "key") for k in range(3)]
+    assert len({footage._spread(plan)[0][2] for _ in range(3)}) == 3

@@ -3,6 +3,7 @@ image and video library (plus Pixabay when PIXABAY_API_KEY is set). Only a short
 remote file, and a vision model checks one frame of it, so a talking head or an off-topic clip is never used.
 The vision model is also the critic that looks at the finished video."""
 import base64
+import itertools
 import functools
 import json
 import os
@@ -117,6 +118,17 @@ def _why(data) -> str:
     return f"{code.group(1) if code else ''} {words}".strip()
 
 
+_turns = itertools.count()
+
+
+def _spread(plan: list) -> list:
+    """Each picture check starts at the next key of every model, so key #1 is not the one that always runs out."""
+    turn, groups = next(_turns), {}
+    for item in plan:
+        groups.setdefault(item[:2], []).append(item)
+    return [item for same in groups.values() for item in same[turn % len(same):] + same[:turn % len(same)]]
+
+
 def gemini_json(settings: Settings, prompt: str, jpegs: Optional[List[bytes]] = None, model: str = "",
                 effort: str = "medium", temperature: float = 0.6, timeout: int = 60,
                 log: Optional[Callable[[str], None]] = None):
@@ -145,9 +157,10 @@ def gemini_json(settings: Settings, prompt: str, jpegs: Optional[List[bytes]] = 
         plan += [(ZAI, ZAI_VISION, k, key) for k, key in enumerate(settings.zai_keys)]
         plan += [(OVH, m, 0, "") for m in settings.ovh_vision_models]     # needs no key
     reasons = []
-    for url, name, k, key in plan:
+    oversized = set()                                   # models this request is too large for: no other key will differ
+    for url, name, k, key in _spread(plan):
         now = time.time()
-        if _down.get(name, 0) > now or _down.get(f"{name}|{k}", 0) > now:
+        if _down.get(name, 0) > now or _down.get(f"{name}|{k}", 0) > now or name in oversized:
             continue
         body = {"model": name, "temperature": temperature, "messages": [{"role": "user", "content": content}]}
         if url == GEMINI and not name.startswith("gemma"):
@@ -167,7 +180,9 @@ def gemini_json(settings: Settings, prompt: str, jpegs: Optional[List[bytes]] = 
             pass
         why = _why(data)
         reasons.append(f"{name}#{k + 1}: {why}")
-        if why.startswith(("404", "400")):
+        if why.startswith("413"):
+            oversized.add(name)
+        elif why.startswith(("404", "400")):
             _down[name] = now + 24 * 3600               # gone, or refuses this kind of request: not again this run
         elif why.startswith("503") or "timeout" in why:
             _down[name] = now + 600                     # overloaded or slow right now: rest the model
