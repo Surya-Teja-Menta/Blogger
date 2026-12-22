@@ -3654,3 +3654,14 @@ def test_two_topic_hashtags_three_trending_and_a_whats_going_on_line():
     assert trending_line(plan) == "What's going on: The World Cup final is tonight."
     assert pick_hashtags({"trend": {"hashtags": ["#Bayes", "#Stats", "#More"]}, "tags": []}) == ["#Bayes", "#Stats", "#More"]
     assert trending_line({}) == ""
+
+
+def test_vaaya_joins_the_text_chain_and_the_vision_fallbacks(monkeypatch):
+    from blogwriter import footage
+    from blogwriter.config import Settings
+    s = Settings(vaaya_keys=["v1"], providers=["vaaya"])
+    assert [n for n, _ in L.LLMClient(s, log=lambda m: None)._endpoints()] == ["vaaya#1"]
+    seen = []
+    monkeypatch.setattr(footage, "post_json", lambda url, key, body, timeout=0: seen.append(url) or
+                        {"choices": [{"message": {"content": '{"ok": true}'}}]})
+    assert footage.gemini_json(s, "look", [b"x"]) == {"ok": True} and seen == [footage.VAAYA]

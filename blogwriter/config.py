@@ -55,7 +55,7 @@ def mode_for_pages(pages: int) -> Mode:
 
 
 # Cerebras first: the strongest free model (gpt-oss-120b) with the largest daily quota
-DEFAULT_PROVIDERS = ("cerebras", "groq", "gemini", "nvidia", "openrouter", "github", "ollama")
+DEFAULT_PROVIDERS = ("cerebras", "groq", "gemini", "nvidia", "vaaya", "openrouter", "github", "ollama")
 
 
 @dataclass(frozen=True)
@@ -73,6 +73,8 @@ class Settings:
     cerebras_model: str = "gpt-oss-120b"
     gemini_keys: List[str] = field(default_factory=list)       # Google AI Studio
     gemini_model: str = "gemini-flash-lite-latest"   # alias that follows the current Flash-Lite
+    vaaya_keys: List[str] = field(default_factory=list)        # vaaya.ai free models (one account only, its terms)
+    vaaya_model: str = "openai/gpt-oss-120b:free"
     openrouter_keys: List[str] = field(default_factory=list)
     openrouter_model: str = "google/gemma-3-12b-it:free"
     github_keys: List[str] = field(default_factory=list)       # GitHub Models: a PAT, or GITHUB_TOKEN in Actions
@@ -146,6 +148,8 @@ class Settings:
             cerebras_model=e("CEREBRAS_MODEL", "") or "gpt-oss-120b",
             gemini_keys=_split(e("GEMINI_API_KEYS", e("GEMINI_API_KEY", ""))),
             gemini_model=e("GEMINI_MODEL", "") or "gemini-flash-lite-latest",
+            vaaya_keys=_split(e("VAAYA_API_KEYS", e("VAAYA_API_KEY", ""))),
+            vaaya_model=e("VAAYA_MODEL", "") or "openai/gpt-oss-120b:free",
             openrouter_keys=_split(e("OPENROUTER_API_KEYS", e("OPENROUTER_API_KEY", ""))),
             openrouter_model=e("OPENROUTER_MODEL", "") or "google/gemma-3-12b-it:free",
             github_keys=_split(e("GITHUB_MODELS_TOKEN", "")),

@@ -17,6 +17,7 @@ OPENAI_COMPAT = {
     "cerebras": ("https://api.cerebras.ai/v1/chat/completions", 120, 1500, None),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", 180, 3000, None),
     "openrouter": ("https://openrouter.ai/api/v1/chat/completions", 180, 1500, None),
+    "vaaya": ("https://vaaya.ai/api/llm/v1/chat/completions", 180, 1500, None),    # free: 200k tokens a day
     "github": ("https://models.github.ai/inference/chat/completions", 120, 0, 4000),   # free tier: 4k out per call
 }
 
