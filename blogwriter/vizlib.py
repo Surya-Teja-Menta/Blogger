@@ -1,4 +1,4 @@
-"""The visual-technique library: 245 animated diagram parts (video/src/viz/*.jsx draws them) the diagram designer
+"""The visual-technique library: 246 animated diagram parts (video/src/viz/*.jsx draws them) the diagram designer
 can drop into a shot, beside the eleven older parts in diagram.py. Each technique is a moving picture of one kind
 of idea: charts (waffle, sankey, ridgeline...), system design (hash rings, Raft elections, caches, queues, sequence
 diagrams...), machine learning, deep learning, LLMs and GenAI architecture (attention, KV cache, RLHF, RAG...), Kubernetes
@@ -1138,6 +1138,17 @@ _t("argand", "maths", "two complex numbers z = ar + ai i and w = br + bi i on th
    {"ar": 2, "ai": 1, "br": 0, "bi": 1},
    "complex numbers argand plane multiplication rotation modulus argument iota polar form de moivre", (55, 75))
 
+# ---------------------------------------------------------------------------------------------------- the 3D stage (1)
+STAGE_ACTS = ["start", "cruise", "brake", "stop", "toss", "toss_window"]
+_t("stage", "3d", "a 3D STORY acted out in a real world: a person standing in a bus with seated passengers on a moving street. "
+   "Beats in order: start (bus pulls away, the body falls back), cruise, brake (the body lurches forward), stop, toss (a coin "
+   "tossed inside the bus), toss_window (tossed out of the window). Use it for inertia, Newton's first law, relative motion "
+   "and frames of reference; give it the whole canvas and at least 3 seconds a beat",
+   {"beats": ("list", 1, 6, {"do": ("choice", STAGE_ACTS, "cruise")}), "env": ("choice", ["city", "village", "highway"], "city"),
+    "passengers": ("int", 0, 5, 4)},
+   {"beats": [{"do": "start"}, {"do": "toss"}, {"do": "brake"}], "env": "city", "passengers": 4},
+   "inertia newton first law motion rest bus passenger brake accelerate coin toss relative motion frame of reference", (80, 80))
+
 RESERVED = {"type", "id", "x", "y", "w", "h", "r", "color", "on", "anim", "at", "size", "points", "move", "glow",
             "hide", "mark", "fit", "click", "show"}
 _clash = {f"{n}.{f}" for n, t in TECH.items() for f in t["fields"] if f in RESERVED}
@@ -1667,7 +1678,7 @@ LIVE = {"nntrain", "optimizers", "orbits", "engine4", "gears", "rigidbody", "bla
         "periodic", "atom", "orbital", "reaction", "titration", "bond", "molecule3d", "energy",
         "brain", "spike", "stroop", "forgetting", "conditioning", "conformity", "dilemma", "empire", "campaign", "eras",
         "proof", "unitcircle", "calculus", "epicycles", "transform", "sieve", "pendulum", "collision", "standing", "lorenz",
-        "states", "halflife", "incline", "pvcycle", "substitution", "conic", "argand", "bystander", "milgram", "prospect", "lineage", "fractal", "golden", "pascal", "object3d"}
+        "states", "halflife", "stage", "incline", "pvcycle", "substitution", "conic", "argand", "bystander", "milgram", "prospect", "lineage", "fractal", "golden", "pascal", "object3d"}
 
 
 # Where each technique can be chosen (every one is also a part the diagram designer can draw):
