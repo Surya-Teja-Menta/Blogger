@@ -66,7 +66,7 @@ class Settings:
     nvidia_keys: List[str] = field(default_factory=list)
     # tried in order; the fast model first, the slow high-quality one as backup
     nvidia_models: List[str] = field(default_factory=lambda: [
-        "nvidia/nemotron-3.5-lightning-30b-a3b", "mistralai/mistral-large-4-1t-a52b"])
+        "nvidia/nemotron-3.5-lightning-30b-a3b"])
     groq_model: str = "openai/gpt-oss-20b"
     # more free OpenAI-compatible providers, each with its own quota (used only when its keys are set)
     cerebras_keys: List[str] = field(default_factory=list)
@@ -78,7 +78,7 @@ class Settings:
     vaaya_keys: List[str] = field(default_factory=list)        # vaaya.ai free models (one account only, its terms)
     vaaya_model: str = "openai/gpt-oss-120b:free"
     openrouter_keys: List[str] = field(default_factory=list)
-    openrouter_model: str = "google/gemma-3-12b-it:free"
+    openrouter_model: str = "nvidia/nemotron-3.5-lightning:free"
     github_keys: List[str] = field(default_factory=list)       # GitHub Models: a PAT, or GITHUB_TOKEN in Actions
     github_model: str = "openai/gpt-4.1-mini"
     ollama_model: str = "qwen3.5:latest"
@@ -144,7 +144,7 @@ class Settings:
             groq_keys=_split(e("GROQ_API_KEYS", e("GROQ_API_KEY", ""))),
             nvidia_keys=_split(e("NVIDIA_API_KEYS", e("NVIDIA_API_KEY", ""))),
             nvidia_models=_split(e("NVIDIA_MODELS", "")) or [
-                "nvidia/nemotron-3.5-lightning-30b-a3b", "mistralai/mistral-large-4-1t-a52b"],
+                "nvidia/nemotron-3.5-lightning-30b-a3b"],
             groq_model=e("GROQ_MODEL", "openai/gpt-oss-20b"),
             cerebras_keys=_split(e("CEREBRAS_API_KEYS", e("CEREBRAS_API_KEY", ""))),
             cerebras_model=e("CEREBRAS_MODEL", "") or "gpt-oss-120b",
@@ -155,7 +155,7 @@ class Settings:
             vaaya_keys=_split(e("VAAYA_API_KEYS", e("VAAYA_API_KEY", ""))),
             vaaya_model=e("VAAYA_MODEL", "") or "openai/gpt-oss-120b:free",
             openrouter_keys=_split(e("OPENROUTER_API_KEYS", e("OPENROUTER_API_KEY", ""))),
-            openrouter_model=e("OPENROUTER_MODEL", "") or "google/gemma-3-12b-it:free",
+            openrouter_model=e("OPENROUTER_MODEL", "") or "nvidia/nemotron-3.5-lightning:free",
             github_keys=_split(e("GITHUB_MODELS_TOKEN", "")),
             github_model=e("GITHUB_MODEL", "") or "openai/gpt-4.1-mini",
             ollama_model=e("OLLAMA_MODEL", "qwen3.5:latest").removeprefix("ollama/"),
