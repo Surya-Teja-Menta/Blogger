@@ -43,9 +43,10 @@ def run(s: Settings) -> list:
     from PIL import Image
     pic = io.BytesIO()
     Image.new("RGB", (64, 64), "red").save(pic, "JPEG")
-    seen = replace(s, gemini_keys=[], groq_keys=[], cloudflare_accounts=[], vaaya_keys=[], zai_keys=[], ovh_vision_models=[])
+    seen = replace(s, gemini_keys=[], groq_keys=[], cloudflare_accounts=[], vaaya_keys=[], zai_keys=[], ovh_vision_models=[], inferaft_keys=[])
     for field, label in (("gemini_keys", "gemini"), ("groq_keys", "groq"), ("cloudflare_accounts", "cloudflare"),
-                         ("vaaya_keys", "vaaya"), ("zai_keys", "zai"), ("ovh_vision_models", "ovh")):
+                         ("vaaya_keys", "vaaya"), ("zai_keys", "zai"), ("ovh_vision_models", "ovh"),
+                         ("inferaft_keys", "inferaft")):
         for i, key in enumerate(getattr(s, field)):
             def look(one=replace(seen, **{field: [key]})):
                 footage._down.clear()

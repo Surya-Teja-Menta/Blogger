@@ -55,7 +55,7 @@ def mode_for_pages(pages: int) -> Mode:
 
 
 # Groq first: fast, with many keys; a provider without keys is skipped
-DEFAULT_PROVIDERS = ("groq", "gemini", "nvidia", "cloudflare", "vaaya", "zai", "openrouter", "github", "ovh", "kilo", "ollama")
+DEFAULT_PROVIDERS = ("groq", "gemini", "nvidia", "cloudflare", "inferaft", "vaaya", "zai", "openrouter", "github", "ovh", "kilo", "ollama")
 
 
 @dataclass(frozen=True)
@@ -80,6 +80,8 @@ class Settings:
     ovh_models: List[str] = field(default_factory=list)        # no key needed; from_env fills these
     ovh_vision_models: List[str] = field(default_factory=list)
     kilo_models: List[str] = field(default_factory=list)
+    inferaft_keys: List[str] = field(default_factory=list)     # inferaft.com free DeepSeek Flash, until 2027-03-30
+    inferaft_model: str = "deepseek-v4.1-flash"
     openrouter_keys: List[str] = field(default_factory=list)
     openrouter_model: str = "nvidia/nemotron-3.5-lightning:free"
     github_keys: List[str] = field(default_factory=list)       # GitHub Models: a PAT, or GITHUB_TOKEN in Actions
@@ -160,6 +162,8 @@ class Settings:
             ovh_models=_split(e("OVH_MODELS", "gpt-oss-120b,Qwen3.8-27B,gpt-oss-20b")),
             ovh_vision_models=_split(e("OVH_VISION_MODELS", "qwen3-vl-30b-a3b,Qwen2.5-VL-72B-Instruct")),
             kilo_models=_split(e("KILO_MODELS", "nvidia/nemotron-3-ultra-550b-a55b:free,nvidia/nemotron-3.5-lightning:free")),
+            inferaft_keys=_split(e("INFERAFT_API_KEYS", e("INFERAFT_API_KEY", ""))),
+            inferaft_model=e("INFERAFT_MODEL", "") or "deepseek-v4.1-flash",
             openrouter_keys=_split(e("OPENROUTER_API_KEYS", e("OPENROUTER_API_KEY", ""))),
             openrouter_model=e("OPENROUTER_MODEL", "") or "nvidia/nemotron-3.5-lightning:free",
             github_keys=_split(e("GITHUB_MODELS_TOKEN", "")),

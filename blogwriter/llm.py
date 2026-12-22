@@ -21,6 +21,7 @@ OPENAI_COMPAT = {
     "openrouter": ("https://openrouter.ai/api/v1/chat/completions", 180, 1500, None),
     "vaaya": ("https://vaaya.ai/api/llm/v1/chat/completions", 180, 1500, None),    # free: 200k tokens a day
     "zai": ("https://api.z.ai/api/paas/v4/chat/completions", 120, 1500, None),
+    "inferaft": ("https://inferaft.com/v1/chat/completions", 180, 1500, None),    # free: 5M tokens a day, 2 at once
     "github": ("https://models.github.ai/inference/chat/completions", 120, 0, 4000),   # free tier: 4k out per call
 }
 

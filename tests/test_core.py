@@ -3711,3 +3711,16 @@ def test_ovh_and_kilo_work_without_a_key_and_send_none(monkeypatch):
             return {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}]}
     monkeypatch.setattr(requests, "post", lambda url, **kw: sent.append(kw["headers"]) or Resp())
     assert c.complete("hi") == "ok" and "Authorization" not in sent[0]
+
+
+def test_inferaft_joins_the_text_chain_and_the_vision_fallbacks(monkeypatch):
+    from blogwriter import footage
+    from blogwriter import llm as L
+    from blogwriter.config import Settings
+    s = Settings(inferaft_keys=["i1"], providers=["inferaft"])
+    assert [n for n, _ in L.LLMClient(s, log=lambda m: None)._endpoints()] == ["inferaft#1"]
+    footage._down.clear()
+    seen = []
+    monkeypatch.setattr(footage, "post_json", lambda url, key, body, timeout=0: seen.append(url) or
+                        {"choices": [{"message": {"content": '{"ok": true}'}}]})
+    assert footage.gemini_json(s, "look", [b"x"]) == {"ok": True} and seen == [footage.INFERAFT]

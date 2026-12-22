@@ -92,6 +92,7 @@ CLOUDFLARE_VISION = "@cf/google/gemma-4-26b-a4b-it"
 ZAI = "https://api.z.ai/api/paas/v4/chat/completions"
 ZAI_VISION = "glm-4.6v-flash"
 OVH = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions"
+INFERAFT = "https://inferaft.com/v1/chat/completions"
 VAAYA = "https://vaaya.ai/api/llm/v1/chat/completions"
 VAAYA_VISION = "google/gemma-4-26b-a4b-it:free"
 _down: dict = {}                     # "model" or "model|key-index" -> time it may be tried again
@@ -133,6 +134,7 @@ def gemini_json(settings: Settings, prompt: str, jpegs: Optional[List[bytes]] = 
         for k, pair in enumerate(settings.cloudflare_accounts):
             account, _, token = pair.partition(":")
             plan.append((CLOUDFLARE_URL.format(account), CLOUDFLARE_VISION, k, token))
+        plan += [(INFERAFT, "deepseek-v4.1-flash", k, key) for k, key in enumerate(settings.inferaft_keys)]
         plan += [(VAAYA, VAAYA_VISION, k, key) for k, key in enumerate(settings.vaaya_keys)]
         plan += [(ZAI, ZAI_VISION, k, key) for k, key in enumerate(settings.zai_keys)]
         plan += [(OVH, m, 0, "") for m in settings.ovh_vision_models]     # needs no key
