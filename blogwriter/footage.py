@@ -89,6 +89,8 @@ DIAGRAM_MODELS = ("gemini-3-flash-preview,gemini-3.8-flash,gemini-3.7-flash,gemi
                   "gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemma-4-31b-it")
 GROQ_VISION = "qwen/qwen3.8-27b"
 CLOUDFLARE_VISION = "@cf/google/gemma-4-26b-a4b-it"
+ZAI = "https://api.z.ai/api/paas/v4/chat/completions"
+ZAI_VISION = "glm-4.6v-flash"
 VAAYA = "https://vaaya.ai/api/llm/v1/chat/completions"
 VAAYA_VISION = "google/gemma-4-26b-a4b-it:free"
 _down: dict = {}                     # "model" or "model|key-index" -> time it may be tried again
@@ -114,7 +116,7 @@ def gemini_json(settings: Settings, prompt: str, jpegs: Optional[List[bytes]] = 
                 effort: str = "medium", temperature: float = 0.6, timeout: int = 60,
                 log: Optional[Callable[[str], None]] = None):
     """A strong vision model (text and optional images in, JSON out) for the work that needs it most: designing,
-    judging and correcting diagrams. Tries the Gemini models in turn on every key, then Groq's, Cloudflare's and Vaaya's vision models. A model
+    judging and correcting diagrams. Tries the Gemini models in turn on every key, then Groq's, Cloudflare's, Vaaya's and Z.ai's vision models. A model
     that is overloaded or slow is rested for 10 minutes, a key whose quota is spent rests for the day (a per-minute
     limit for a minute), a model that is gone or refuses the request is dropped. None when nothing answers; the
     reasons go to `log`."""
@@ -131,6 +133,7 @@ def gemini_json(settings: Settings, prompt: str, jpegs: Optional[List[bytes]] = 
             account, _, token = pair.partition(":")
             plan.append((CLOUDFLARE_URL.format(account), CLOUDFLARE_VISION, k, token))
         plan += [(VAAYA, VAAYA_VISION, k, key) for k, key in enumerate(settings.vaaya_keys)]
+        plan += [(ZAI, ZAI_VISION, k, key) for k, key in enumerate(settings.zai_keys)]
     reasons = []
     for url, name, k, key in plan:
         now = time.time()

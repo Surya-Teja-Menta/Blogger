@@ -55,7 +55,7 @@ def mode_for_pages(pages: int) -> Mode:
 
 
 # Groq first: fast, with many keys; a provider without keys is skipped
-DEFAULT_PROVIDERS = ("groq", "gemini", "nvidia", "cloudflare", "vaaya", "openrouter", "github", "ollama")
+DEFAULT_PROVIDERS = ("groq", "gemini", "nvidia", "cloudflare", "vaaya", "zai", "openrouter", "github", "ollama")
 
 
 @dataclass(frozen=True)
@@ -75,6 +75,8 @@ class Settings:
     cloudflare_model: str = "@cf/openai/gpt-oss-120b"
     vaaya_keys: List[str] = field(default_factory=list)        # vaaya.ai free models (one account only, its terms)
     vaaya_model: str = "openai/gpt-oss-120b:free"
+    zai_keys: List[str] = field(default_factory=list)          # z.ai free GLM Flash models
+    zai_model: str = "glm-4.7-flash"
     openrouter_keys: List[str] = field(default_factory=list)
     openrouter_model: str = "nvidia/nemotron-3.5-lightning:free"
     github_keys: List[str] = field(default_factory=list)       # GitHub Models: a PAT, or GITHUB_TOKEN in Actions
@@ -150,6 +152,8 @@ class Settings:
             cloudflare_model=e("CLOUDFLARE_MODEL", "") or "@cf/openai/gpt-oss-120b",
             vaaya_keys=_split(e("VAAYA_API_KEYS", e("VAAYA_API_KEY", ""))),
             vaaya_model=e("VAAYA_MODEL", "") or "openai/gpt-oss-120b:free",
+            zai_keys=_split(e("ZAI_API_KEYS", e("ZAI_API_KEY", ""))),
+            zai_model=e("ZAI_MODEL", "") or "glm-4.7-flash",
             openrouter_keys=_split(e("OPENROUTER_API_KEYS", e("OPENROUTER_API_KEY", ""))),
             openrouter_model=e("OPENROUTER_MODEL", "") or "nvidia/nemotron-3.5-lightning:free",
             github_keys=_split(e("GITHUB_MODELS_TOKEN", "")),

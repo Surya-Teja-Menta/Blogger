@@ -18,6 +18,7 @@ OPENAI_COMPAT = {
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", 180, 3000, None),
     "openrouter": ("https://openrouter.ai/api/v1/chat/completions", 180, 1500, None),
     "vaaya": ("https://vaaya.ai/api/llm/v1/chat/completions", 180, 1500, None),    # free: 200k tokens a day
+    "zai": ("https://api.z.ai/api/paas/v4/chat/completions", 120, 1500, None),
     "github": ("https://models.github.ai/inference/chat/completions", 120, 0, 4000),   # free tier: 4k out per call
 }
 
@@ -226,7 +227,8 @@ class LLMClient:
                 for i, key in enumerate(getattr(self.s, f"{provider}_keys")):
                     out.append((f"{provider}#{i + 1}", self._openai_compat(
                         url, key, model, timeout, headroom=headroom, cap=cap,
-                        extra={"reasoning_effort": "low"} if low else None)))
+                        extra={"reasoning_effort": "low"} if low else
+                        {"thinking": {"type": "disabled"}} if provider == "zai" else None)))
             elif provider == "ollama":
                 out.append(("ollama", self._ollama))
         return out
