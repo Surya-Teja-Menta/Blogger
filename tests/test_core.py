@@ -3692,3 +3692,22 @@ def test_zai_joins_the_text_chain_and_is_the_last_vision_fallback(monkeypatch):
     monkeypatch.setattr(footage, "post_json", lambda url, key, body, timeout=0: seen.append(url) or
                         {"choices": [{"message": {"content": '{"ok": true}'}}]})
     assert footage.gemini_json(s, "look", [b"x"]) == {"ok": True} and seen == [footage.ZAI]
+
+
+def test_ovh_and_kilo_work_without_a_key_and_send_none(monkeypatch):
+    import requests
+    from blogwriter import llm as L
+    from blogwriter.config import Settings
+    assert Settings().ovh_models == []                      # off unless asked for: tests never reach the network
+    s = Settings(ovh_models=["gpt-oss-20b"], kilo_models=["nvidia/x:free"], providers=["ovh", "kilo"])
+    c = L.LLMClient(s, log=lambda m: None)
+    assert [n for n, _ in c._endpoints()] == ["ovh:gpt-oss-20b", "kilo:x:free"]
+    sent = []
+
+    class Resp:
+        status_code, text = 200, ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}]}
+    monkeypatch.setattr(requests, "post", lambda url, **kw: sent.append(kw["headers"]) or Resp())
+    assert c.complete("hi") == "ok" and "Authorization" not in sent[0]

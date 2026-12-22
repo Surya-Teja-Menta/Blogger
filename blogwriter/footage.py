@@ -66,7 +66,7 @@ def ffmpeg_exe() -> str:
 
 def post_json(url: str, key: str, body: dict, timeout: int = 90) -> dict:
     """POST with requests; on a TLS failure (some Windows Python builds drop Google's handshake) retry with curl."""
-    headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    headers = {"Content-Type": "application/json", **({"Authorization": f"Bearer {key}"} if key else {})}
     try:
         r = requests.post(url, headers=headers, json=body, timeout=timeout)
         return r.json() if r.ok else {"error": f"{r.status_code} {r.text[:1500]}"}
@@ -91,6 +91,7 @@ GROQ_VISION = "qwen/qwen3.8-27b"
 CLOUDFLARE_VISION = "@cf/google/gemma-4-26b-a4b-it"
 ZAI = "https://api.z.ai/api/paas/v4/chat/completions"
 ZAI_VISION = "glm-4.6v-flash"
+OVH = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions"
 VAAYA = "https://vaaya.ai/api/llm/v1/chat/completions"
 VAAYA_VISION = "google/gemma-4-26b-a4b-it:free"
 _down: dict = {}                     # "model" or "model|key-index" -> time it may be tried again
@@ -134,6 +135,7 @@ def gemini_json(settings: Settings, prompt: str, jpegs: Optional[List[bytes]] = 
             plan.append((CLOUDFLARE_URL.format(account), CLOUDFLARE_VISION, k, token))
         plan += [(VAAYA, VAAYA_VISION, k, key) for k, key in enumerate(settings.vaaya_keys)]
         plan += [(ZAI, ZAI_VISION, k, key) for k, key in enumerate(settings.zai_keys)]
+        plan += [(OVH, m, 0, "") for m in settings.ovh_vision_models]     # needs no key
     reasons = []
     for url, name, k, key in plan:
         now = time.time()

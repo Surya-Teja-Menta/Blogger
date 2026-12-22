@@ -12,6 +12,8 @@ from .config import Settings
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{}/ai/v1/chat/completions"
+ANONYMOUS = {"ovh": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",      # 2 a minute per model
+             "kilo": "https://api.kilo.ai/api/gateway/chat/completions"}                        # 200 an hour
 # more OpenAI-compatible providers: name -> (url, timeout s, reasoning headroom tokens, output-token cap or None).
 # Keys and model come from Settings.<name>_keys / <name>_model.
 OPENAI_COMPAT = {
@@ -229,6 +231,11 @@ class LLMClient:
                         url, key, model, timeout, headroom=headroom, cap=cap,
                         extra={"reasoning_effort": "low"} if low else
                         {"thinking": {"type": "disabled"}} if provider == "zai" else None)))
+            elif provider in ("ovh", "kilo"):    # free without any key; limits are per IP, so models are rotated
+                for model in getattr(self.s, f"{provider}_models"):
+                    out.append((f"{provider}:{model.split('/')[-1]}", self._openai_compat(
+                        ANONYMOUS[provider], "", model, 120, headroom=1500,
+                        extra={"reasoning_effort": "low"} if "gpt-oss" in model else None)))
             elif provider == "ollama":
                 out.append(("ollama", self._ollama))
         return out
@@ -243,7 +250,8 @@ class LLMClient:
                        [{"role": "user", "content": prompt}]
             try:
                 r = requests.post(url, timeout=timeout,
-                                  headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                                  headers={"Content-Type": "application/json",
+                                           **({"Authorization": f"Bearer {key}"} if key else {})},
                                   json={"model": model, "messages": messages,
                                         "temperature": temperature, "max_tokens": budget, **extra})
             except requests.Timeout:         # too slow right now: skip this endpoint for a while, don't retry

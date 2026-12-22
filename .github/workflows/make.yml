@@ -121,7 +121,7 @@ jobs:
           ACTIONS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RENDER_FARM: "1"           # a long video is rendered by the parallel "render" jobs below
         run: |
-          export LLM_PROVIDERS="${LLM_PROVIDERS:-groq,gemini,nvidia,cloudflare,vaaya,zai,openrouter,github}"  # no Ollama here
+          export LLM_PROVIDERS="${LLM_PROVIDERS:-groq,gemini,nvidia,cloudflare,vaaya,zai,openrouter,github,ovh,kilo}"  # no Ollama here
           export GITHUB_MODELS_TOKEN="${GITHUB_MODELS_TOKEN:-$ACTIONS_TOKEN}"
           export GUMROAD_PRICE="${GUMROAD_PRICE:-auto}"         # auto: the price follows the level and size of each document
           args=(--source "$RUN_SOURCE" --mode "$RUN_MODE" --level "$RUN_LEVEL")
