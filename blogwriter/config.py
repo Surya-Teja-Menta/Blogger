@@ -54,8 +54,8 @@ def mode_for_pages(pages: int) -> Mode:
     return replace(base, chapters=chapters, chapter_words=max(300, min(1100, round(body / chapters))))
 
 
-# Cerebras first: the strongest free model (gpt-oss-120b) with the largest daily quota
-DEFAULT_PROVIDERS = ("cerebras", "groq", "gemini", "nvidia", "cloudflare", "vaaya", "openrouter", "github", "ollama")
+# Groq first: fast, with many keys; a provider without keys is skipped
+DEFAULT_PROVIDERS = ("groq", "gemini", "nvidia", "cloudflare", "vaaya", "openrouter", "github", "ollama")
 
 
 @dataclass(frozen=True)
@@ -69,8 +69,6 @@ class Settings:
         "nvidia/nemotron-3.5-lightning-30b-a3b"])
     groq_model: str = "openai/gpt-oss-20b"
     # more free OpenAI-compatible providers, each with its own quota (used only when its keys are set)
-    cerebras_keys: List[str] = field(default_factory=list)
-    cerebras_model: str = "gpt-oss-120b"
     gemini_keys: List[str] = field(default_factory=list)       # Google AI Studio
     gemini_model: str = "gemini-flash-lite-latest"   # alias that follows the current Flash-Lite
     cloudflare_accounts: List[str] = field(default_factory=list)    # "account_id:api_token" of each Workers AI account
@@ -146,8 +144,6 @@ class Settings:
             nvidia_models=_split(e("NVIDIA_MODELS", "")) or [
                 "nvidia/nemotron-3.5-lightning-30b-a3b"],
             groq_model=e("GROQ_MODEL", "openai/gpt-oss-20b"),
-            cerebras_keys=_split(e("CEREBRAS_API_KEYS", e("CEREBRAS_API_KEY", ""))),
-            cerebras_model=e("CEREBRAS_MODEL", "") or "gpt-oss-120b",
             gemini_keys=_split(e("GEMINI_API_KEYS", e("GEMINI_API_KEY", ""))),
             gemini_model=e("GEMINI_MODEL", "") or "gemini-flash-lite-latest",
             cloudflare_accounts=_split(e("CLOUDFLARE_ACCOUNTS", "")),

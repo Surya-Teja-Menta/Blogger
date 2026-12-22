@@ -944,13 +944,13 @@ def test_new_providers_are_used_only_with_keys_and_rotate_per_provider(monkeypat
     import requests
     from blogwriter import llm as L
     from blogwriter.config import Settings
-    s = Settings(groq_keys=["g1"], cerebras_keys=["c1", "c2"], gemini_keys=["m1"], github_keys=["t1"],
-                 providers=["groq", "cerebras", "gemini", "openrouter", "github"])
+    s = Settings(groq_keys=["g1"], vaaya_keys=["c1", "c2"], gemini_keys=["m1"], github_keys=["t1"],
+                 providers=["groq", "vaaya", "gemini", "openrouter", "github"])
     c = L.LLMClient(s, log=lambda m: None)
     names = [n for n, _ in c._endpoints()]
-    assert names == ["groq#1", "cerebras#1", "cerebras#2", "gemini#1", "github#1"]      # no OpenRouter keys
+    assert names == ["groq#1", "vaaya#1", "vaaya#2", "gemini#1", "github#1"]      # no OpenRouter keys
     c._turn = 1
-    assert [n for n, _ in c._rotated(c._endpoints())][1:3] == ["cerebras#2", "cerebras#1"]
+    assert [n for n, _ in c._rotated(c._endpoints())][1:3] == ["vaaya#2", "vaaya#1"]
 
     sent = []
 
@@ -966,12 +966,12 @@ def test_new_providers_are_used_only_with_keys_and_rotate_per_provider(monkeypat
     assert "generativelanguage" in sent[1][0] and sent[1][1]["reasoning_effort"] == "low"
 
 
-def test_usage_is_counted_per_provider_and_cerebras_leads_by_default(monkeypatch):
+def test_usage_is_counted_per_provider_and_groq_leads_by_default(monkeypatch):
     import requests
     from blogwriter import llm as L
     from blogwriter.config import Settings
-    assert Settings().providers[0] == "cerebras"
-    c = L.LLMClient(Settings(cerebras_keys=["c1", "c2"], providers=["cerebras"]), log=lambda m: None)
+    assert Settings().providers[0] == "groq"
+    c = L.LLMClient(Settings(vaaya_keys=["c1", "c2"], providers=["vaaya"]), log=lambda m: None)
 
     class Resp:
         status_code, text = 200, ""
@@ -982,7 +982,7 @@ def test_usage_is_counted_per_provider_and_cerebras_leads_by_default(monkeypatch
     monkeypatch.setattr(requests, "post", lambda url, **kw: Resp())
     c.complete("a")
     c.complete("b")
-    assert c.usage == {"cerebras": {"calls": 2, "tokens": 240}}       # both keys counted under one provider
+    assert c.usage == {"vaaya": {"calls": 2, "tokens": 240}}       # both keys counted under one provider
 
 
 def test_reader_level_and_niche_reach_the_writer_and_bad_inputs_are_refused():

@@ -1,4 +1,4 @@
-"""One LLM client with an ordered provider chain (Groq -> Cerebras -> Gemini -> OpenRouter -> GitHub Models ->
+"""One LLM client with an ordered provider chain (Groq -> Gemini -> OpenRouter -> GitHub Models ->
 NVIDIA -> local Ollama); providers without keys are skipped."""
 import json
 import re
@@ -15,7 +15,6 @@ CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{}/ai/v1/chat/co
 # more OpenAI-compatible providers: name -> (url, timeout s, reasoning headroom tokens, output-token cap or None).
 # Keys and model come from Settings.<name>_keys / <name>_model.
 OPENAI_COMPAT = {
-    "cerebras": ("https://api.cerebras.ai/v1/chat/completions", 120, 1500, None),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", 180, 3000, None),
     "openrouter": ("https://openrouter.ai/api/v1/chat/completions", 180, 1500, None),
     "vaaya": ("https://vaaya.ai/api/llm/v1/chat/completions", 180, 1500, None),    # free: 200k tokens a day
