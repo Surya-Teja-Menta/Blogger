@@ -44,13 +44,13 @@ export const simulate = (beats, starts, total) => {
     while (i < plan.length - 1 && t >= starts[i + 1]) i++;
     const p = plan[i], len = (i + 1 < plan.length ? starts[i + 1] : total) - starts[i];
     const tb = t - starts[i], u = Math.min(1, tb / len);
-    // the jolt comes right after the word that names it
-    const r = Math.min(1, Math.max(0, (tb - 0.1) / 0.9));
+    // the jolt comes right after the word that names it; 6 m/s over 1.8 s is what a real bus does (about 0.35 g)
+    const r = Math.min(1, Math.max(0, (tb - 0.1) / 1.8));
     const speed = p.a + (p.b - p.a) * r;
     const acc = (speed - prev) / DT;
     prev = speed;
     // a body on its feet: a damped spring, pushed the opposite way to the bus's acceleration
-    rate += (-acc * 1.8 - 34 * lean - 6 * rate) * DT;
+    rate += (-acc * 2.8 - 34 * lean - 6 * rate) * DT;
     lean += rate * DT;
     x += speed * DT;
     out.push({t, i, u, tb, len, v: speed, x, acc, lean});          // lean > 0 tips the head forward (the way the bus goes)

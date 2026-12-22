@@ -57,30 +57,70 @@ export const person = (source) => {
     const world = b.getWorldQuaternion(new THREE.Quaternion()).premultiply(turn);
     b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
   };
-  const arm = (side, upper, fore) => {                // side "L" or "R"
-    aim(`${side}_UpperArm`, `${side}_Forearm`, ...upper);
-    aim(`${side}_Forearm`, `${side}_Hand`, ...fore);
+  const where = (bone) => {
+    root.updateMatrixWorld(true);
+    return bones[bone].getWorldPosition(new THREE.Vector3());
+  };
+  const world = () => root.getWorldQuaternion(new THREE.Quaternion());
+  // turn a bone away from where it is now (yaw: to their left, pitch: up, roll: to their right), keeping its natural
+  // curve; used for spine, neck and head, which must never be forced straight
+  const bend = (name, yaw = 0, pitch = 0, roll = 0) => {
+    const b = bones[name];
+    if (!b) return;
+    root.updateMatrixWorld(true);
+    const turn = world().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, yaw, pitch, "YZX"))).multiply(world().invert());
+    const now = b.getWorldQuaternion(new THREE.Quaternion()).premultiply(turn);
+    b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(now));
+  };
+  // put the end of a two-part limb on a point of the world; the middle joint bends toward `pole` (person's frame)
+  const limb = (a, b, c, target, pole) => {
+    const from = where(a), mid = where(b), tipAt = where(c);
+    const l1 = from.distanceTo(mid), l2 = mid.distanceTo(tipAt);
+    const to = target.clone().sub(from);
+    const d = Math.max(Math.abs(l1 - l2) + 0.001, Math.min(l1 + l2 - 0.001, to.length()));
+    const dir = to.normalize();
+    const side = new THREE.Vector3(...pole).applyQuaternion(world());
+    side.addScaledVector(dir, -side.dot(dir)).normalize();
+    const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+    const joint = from.clone().addScaledVector(dir, along).addScaledVector(side, Math.sqrt(Math.max(0, l1 * l1 - along * along)));
+    const own = (v) => v.applyQuaternion(world().invert()).toArray();
+    aim(a, b, ...own(joint.clone().sub(from)));
+    aim(b, c, ...own(from.clone().addScaledVector(dir, d).sub(joint)));
+  };
+  const out = (side) => (side === "L" ? -1 : 1);
+  const reach = (side, target, pole = [-0.4, -0.6, 0.7 * out(side)]) =>
+    limb(`${side}_UpperArm`, `${side}_Forearm`, `${side}_Hand`, target, pole);
+  const step = (side, target) => {                    // the ankle goes to `target`, the knee bends forward, the sole stays flat
+    const foot = bones[`${side}_Foot`];
+    root.updateMatrixWorld(true);
+    const flat = world().invert().multiply(foot.getWorldQuaternion(new THREE.Quaternion()));
+    limb(`${side}_Thigh`, `${side}_Calf`, `${side}_Foot`, target, [1, 0, 0.05 * out(side)]);
+    root.updateMatrixWorld(true);
+    foot.quaternion.copy(foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world().multiply(flat)));
   };
   const leg = (side, thigh, calf) => {
     aim(`${side}_Thigh`, `${side}_Calf`, ...thigh);
     aim(`${side}_Calf`, `${side}_Foot`, ...calf);
   };
+  const arm = (side, upper, fore) => {                // side "L" or "R"
+    aim(`${side}_UpperArm`, `${side}_Forearm`, ...upper);
+    aim(`${side}_Forearm`, `${side}_Hand`, ...fore);
+  };
   const stand = () => {
     relax();
-    arm("L", [0.02, -1, -0.16], [0.14, -1, -0.04]);
-    arm("R", [0.02, -1, 0.16], [0.14, -1, 0.04]);
+    arm("L", [0, -1, -0.13], [0.16, -1, -0.04]);
+    arm("R", [0, -1, 0.13], [0.16, -1, 0.04]);
   };
   const sit = (seat = 0.5) => {                       // on a seat `seat` metres above where the root stands
     relax();
     model.position.y = seat - 0.8;
     leg("L", [1, -0.04, -0.1], [0.06, -1, 0]);
     leg("R", [1, -0.04, 0.1], [0.06, -1, 0]);
-    arm("L", [0.3, -1, -0.12], [1, -0.35, 0.12]);
-    arm("R", [0.3, -1, 0.12], [1, -0.35, -0.12]);
-  };
-  const where = (bone) => {
-    root.updateMatrixWorld(true);
-    return bones[bone].getWorldPosition(new THREE.Vector3());
+    ["L", "R"].forEach((s) => {                       // hands resting on the thighs
+      const on = where(`${s}_Thigh`).lerp(where(`${s}_Calf`), 0.6);
+      on.y += 0.1;
+      reach(s, on);
+    });
   };
   // expressions: ARKit blendshape names ("EyeBlinkLeft", "MouthSmileLeft"...) -> 0..1; "v:aa", "v:O" are mouth shapes
   const faces = [];
@@ -106,5 +146,5 @@ export const person = (source) => {
   const curl = (side, amount) => Object.entries(bones).forEach(([name, b]) => {
     if (new RegExp(`^${side}_Finger[1-4]`).test(name)) b.rotateZ(-amount);
   });
-  return {root, tip, bones, aim, arm, leg, stand, sit, where, face, curl};
+  return {root, tip, bones, aim, arm, leg, stand, sit, where, face, curl, bend, reach, step};
 };

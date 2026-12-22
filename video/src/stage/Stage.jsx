@@ -35,9 +35,9 @@ const AERIAL = S(0, [-19, 17, 21], [-9, 9, 15], [1, 1, -1], 36, false);
 const SIDE = S(0.2, [0.6, 2.9, 9.6], [0.1, 2.7, 8.4], [0, 2.0, 0], 34);
 const FACE = S(0.3, [2.1, 2.55, 1.75], [1.75, 2.55, 1.55], [0.05, 2.42, 0.25], 30);
 const SHOTS = {
-  start: [S(0, AERIAL.eye, AERIAL.eye2, AERIAL.look, 36, false), {...SIDE, from: 0.18}, {...FACE, from: 0.42}, S(0.7, [3.0, 2.6, 3.9], [2.5, 2.55, 3.5], [-0.1, 2.15, 0.2])],
+  start: [S(0, AERIAL.eye, AERIAL.eye2, AERIAL.look, 36, false), {...SIDE, from: 0.1}, {...FACE, from: 0.27}, S(0.55, [3.0, 2.6, 3.9], [2.5, 2.55, 3.5], [-0.1, 2.15, 0.2])],
   cruise: [S(0, [12, 2.0, 7.5], [9.5, 2.6, 6], [0.5, 1.8, 0], 32, false), S(0.5, [-3.9, 2.75, 0.75], [-3.0, 2.7, 0.75], [1.4, 2.0, 0.1], 58)],
-  brake: [S(0, [0.6, 2.9, 9.6], [0.1, 2.7, 8.4], [0, 2.0, 0]), {...FACE, from: 0.38}, S(0.66, [7.5, 0.55, 5], [6.8, 0.7, 4.6], [1.5, 1.3, 0], 40, false),
+  brake: [S(0, [0.6, 2.9, 9.6], [0.1, 2.7, 8.4], [0, 2.0, 0]), {...FACE, from: 0.24}, S(0.55, [7.5, 0.55, 5], [6.8, 0.7, 4.6], [1.5, 1.3, 0], 40, false),
           S(0.84, [3, 7, 11], [-6, 20, 24], [0, 1, -1], 36, false)],
   stop: [AERIAL],
   toss: [S(0, [1.3, 2.7, 5.6], [0.9, 2.65, 5.0], [0.2, 2.2, 0]), S(0.55, [2.3, 2.5, 3.0], [1.7, 2.6, 2.8], [0.25, 2.25, 0.2], 36)],
@@ -67,16 +67,16 @@ const build = (assets, env, riders) => {
   const who = [people.f1, people.m2, people.f2, people.m3, people.f1];
   const others = [0, 1, 3, 4, 5].slice(0, riders).map((seat, k) => {
     const p = person(who[k]);
-    p.sit(0.52);
     p.root.position.set(ride.seatX[seat] - 0.02, ride.floor, -0.86);
+    p.sit(0.52);
     scene.add(p.root);
     return p;
   });
   const driver = person(people.m2);
-  driver.sit(0.56);
-  driver.arm("L", [0.75, -0.6, -0.1], [1, 0.05, 0.12]);
-  driver.arm("R", [0.75, -0.6, 0.1], [1, 0.05, -0.12]);
   driver.root.position.set(3.08, ride.floor, 0.4);
+  driver.sit(0.56);
+  driver.reach("L", new THREE.Vector3(3.53, ride.floor + 1.05, 0.2));       // both hands on the wheel
+  driver.reach("R", new THREE.Vector3(3.53, ride.floor + 1.05, 0.6));
   scene.add(driver.root);
   const gold = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.016, 28), mat("#ffd23f", {metalness: 0.75, roughness: 0.22, emissive: "#b87d00", emissiveIntensity: 0.6}), 0, -5, 0);
   const trail = Array.from({length: 24}, () => new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), mat("#fff2b0", {emissive: "#ffd23f", emissiveIntensity: 1.3})));
@@ -84,8 +84,11 @@ const build = (assets, env, riders) => {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.022, 10, 48), mat("#ffd23f", lit));
   ring.rotation.x = Math.PI / 2;
   const halo = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.01, 8, 32), mat("#fff2b0", lit));
-  scene.add(gold, ring, halo, ...trail);
-  return {scene, road, ride, hero, others, gold, trail, ring, halo};
+  // the strap he holds: it hangs from the rail and swings with him, so the grip never slips
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), mat("#2b2f38", {roughness: 0.8}));
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.014, 8, 24), mat("#e8e2d0", {roughness: 0.5}));
+  scene.add(gold, ring, halo, belt, loop, ...trail);
+  return {scene, road, ride, hero, others, gold, trail, ring, halo, belt, loop};
 };
 
 export const Stage = ({e, w, h, frame, end}) => {
@@ -125,7 +128,7 @@ export const Stage = ({e, w, h, frame, end}) => {
   const notes = [];
 
   if (world) {
-    const {road, ride, hero, others, gold, trail, ring, halo} = world;
+    const {road, ride, hero, others, gold, trail, ring, halo, belt, loop} = world;
     road.slide(s.x, t);
     ride.wheels.forEach((g) => { g.rotation.z = -s.x / 0.51; });
     ride.near.visible = !shot.cut;
@@ -134,39 +137,40 @@ export const Stage = ({e, w, h, frame, end}) => {
     const turn = toss ? ease(clamp(s.tb / Math.min(0.3, len * 0.18))) : 0;
     hero.root.position.z = 0.25 + (outside ? 0.55 * turn : 0);
     hero.root.rotation.y = outside ? (-Math.PI / 2) * turn : 0;       // turns to face the open side
+    // the body tips about the feet; the feet stay planted (one steps out to catch a big fall) and the knees give
+    const fall = clamp((Math.abs(lean) - 0.08) * 4) * Math.sign(lean);
+    hero.tip.rotation.z = 0;
+    hero.tip.position.y = 0;
     hero.stand();
-    hero.tip.rotation.z = -lean;                                      // tipping about the feet
-    const step = clamp(Math.abs(lean) * 2.6) * Math.sign(lean);       // a foot goes out to catch the fall
-    hero.leg("R", [step * 0.7, -1, 0.04], [step * 0.25, -1, 0]);
-    hero.leg("L", [-step * 0.35, -1, -0.04], [-step * 0.35, -1, 0]);
-    // weight shifting and breathing, so nobody stands like a post
-    hero.root.position.z += 0.012 * Math.sin(t * 1.1);
-    hero.aim("Spine1", "Spine2", -lean * 0.35 + breath(t, 1), 1, 0.02 * Math.sin(t * 1.1));
+    const ankle = {L: hero.where("L_Foot"), R: hero.where("R_Foot")};
+    hero.tip.rotation.z = -lean;
+    hero.tip.position.y = -0.015 - 0.06 * Math.abs(fall);
+    const ahead = new THREE.Vector3(1, 0, 0).applyQuaternion(hero.root.quaternion);
+    hero.step("R", ankle.R.clone().addScaledVector(ahead, fall * 0.32));
+    hero.step("L", ankle.L);
+    hero.bend("Spine1", 0, lean * 0.3 + breath(t, 1), 0.015 * Math.sin(t * 1.1));
     const flick = tau > 0 && tau < 0.35 ? Math.sin((tau / 0.35) * Math.PI) : 0;
+    const right = new THREE.Vector3(0, 0, 1).applyQuaternion(hero.root.quaternion);
+    const hook = new THREE.Vector3(0.2, ride.floor + 1.97, -0.02);
+    const grip = hero.where("L_UpperArm").sub(hook).setLength(0.13).add(hook);
+    if (outside && turn > 0.5) hero.arm("L", [0.02, -1, -0.14], [0.2, -1, -0.04]);
+    else { hero.reach("L", grip, [0.5, -0.3, -0.8]); hero.curl("L", 1.1); }
+    const held = outside && turn > 0.5 ? hook.clone().add(new THREE.Vector3(0, -0.13, 0)) : grip;
+    belt.position.copy(hook).lerp(held, 0.5);
+    belt.scale.y = hook.distanceTo(held);
+    belt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hook.clone().sub(held).normalize());
+    loop.position.copy(held);
+    const chest = hero.where("R_UpperArm");
     if (toss) {
-      hero.arm("L", [0.05, -1, -0.16], [0.12, -1, -0.05]);
-      if (outside) hero.arm("R", [1, -0.35 + 0.2 * flick, 0.12], [1, 0.05 + 0.6 * flick, 0]);
-      else hero.arm("R", [0.25, -1, 0.2], [1, 0.05 + 0.65 * flick, -0.1]);
+      hero.reach("R", chest.clone().addScaledVector(ahead, 0.3 + (outside ? 0.18 * turn : 0)).addScaledVector(right, 0.03)
+        .add(new THREE.Vector3(0, -0.3 + 0.17 * flick, 0)));
     } else {
-      const flail = clamp(Math.abs(lean) * 4);                          // the free arm flies out to balance
-      hero.arm("L", [0.3, 0.45, -0.6], [-0.05, 1, 0.25]);             // holding the rail
-      hero.curl("L", 0.9);
-      hero.arm("R", [-lean * 3, -1 + 0.8 * flail, 0.3 + 0.5 * flail], [-lean * 4 + 0.15, -1 + 1.2 * flail, 0.1]);
+      const flail = clamp(Math.abs(lean) * 3.5);                                    // the free arm goes out to balance
+      hero.reach("R", chest.clone().addScaledVector(ahead, 0.05 - lean * 0.9 + 0.1 * flail)
+        .addScaledVector(right, 0.12 + 0.28 * flail).add(new THREE.Vector3(0, -0.55 + 0.33 * flail, 0)));
     }
-    // the face and eyes: startled by a jolt, following the coin, pleased or put out by where it lands
-    const shock = clamp((Math.abs(lean) - 0.04) * 4.5);
     const up = toss && air > 0 && air < FLIGHT ? Math.sin((air / FLIGHT) * Math.PI) : 0;
     const done = toss && air >= FLIGHT;
-    hero.aim("Neck", "Head", -lean * 0.15 - up * 0.3 + (done && outside ? -0.1 : 0), 1, done && outside ? 0.1 : headTurn(t, 1) * (toss ? 0.15 : 0.5));
-    hero.face(expression(t, 1, {shock, lookUp: up, joy: done && !outside ? 0.85 : 0, upset: done && outside ? 0.8 : 0,
-                                talk: act === "cruise"}));
-    others.forEach((p, i) => {
-      p.sit(0.52);
-      p.aim("Spine1", "Spine2", -lean * (0.5 + 0.12 * (i % 3)) + breath(t, i + 2), 1, 0);
-      p.aim("Neck", "Head", -lean * 0.3, 1, headTurn(t, i + 2) * 1.6);
-      p.face(expression(t, i + 2, {shock: shock * (0.5 + 0.15 * (i % 3)), talk: i < 2 && act !== "brake" && Math.sin(t * 0.8 + i * 3.1) > 0,
-                                   joy: i === 3 && done && !outside ? 0.6 : 0, side: 0.5 * Math.sin(t * 0.6 + i)}));
-    });
     const hand = hero.where("R_Finger2");
     const ground = hand.y + 0.06;                                     // the hand's height above the road
     const where = (a) => {
@@ -178,6 +182,7 @@ export const Stage = ({e, w, h, frame, end}) => {
     if (flying) gold.position.set(...where(air));
     else if (air >= FLIGHT) gold.position.set(hand.x + coin(sim, thrown, FLIGHT, false).x, ground, hand.z);
     else gold.position.set(hand.x, ground, hand.z);
+    if (done && !outside) hero.curl("R", 0.7);              // the hand closes on the catch
     gold.rotation.set(flying ? Math.min(air, 1.1) * 22 : 0, 0, flying ? Math.min(air, 1.1) * 9 : 0);
     trail.forEach((m, i) => {
       const a = (FLIGHT * (i + 1)) / trail.length;
@@ -185,6 +190,32 @@ export const Stage = ({e, w, h, frame, end}) => {
       if (m.visible) m.position.set(...where(a));
     });
     if (toss && air >= FLIGHT) back = coin(sim, thrown, FLIGHT, outside).x;
+    // startle first, then the effort of holding on; the head stays level (balance reflex) and the eyes lead it
+    const shock = clamp((Math.abs(lean) - 0.05) * 5) * (s.tb < 1.5 ? 1 : 0.4);
+    const effort = clamp((Math.abs(lean) - 0.05) * 5) - shock;
+    let yaw = headTurn(t, 1) * 0.35, pitch = 0;
+    if (toss && air > -0.3) {                                           // watch the coin
+      const to = gold.position.clone().sub(hero.where("Head")).applyQuaternion(hero.root.quaternion.clone().invert());
+      yaw = Math.max(-1, Math.min(1, Math.atan2(-to.z, to.x)));
+      pitch = Math.max(-0.5, Math.min(0.4, Math.atan2(to.y, Math.hypot(to.x, to.z))));
+    }
+    hero.bend("Neck", yaw * 0.4, lean * 0.3 + pitch * 0.35);
+    hero.bend("Head", yaw * 0.5, lean * 0.3 + pitch * 0.45);
+    hero.face(expression(t, 1, {shock, effort, lookUp: up, joy: done && !outside ? 0.9 : 0, upset: done && outside ? 0.85 : 0,
+                                talk: act === "cruise"}));
+    const late = at(sim, Math.max(0, t - 0.22)).lean;                  // others react a moment later
+    const startled = clamp((Math.abs(late) - 0.05) * 4);
+    others.forEach((p, i) => {
+      p.sit(0.52);
+      p.bend("Spine1", 0, -late * (0.4 + 0.1 * (i % 3)) + breath(t, i + 2));
+      const see = hero.where("Head").sub(p.where("Head"));             // and look over at the man who is swaying
+      const glance = toss ? 0.8 : startled;
+      const to = Math.max(-1.1, Math.min(1.1, Math.atan2(-see.z, see.x)));
+      p.bend("Neck", to * glance * 0.35 + headTurn(t, i + 2) * 0.5, late * 0.25);
+      p.bend("Head", to * glance * 0.4 + headTurn(t, i + 2) * 0.5, late * 0.2 + (toss ? 0.1 * up : 0));
+      p.face(expression(t, i + 2, {shock: startled * (0.5 + 0.15 * (i % 3)), talk: i < 2 && act !== "brake" && Math.sin(t * 0.8 + i * 3.1) > 0,
+                                   joy: i % 2 && done && !outside ? 0.7 : 0, upset: done && outside ? 0.35 : 0}));
+    });
     ring.visible = !toss && act !== "stop";
     ring.position.set(hero.root.position.x, ride.floor + 0.02, hero.root.position.z);
     ring.scale.setScalar(1 + 0.08 * Math.sin(t * 6));
@@ -198,7 +229,7 @@ export const Stage = ({e, w, h, frame, end}) => {
     NOTES[act].forEach(([spot, text]) => {
       const v = spots[spot]().project(cam);
       const x = (v.x * 0.5 + 0.5) * w, y = (0.5 - v.y * 0.5) * h;
-      if (show > 0 && v.z < 1 && x > 0 && x < w && y > 0 && y < h) notes.push({spot, text, x, y, p: show});
+      if (shot.cut && show > 0 && v.z < 1 && x > 0 && x < w && y > 0 && y < h) notes.push({spot, text, x, y, p: show});
     });
   }
 
