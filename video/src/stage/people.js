@@ -82,5 +82,29 @@ export const person = (source) => {
     root.updateMatrixWorld(true);
     return bones[bone].getWorldPosition(new THREE.Vector3());
   };
-  return {root, tip, bones, aim, arm, leg, stand, sit, where};
+  // expressions: ARKit blendshape names ("EyeBlinkLeft", "MouthSmileLeft"...) -> 0..1; "v:aa", "v:O" are mouth shapes
+  const faces = [];
+  model.traverse((o) => {
+    if (!o.isMesh || !o.morphTargetDictionary) return;
+    const index = {};
+    Object.entries(o.morphTargetDictionary).forEach(([name, i]) => {
+      const m = /AK_\d+_(\w+)$/.exec(name), v = /AA_VI_\d+_(\w+)$/.exec(name);
+      if (m) index[m[1]] = i;
+      if (v) index[`v:${v[1]}`] = i;
+    });
+    faces.push([o, index]);
+  });
+  const face = (weights) => faces.forEach(([o, index]) => {
+    o.morphTargetInfluences.fill(0);
+    Object.entries(weights).forEach(([k, v]) => {
+      for (const name of index[k] !== undefined ? [k] : [`${k}Left`, `${k}Right`]) {     // "EyeBlink" means both eyes
+        if (index[name] !== undefined) o.morphTargetInfluences[index[name]] = Math.max(0, Math.min(1, v));
+      }
+    });
+  });
+  // close the fingers round something
+  const curl = (side, amount) => Object.entries(bones).forEach(([name, b]) => {
+    if (new RegExp(`^${side}_Finger[1-4]`).test(name)) b.rotateZ(-amount);
+  });
+  return {root, tip, bones, aim, arm, leg, stand, sit, where, face, curl};
 };

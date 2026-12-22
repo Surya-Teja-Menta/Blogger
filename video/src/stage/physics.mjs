@@ -24,12 +24,12 @@ export const simulate = (beats, len) => {
     const t = k * DT, i = Math.min(plan.length - 1, Math.floor(t / len)), u = Math.min(1, t / len - i);
     const p = plan[i];
     // the speed changes over the middle of its beat, so the viewer first sees the calm and then the jolt
-    const r = Math.min(1, Math.max(0, (u - 0.25) / 0.4));
+    const r = Math.min(1, Math.max(0, (u - 0.25) / 0.25));
     const speed = p.a + (p.b - p.a) * r;
     const acc = (speed - prev) / DT;
     prev = speed;
     // a body on its feet: a damped spring, pushed the opposite way to the bus's acceleration
-    rate += (-acc * 1.6 - 18 * lean - 5 * rate) * DT;
+    rate += (-acc * 1.8 - 34 * lean - 6 * rate) * DT;
     lean += rate * DT;
     x += speed * DT;
     out.push({t, i, u, v: speed, x, acc, lean});          // lean > 0 tips the head forward (the way the bus goes)
