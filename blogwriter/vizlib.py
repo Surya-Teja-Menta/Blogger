@@ -1,4 +1,4 @@
-"""The visual-technique library: 240 animated diagram parts (video/src/viz/*.jsx draws them) the diagram designer
+"""The visual-technique library: 245 animated diagram parts (video/src/viz/*.jsx draws them) the diagram designer
 can drop into a shot, beside the eleven older parts in diagram.py. Each technique is a moving picture of one kind
 of idea: charts (waffle, sankey, ridgeline...), system design (hash rings, Raft elections, caches, queues, sequence
 diagrams...), machine learning, deep learning, LLMs and GenAI architecture (attention, KV cache, RLHF, RAG...), Kubernetes
@@ -1114,6 +1114,30 @@ FAMILY_WORDS = {
 
 
 # keys every diagram element already uses (position, colour, timing, motions): a technique field must not reuse one
+# ---------------------------------------------------------------------------------------------------- JEE exam pictures (5)
+_t("incline", "physics", "a block on a rough inclined plane: weight, normal and friction arrows appear, weight splits into "
+   "components, then it slides or stays by the real law (angle in degrees, friction coefficient mu)",
+   {"angle": ("num", 5, 60, 30), "mu": ("num", 0, 1.5, 0.2)}, {"angle": 30, "mu": 0.2},
+   "free body diagram inclined plane friction normal force newton laws of motion block ramp slope components", (60, 70))
+_t("pvcycle", "physics", "a gas taken round a cycle on a pressure-volume graph, each process traced (isothermal, adiabatic, "
+   "isochoric), the enclosed area filling as the net work",
+   {"cycle": ("choice", ["carnot", "otto"], "carnot")}, {"cycle": "carnot"},
+   "thermodynamics heat engine carnot otto pv diagram isothermal adiabatic work efficiency gas", (60, 70))
+_t("substitution", "chem", "a nucleophilic substitution with curly electron arrows: SN2 (backside attack, transition state, "
+   "inversion) or SN1 (leaving group first, flat carbocation, attack on either face)",
+   {"mech": ("choice", ["sn2", "sn1"], "sn2"), "nucleophile": ("text", 1), "leaving": ("text", 1)},
+   {"mech": "sn2", "nucleophile": "OH⁻", "leaving": "Br"},
+   "organic reaction mechanism sn1 sn2 nucleophile leaving group carbocation inversion haloalkane curly arrow", (70, 70))
+_t("conic", "maths", "a conic section swept by its eccentricity from a circle to the asked curve (0 circle, below 1 ellipse, "
+   "1 parabola, above 1 hyperbola) with focus, directrix and a moving point",
+   {"ecc": ("num", 0, 2, 1)}, {"ecc": 1},
+   "conic sections ellipse parabola hyperbola circle eccentricity focus directrix coordinate geometry locus", (55, 75))
+_t("argand", "maths", "two complex numbers z = ar + ai i and w = br + bi i on the Argand plane: z turns by the angle of w and "
+   "stretches by its length to land on the product",
+   {"ar": ("num", -9, 9, 2), "ai": ("num", -9, 9, 1), "br": ("num", -9, 9, 0), "bi": ("num", -9, 9, 1)},
+   {"ar": 2, "ai": 1, "br": 0, "bi": 1},
+   "complex numbers argand plane multiplication rotation modulus argument iota polar form de moivre", (55, 75))
+
 RESERVED = {"type", "id", "x", "y", "w", "h", "r", "color", "on", "anim", "at", "size", "points", "move", "glow",
             "hide", "mark", "fit", "click", "show"}
 _clash = {f"{n}.{f}" for n, t in TECH.items() for f in t["fields"] if f in RESERVED}
@@ -1643,7 +1667,7 @@ LIVE = {"nntrain", "optimizers", "orbits", "engine4", "gears", "rigidbody", "bla
         "periodic", "atom", "orbital", "reaction", "titration", "bond", "molecule3d", "energy",
         "brain", "spike", "stroop", "forgetting", "conditioning", "conformity", "dilemma", "empire", "campaign", "eras",
         "proof", "unitcircle", "calculus", "epicycles", "transform", "sieve", "pendulum", "collision", "standing", "lorenz",
-        "states", "halflife", "bystander", "milgram", "prospect", "lineage", "fractal", "golden", "pascal", "object3d"}
+        "states", "halflife", "incline", "pvcycle", "substitution", "conic", "argand", "bystander", "milgram", "prospect", "lineage", "fractal", "golden", "pascal", "object3d"}
 
 
 # Where each technique can be chosen (every one is also a part the diagram designer can draw):

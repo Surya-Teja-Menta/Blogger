@@ -26,5 +26,6 @@ import {MATHS2} from "./maths2";
 import {SCIENCE3} from "./science3";
 import {MIND3} from "./mind3";
 import {MATHS3} from "./maths3";
+import {JEE} from "./jee";
 
-export const VIZ = {...CHARTS, ...SYSTEMS1, ...SYSTEMS2, ...ML, ...EXPLAIN, ...DATA, ...AI, ...OPS, ...PATTERNS, ...GLOBE, ...SIM, ...PHYSICS, ...BLACKBOX, ...PROB, ...QUANTUM, ...CHEM, ...ASTRO, ...MIND, ...LLMREAL, ...PHYSICS2, ...CHEM2, ...MIND2, ...HISTORY2, ...MATHS2, ...SCIENCE3, ...MIND3, ...MATHS3};
+export const VIZ = {...CHARTS, ...SYSTEMS1, ...SYSTEMS2, ...ML, ...EXPLAIN, ...DATA, ...AI, ...OPS, ...PATTERNS, ...GLOBE, ...SIM, ...PHYSICS, ...BLACKBOX, ...PROB, ...QUANTUM, ...CHEM, ...ASTRO, ...MIND, ...LLMREAL, ...PHYSICS2, ...CHEM2, ...MIND2, ...HISTORY2, ...MATHS2, ...SCIENCE3, ...MIND3, ...MATHS3, ...JEE};
