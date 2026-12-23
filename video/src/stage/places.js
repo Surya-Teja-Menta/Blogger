@@ -111,6 +111,87 @@ export const PLACES = {
     });
     return {root: g, sky: new THREE.Color("#dfe7ea")};
   },
+  kitchen: (w) => {
+    const g = room(floorOf("#d8cfc0", "#c9bda9"), "#f0e3cc", w.sky, [-2.6]), rnd = seeded(12), wood = "#a9713f", top = mat("#3a3d42", {roughness: 0.3});
+    g.add(box(11.5, 0.88, 0.8, wood, -2, 0.44, -4.0), box(11.7, 0.07, 0.9, top, -2, 0.92, -4.0), box(1.5, 2.3, 0.9, mat("#dfe3e6", {metalness: 0.4, roughness: 0.3}), 5.4, 1.15, -4.0),
+      box(0.05, 0.8, 0.06, "#6b7076", 4.8, 1.5, -3.52), box(1.3, 0.02, 0.62, "#15171a", 1.2, 0.965, -4.0), box(1.2, 0.6, 0.04, "#23262b", 1.2, 0.48, -3.59));
+    for (let k = -4; k <= 1; k++) g.add(box(0.03, 0.8, 0.02, "#7c5029", -2 + k * 1.1, 0.44, -3.59), box(0.3, 0.03, 0.04, "#d8d8d8", -1.45 + k * 1.1, 0.72, -3.57));
+    [-6.6, 1.2, 3.4].forEach((x) => g.add(box(1.7, 0.95, 0.42, wood, x, 2.55, -4.28), box(0.02, 0.9, 0.02, "#7c5029", x, 2.55, -4.06)));
+    for (let k = 0; k < 7; k++) { const h = 0.18 + rnd() * 0.16; g.add(rod(0.08, h, mat(["#c4663a", "#e4c56a", "#5f8f5a", "#f1ece2"][k % 4]), -7 + k * 0.27, 0.955 + h / 2, -4.15)); }
+    g.add(rod(0.2, 0.22, mat("#b9bdc2", {metalness: 0.9, roughness: 0.25}), 1.5, 1.08, -4.0));
+    return {root: g, sky: new THREE.Color("#efe6d6")};
+  },
+  "living room": (w) => {
+    const g = room(floorOf("", "", true), "#c9d3c6", w.sky, [-5.4, 5.4]), cloth = mat("#4d6a78", {roughness: 0.95}), rnd = seeded(21);
+    g.add(box(3.4, 0.5, 1.0, cloth, 0, 0.35, -3.9, 0.12), box(3.4, 0.7, 0.3, cloth, 0, 0.85, -4.25, 0.1), box(0.3, 0.75, 1.0, cloth, -1.75, 0.45, -3.9, 0.1), box(0.3, 0.75, 1.0, cloth, 1.75, 0.45, -3.9, 0.1),
+      box(0.5, 0.4, 0.16, mat("#d98c4a"), -1.1, 0.8, -3.95, 0.06), box(0.5, 0.4, 0.16, mat("#e5d3a8"), 1.1, 0.8, -3.95, 0.06), box(1.5, 0.95, 0.05, "#f4f1ea", 0, 2.5, -4.45), box(1.35, 0.8, 0.02, "#b9745a", 0, 2.5, -4.41));
+    const rug = mesh(new THREE.CylinderGeometry(3.6, 3.6, 0.02, 64), mat("#b5654a", {roughness: 1}), 0, 0.01, 0);
+    g.add(rug, box(1.5, 2.2, 0.4, "#7a4e2b", 8.2, 1.1, -4.2), rod(0.03, 1.7, mat("#2d3138"), -3.1, 0.85, -4.0), mesh(new THREE.ConeGeometry(0.34, 0.4, 24, 1, true), new THREE.MeshStandardMaterial({color: "#f6e3b4", emissive: "#f0c879", emissiveIntensity: 0.5, side: THREE.DoubleSide}), -3.1, 1.8, -4.0));
+    for (let k = 0; k < 24; k++) g.add(box(0.09, 0.32 + rnd() * 0.1, 0.24, ["#a63d40", "#3f6c8f", "#d6a736", "#4f7a56"][k % 4], 7.6 + (k % 8) * 0.14, 0.65 + Math.floor(k / 8) * 0.55, -3.98));
+    return {root: g, sky: new THREE.Color("#dfe4dc")};
+  },
+  workshop: (w) => {
+    const g = room(floorOf("#8d8f90", "#838586"), "#a98f74", w.sky, [6]), wood = "#8a5a33", steel = mat("#9aa1a8", {metalness: 0.8, roughness: 0.35});
+    g.add(box(8, 0.12, 0.9, wood, -2, 0.92, -4.0), box(5.6, 1.5, 0.06, "#d8b98c", -2, 2.35, -4.45));
+    [-5.7, -2, 1.7].forEach((x) => g.add(box(0.14, 0.9, 0.7, wood, x, 0.45, -4.0)));
+    for (let k = 0; k < 9; k++) g.add(box(0.05, 0.5 + (k % 3) * 0.14, 0.04, k % 2 ? "#b23a2e" : wood, -4.4 + k * 0.6, 2.3, -4.38), box(0.24 - (k % 3) * 0.06, 0.12, 0.05, steel, -4.4 + k * 0.6, 2.62 + (k % 3) * 0.07, -4.37));
+    g.add(box(0.5, 0.26, 0.4, steel, 0.6, 1.1, -3.9), box(1.2, 1.1, 0.7, "#b23a2e", 3.4, 0.55, -4.0));
+    for (let k = 0; k < 4; k++) g.add(box(1.1, 0.02, 0.02, "#2a2a2a", 3.4, 0.2 + k * 0.26, -3.64));
+    return {root: g, sky: new THREE.Color("#cfc4b4")};
+  },
+  shop: (w) => {
+    const g = room(floorOf("#e6e2da", "#dad5ca"), "#f2ead9", w.sky, []), rnd = seeded(33), hues = ["#c4483a", "#e0a42e", "#3f7f5c", "#3d6da3", "#e9e4d6", "#8b4f86"];
+    [-6, -2, 2, 6].forEach((x) => {
+      g.add(box(3.7, 2.6, 0.1, "#c9ba9c", x, 1.3, -4.4));
+      for (let r = 0; r < 4; r++) {
+        g.add(box(3.7, 0.05, 0.6, "#8c6b45", x, 0.2 + r * 0.65, -4.1));
+        for (let k = 0; k < 11; k++) { const h = 0.26 + rnd() * 0.2; g.add(box(0.24, h, 0.26, hues[Math.floor(rnd() * 6)], x - 1.65 + k * 0.33, 0.225 + r * 0.65 + h / 2, -4.0)); }
+      }
+    });
+    g.add(box(16, 0.5, 0.06, C.accent, 0, 3.4, -4.4));
+    return {root: g, sky: new THREE.Color("#efe9dc")};
+  },
+  hospital: (w) => {
+    const g = room(floorOf("#dfe8e8", "#d3dfdf"), "#d9ecea", w.sky, [-5.6]), white = mat("#f7f9f9"), steel = mat("#aeb7bc", {metalness: 0.8, roughness: 0.3});
+    g.add(box(2.6, 0.24, 1.1, white, 4.6, 0.75, -3.7, 0.06), box(0.6, 0.14, 0.8, mat("#cfe3ee"), 5.5, 0.93, -3.7, 0.05), box(1.7, 0.06, 1.14, mat("#6fb0a8"), 4.2, 0.9, -3.7), box(0.06, 0.9, 1.1, steel, 5.95, 0.85, -3.7), rod(0.025, 2.1, steel, 2.7, 1.05, -4.0),
+      box(0.22, 0.34, 0.08, mat("#d5edf5"), 2.7, 1.95, -3.95), box(0.8, 0.6, 0.1, "#1d2730", 0.4, 2.2, -4.42), box(0.3, 1.0, 0.04, "#d24a43", -1.8, 2.3, -4.45), box(1.0, 0.3, 0.04, "#d24a43", -1.8, 2.3, -4.445));
+    [4, 5.2].forEach((x) => g.add(box(0.06, 0.65, 0.06, steel, x, 0.32, -3.3)));
+    for (let k = 0; k < 12; k++) g.add(box(0.045, k % 4 === 2 ? 0.3 : 0.04, 0.01, mat("#59e0a0", {emissive: "#59e0a0", emissiveIntensity: 1.2}), 0.1 + k * 0.055, 2.2, -4.36));
+    return {root: g, sky: new THREE.Color("#e4efee")};
+  },
+  mountain: (w) => {
+    const rnd = seeded(71), g = group(ground(tiled(w, "grass", 26, "#a9b47a"))), rock = mat("#7d7a76", {roughness: 1, flatShading: true}), snow = mat("#f5f8fb", {roughness: 0.9, flatShading: true});
+    for (let k = 0; k < 9; k++) {
+      const h = 6 + rnd() * 7, r = h * (0.8 + rnd() * 0.25), x = -44 + k * 11 + rnd() * 5, z = -44 - rnd() * 14, turn = rnd() * 3;
+      const peak = mesh(new THREE.ConeGeometry(r, h, 7, 1), rock, x, h / 2 - 0.5, z), cap = mesh(new THREE.ConeGeometry(r * 0.36, h * 0.35, 7, 1), snow, x, h * 0.84 - 0.45, z);
+      peak.rotation.y = cap.rotation.y = turn;
+      g.add(peak, cap);
+    }
+    for (let k = 0; k < 14; k++) { const s = 0.25 + rnd() * 0.8, o = mesh(new THREE.DodecahedronGeometry(s, 0), rock, -13 + k * 2 + rnd(), s * 0.35, -5.5 - rnd() * 5); o.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(o); }
+    return {root: g, sky: w.sky, outdoor: true};
+  },
+  beach: (w) => {
+    const g = group(ground(mat("#e2c893", {roughness: 1}))), sea = mesh(new THREE.PlaneGeometry(160, 60), new THREE.MeshPhysicalMaterial({color: "#1f7f9c", roughness: 0.12, clearcoat: 1}), 0, 0.03, -37), foam = [];
+    sea.rotation.x = -Math.PI / 2;
+    g.add(sea);
+    for (let k = 0; k < 3; k++) { foam.push(box(160, 0.03, 0.22, mat("#ffffff", {roughness: 1}), 0, 0.05, -7.5 - k * 2.4)); g.add(foam[k]); }
+    [[-7.5, 4.2], [8, 3.6]].forEach(([x, h]) => {
+      g.add(rod(0.13, h, mat("#8a6a45"), x, h / 2, -5.8));
+      for (let k = 0; k < 7; k++) { const leaf = box(1.7, 0.03, 0.34, mat("#3f8a4a", {roughness: 0.9}), 0, 0, 0), arm = group(leaf); leaf.position.set(0.8, -0.18, 0); leaf.rotation.z = -0.35; arm.position.set(x, h, -5.8); arm.rotation.y = k * 0.9; g.add(arm); }
+    });
+    return {root: g, sky: w.sky, outdoor: true, tick: (t) => foam.forEach((f, k) => { f.position.z = -7.4 - k * 2.4 + 0.5 * Math.sin(t * 0.8 + k * 1.7); })};
+  },
+  "sports track": (w) => {
+    const g = group(ground(tiled(w, "grass", 26, "#7fb85a"))), white = mat("#f6f4ee"), hues = ["#d9534a", "#e8b23e", "#3f77b5", "#f1ece2", "#4d9a68"], rnd = seeded(55);
+    g.add(box(80, 0.02, 7, mat("#b5523a", {roughness: 1}), 0, 0.01, 0));
+    for (let k = 0; k <= 5; k++) g.add(box(80, 0.01, 0.05, white, 0, 0.026, -3.4 + k * 1.36));
+    for (let x = -8; x <= 8; x += 2) g.add(box(0.05, 0.01, 6.8, white, x, 0.027, 0));
+    for (let r = 0; r < 5; r++) {
+      g.add(box(30, 0.5, 1.1, "#a9b0b6", 0, 0.25 + r * 0.5, -8 - r * 1.1));
+      for (let k = 0; k < 36; k++) if (rnd() > 0.25) g.add(box(0.36, 0.5, 0.3, hues[Math.floor(rnd() * 5)], -14 + k * 0.8, 0.75 + r * 0.5, -8 - r * 1.1, 0), mesh(new THREE.SphereGeometry(0.14, 10, 8), "#c58f6c", -14 + k * 0.8, 1.14 + r * 0.5, -8 - r * 1.1));
+    }
+    return {root: g, sky: w.sky, outdoor: true};
+  },
   "server room": () => {
     const g = group(ground(floorOf("#262b33", "#2e343d"), 40), box(24, 5, 0.2, "#1b2027", 0, 2.5, -4.8)), rnd = seeded(8);
     const led = ["#4fd1c5", "#7bd389", "#ffb454"].map((c) => mat(c, {emissive: c, emissiveIntensity: 1.6}));

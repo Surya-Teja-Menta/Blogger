@@ -11,6 +11,7 @@ channel's rule: a number appears on screen only if the narration says it (`show`
 values only shape the picture. Each video is offered a different selection (`pick`), topic first, so videos do
 not look alike, and a technique is used at most once per video."""
 import json
+import math
 import os
 import random
 import re
@@ -1152,7 +1153,9 @@ _t("stage", "3d", "a 3D STORY acted out in a real world: a person standing in a 
 
 # ---------------------------------------------------------------------------------------------------- 3D stories (1)
 PEOPLE = {"man": "m1", "woman": "f1", "man in shirt": "m2", "woman in jacket": "f2", "man in denim": "m3"}
-PLAY_PLACES = ["park", "street", "classroom", "lab", "server room", "studio", "moon", "space"]
+PLAY_PLACES = ["park", "street", "classroom", "lab", "server room", "studio", "moon", "space", "kitchen", "living room", "workshop", "shop", "hospital",
+               "mountain", "beach", "sports track"]
+STAND = 0.8               # metres: small things stand on a plinth this high, as high as a table
 PLAY_ACTS = {"person": ("walk", "run", "push", "throw", "toss", "drop", "lift", "give", "point", "talk", "think", "cheer", "worry"),
              "thing": ("roll", "drop", "lift", "orbit", "spin", "grow", "shrink", "appear", "vanish", "glow", "join"), "any": ("send",)}
 _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real people and objects in a real place act the idea out while "
@@ -1164,12 +1167,12 @@ _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real pe
    "(to), push (what, to), throw (what, to), toss (what, up), drop (what), lift (what), give (what, to: to a person, or put down on the scales or a table), point (to), talk (to), think, "
    "cheer, worry. A THING can roll (to), drop, lift, orbit (to), spin, grow, shrink, appear, vanish, glow, join (to: it glides over and stays beside it). A \"card\" is a 3D tile with its own name printed large on it: "
    "use it for units, symbols, numbers and words. Measuring tools read by themselves: the needle of the \"scales\" swings when something is put on them, the hands of a \"clock\" "
-   "race when it spins, a \"thermometer\" rises when it grows and falls when it shrinks. Anything can send (to): glowing packets "
+   "race when it spins, a \"thermometer\" and the needle of a \"meter\" (speed, current, pressure: you name it) rise when they grow and fall when they shrink, \"particles\" (a glass box of atoms or molecules, for gas, heat, pressure, anything too small to see) fly faster when they grow and slower when they shrink. A \"lamp\" lights the room when it glows or when a battery or switch sends to it, along a real cable. Small things stand on a plinth by themselves. Anything can send (to): glowing packets "
    "fly from who to it, labelled \"what it sends\" by \"say\". Tell a small story a child could follow, with a cause and its effect: a "
    "queue of customers for a load balancer, two boxes pushed equally hard for mass, a sorting robot for a classifier. It takes the whole "
    "canvas alone; best for a story, an analogy or an experiment",
    {"place": ("choice", PLAY_PLACES, "studio"), "arrows": ("bool", False), "rule": ("text", 12),
-    "cast": ("list", 1, 7, {"name": ("text", 3), "is": ("choice", list(PEOPLE) + list(objects3d.PROPS), "box"), "x": ("num", -6, 6, 0),
+    "cast": ("list", 1, 7, {"name": ("text", 3), "is": ("choice", list(PEOPLE) + list(objects3d.PROPS), ""), "x": ("num", -6, 6, 0),
                             "z": ("num", -2.5, 2.5, 0), "up": ("num", 0, 4, 0)}),
     "beats": ("list", 1, 7, {"do": ("choice", [a for v in PLAY_ACTS.values() for a in v], "glow"), "who": ("text", 3), "what": ("text", 3),
                              "to": ("text", 3), "power": ("num", 0, 10, 0), "say": ("text", 9), "when": ("text", 1)})},
@@ -1196,6 +1199,9 @@ def _play(el: dict, why: List[str]) -> bool:
     if len(set(names)) < len(names) or not all(names):
         why.append("play: every cast member needs its own name")
         return True
+    if any(not c["is"] for c in cast):
+        why.append("play: not on the list of people and objects: " + ", ".join(c["name"] for c in cast if not c["is"]) + "; choose one that is, or leave it out")
+        return True
     for c in cast:
         prop = objects3d.PROPS.get(c["is"])
         c["y"] = c.pop("up")
@@ -1214,11 +1220,17 @@ def _play(el: dict, why: List[str]) -> bool:
             b["who"], b["what"] = b["what"], -1           # "the robot lifts the apple": a thing has no hands, the apple rises
         if b["to"] in (b["who"], b["what"]):              # thrown "to" itself: simply thrown
             b["to"] = -1
+        if b["do"] == "push" and b["what"] >= 0 and cast[b["what"]].get("wired"):      # a switch is pressed, not shoved along the floor
+            b["do"], b["to"], b["what"] = "point", b["what"], -1
         if b["do"] == "drop" and b["what"] >= 0 and b["to"] >= 0:      # "drops the salt on the scales": put there, not let go beside it
             b["do"] = "give"
         who = cast[b["who"]] if b["who"] >= 0 else None
         kind = "person" if who and who.get("person") else "thing"
         thing = b["what"] >= 0 and not cast[b["what"]].get("person")
+        if kind == "person" and b["do"] in PLAY_ACTS["thing"] and b["do"] not in PLAY_ACTS["person"]:      # nobody glows: they show it
+            b["do"] = "point" if b["to"] >= 0 or b["what"] >= 0 else "talk"
+        if kind == "person" and b["do"] == "point" and b["to"] < 0:
+            b["to"], b["what"] = b["what"], -1
         if not who:
             why.append(f'play: "{named[0]}" is not in the cast')
         elif b["do"] not in PLAY_ACTS[kind] + PLAY_ACTS["any"]:
@@ -1230,6 +1242,18 @@ def _play(el: dict, why: List[str]) -> bool:
         else:
             beats.append(b)
     el["beats"] = beats
+    for c in cast:                                            # word cards hang behind and above the actors, never over a face
+        if c["is"] == "card":
+            c["y"], c["z"] = max(c["y"], 1.95), -1.4
+    for i, c in enumerate(cast):                              # nothing hangs in the air that would not in life
+        if c.get("person") or c.get("floats") or el["place"] == "space":
+            continue
+        alone = [b["do"] for b in beats if b["who"] == i and b["do"] in ("roll", "drop", "lift", "orbit", "join")]
+        pushed = any(b["do"] == "push" and b["what"] == i for b in beats)
+        table = any(o.get("flat") and o is not c and math.hypot(o["x"] - c["x"], o["z"] - c["z"]) < 0.8 for o in cast)
+        if not alone or (c["y"] <= 0 and alone == ["lift"]):
+            c["stand"] = c["tall"] <= 0.9 and c["mass"] <= 5 and not table and not pushed
+            c["y"] = STAND if c["stand"] else 0
     return not beats
 
 

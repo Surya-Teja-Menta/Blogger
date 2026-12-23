@@ -10,7 +10,7 @@ AI writes it (fields: `_t("play", ...)` in `blogwriter/vizlib.py`), the physics 
 
 | To add | Where |
 |---|---|
-| a prop | `PROPS` in `blogwriter/objects3d.py`: its parts, true height (m), mass (kg), bounce, grip, air; `gauge` + `needle` (which part) make a measuring tool read: `load`, `spin`, `level` |
+| a prop | `PROPS` in `blogwriter/objects3d.py`: its parts, true height (m), mass (kg), bounce, grip, air; `gauge` + `needle` (which part) make a measuring tool read: `load`, `spin`, `level`, `dial`, `heat` (particles); `light` lights the room, `wired` gets a cable, `floats` may hang in the air (anything else small stands on a little table), `holds` takes things in, `axle` turns like a wheel |
 | a place | a builder in `video/src/stage/places.js` + its name in `PLAY_PLACES` (vizlib) |
 | an action | its physics in `video/src/stage/acts.mjs`, its body language in `act1` in `Play.jsx`, its name in `PLAY_ACTS` |
 | an expression | `video/src/stage/acting.js` |
@@ -20,6 +20,11 @@ AI writes it (fields: `_t("play", ...)` in `blogwriter/vizlib.py`), the physics 
 
 `python .claude/skills/story3d/preview.py OUT_DIR "Subject: the sentence to show" ...` lets the pipeline's AI write a story
 for each sentence and draws three stills of it. Pass a `.json` file instead of a sentence to draw a story you wrote.
+
+## How much of a lesson is 3D
+
+`blogwriter/director.py` rewrites a finished script until 3D stories carry 60-80% of the spoken words (`GOAL`); its log line
+`[3d] N 3D scene(s) directed, P% of the spoken words` says how it went.
 
 ## Rules
 

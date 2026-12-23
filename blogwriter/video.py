@@ -197,7 +197,12 @@ TEACHING = r"""
   sanity check of the answer; (6) a common mistake and why it fails; (7) one or two "check" shots, each a
   question the viewer answers before the reveal, testing the idea just taught (a prediction, a direction, a small
   calculation), never trivia; (8) a recap "list" of the three things to remember; (9) one line on what is next.
-- Show, do not just tell: most shots are pictures of the idea (diagram, graph, surface, plot, derive, equation);
+- The viewer can read an explanation anywhere. This channel SHOWS: about three quarters of the lesson is a chain of small
+  demonstrations that will be acted out in 3D by people and real things. So write each idea as 2 to 4 "diagram" shots in a row that are one
+  little story: someone, somewhere real, with a thing in their hands; what they do; what happens; and only then the name of the idea. For
+  what is too small, too big or too abstract to see, the everyday thing that behaves the same way (a dozen eggs for the mole).
+  A constant is told by what it does; its long row of digits is never read out.
+- Show, do not just tell: the other shots are pictures of the idea (graph, surface, plot, derive, equation, diagram);
   talk over a plain title is rare. Numbers in a worked example or a check are illustrative and allowed when that
   shot shows them on screen."""
 
@@ -233,8 +238,8 @@ LESSON = """
   {after}"""
 
 MATHS_RULES = r"""
-- The MATHS INTUITION is the heart of this video: at least half of all shots are maths shots ("equation", "graph",
-  "derive", "plot"), with at least 3 "equation" or "derive" shots and at least 2 "graph" shots. Always picture
+- The MATHS INTUITION is the heart of this video: about one shot in five is a maths shot ("equation", "graph",
+  "derive", "plot"), with at least 3 "equation" or "derive" shots; the rest is the real situation the maths comes from. Always picture
   first, then the formula that says the same thing. Use "graph" to SHOW behaviour: sweep a parameter to show what
   it does, a tangent for rates and gradients, the area for integrals, totals and probabilities. Use "derive" for
   algebra a viewer should follow step by step, each step with a note on what changed. Use "surface" whenever a
@@ -2192,7 +2197,7 @@ class VideoMaker:
             return (min(maths(p), need), min(spoken_words(p), words_needed))
 
         # a lesson without its maths, or a 4 minute plan narrated in 90 seconds, is not the video; ask once more
-        need = max(5, len(plan.get("scenes") or []) * 2 // 5) if brief.get("maths") else 0
+        need = max(5, len(plan.get("scenes") or []) // 5) if brief.get("maths") else 0
         for attempt in range(0 if written_long else 2):   # a one-go draft is rewritten up to twice while short
             notes = []
             if need and maths(plan) < need:

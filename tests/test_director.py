@@ -27,6 +27,8 @@ def test_lines_become_one_scene_and_shot_numbers_are_mapped():
                     {"from": 4, "to": 5, "play": STORY}, {"from": 7, "to": 8, "play": STORY}, {"from": 9, "to": 10, "narration": "Too short.", "play": STORY}]
         if len(asked) == 2:
             return [{"from": 9, "to": 10, "idea": "more", "narration": SAID, "play": STORY}]
+        if len(asked) in (3, 4):                                                                        # the third round: nothing new
+            return []
         return [{"from": 1, "to": 3, "narration": "Worse.", "play": STORY},                            # a worse answer is not taken
                 {"from": 9, "to": 10, "idea": "better", "narration": SAID + " Done.", "play": {**STORY, "place": "park"}}]
     scenes, logs = script(), []
@@ -35,8 +37,9 @@ def test_lines_become_one_scene_and_shot_numbers_are_mapped():
     assert len(scenes) == 9 and where[1] == where[2] == where[3] == 1 and where[4] == 2 and where[11] == 8
     assert scenes[1]["narration"] == SAID and scenes[1]["diagram"]["elements"][0]["rule"] == "" and scenes[1]["diagram"]["elements"][0]["type"] == "play"
     assert [s["narration"] for s in scenes] == [before[0], SAID, *before[4:9], SAID + " Done.", before[11]]      # other lines untouched
-    assert scenes[7]["diagram"]["elements"][0]["place"] == "park" and "strict teacher" in asked[2]
-    assert "marked (keep)" in asked[1] and "start of a part" in asked[1] and "(keep)" in asked[0] and len(asked) == 3
+    assert scenes[7]["diagram"]["elements"][0]["place"] == "park" and "strict teacher" in asked[4]
+    assert "marked (keep)" in asked[1] and "start of a part" in asked[1] and "(keep)" in asked[0] and len(asked) == 5
+    assert "3D scene(s) directed, " in logs[-1] and "Lines already used: [1, 2, 3]" in asked[1]
 
 
 def test_scenes_of_cards_only_and_words_never_said_are_refused():
@@ -47,6 +50,29 @@ def test_scenes_of_cards_only_and_words_never_said_are_refused():
         why = []
         assert director._scene({"from": 1, "to": 2, "narration": SAID, "play": play}, script(), set(), [], lambda a, b: True, why) is None
         assert reason in why[0]
+
+
+def test_objects_that_are_not_what_they_are_called_are_refused():
+    peak = {**STORY, "cast": STORY["cast"] + [{"name": "mountain peak", "is": "box", "x": 4}], "beats": STORY["beats"] + [{"do": "point", "who": "Asha", "to": "mountain peak", "when": "needle"}]}
+    ghost = {**STORY, "cast": STORY["cast"] + [{"name": "volcano", "is": "volcano", "x": 4}], "beats": STORY["beats"] + [{"do": "point", "who": "Asha", "to": "volcano", "when": "needle"}]}
+    wire = {**STORY, "beats": STORY["beats"] + [{"do": "give", "who": "Asha", "what": "wire", "to": "scales", "when": "needle"}]}
+    for play, reason in ((peak, "a box may only be a box"), (ghost, "not on the list"), (wire, "needs")):
+        why = []
+        assert director._scene({"from": 1, "to": 2, "narration": SAID, "play": play}, script(), set(), [], lambda a, b: True, why, strict=True) is None
+        assert reason in why[0], why
+
+
+def test_stories_carry_most_of_the_words():
+    lines = [{"kind": "hook" if i == 0 else "diagram", "headline": "h", "narration": "She lifts the apples and puts them down on the scales to weigh them"} for i in range(40)]
+    spots = ("lab", "kitchen", "shop", "workshop", "park", "beach", "classroom")
+
+    def reply(prompt, **kw):
+        rows = [int(r.split(" | ")[0]) for r in prompt.split("part starts here | line):")[1].split("Almost the whole")[0].splitlines() if r[:1].isdigit() and "(keep)" not in r]
+        return [{"from": a, "to": a + 1, "idea": "x", "narration": SAID, "play": {**STORY, "place": spots[a // 2 % 7]}} for a in rows[::3] if a + 1 in rows]
+    logs = []
+    director.direct(reply, lines, "Units", lambda a, b: True, logs.append)
+    told = sum(len(s["narration"].split()) for s in lines if s.get("diagram"))
+    assert told / sum(len(s["narration"].split()) for s in lines) > 0.6, logs
 
 
 def test_a_failed_request_leaves_the_script_alone():

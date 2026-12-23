@@ -7,13 +7,13 @@ import {useEffect, useMemo, useState} from "react";
 import {continueRender, delayRender, useVideoConfig} from "remotion";
 import {React, C, FONT, alpha, clamp, ease} from "../viz/kit";
 import {build as model, pose} from "../viz/three";
-import {act, moment} from "./acts.mjs";
+import {act, moment, spread} from "./acts.mjs";
 import {breath, expression, headTurn} from "./acting";
 import {useCanvas} from "./canvas";
 import {loadPeople, person} from "./people";
 import {PLACES} from "./places";
 import {schedule} from "./physics.mjs";
-import {loadWorld, mat, mesh} from "./world";
+import {box, loadWorld, mat, mesh, seeded, tree} from "./world";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -41,6 +41,12 @@ const printed = (text) => {
 
 // a thing: its model scaled to its true height and stood on the ground, with a pivot at its middle to roll about
 const thing = (c) => {
+  if (c.is === "tree") {                                          // the parks' own tree, leaves and all
+    const root = new THREE.Group(), pivot = new THREE.Group();
+    pivot.add(tree(seeded(41), 0, 0));
+    root.add(pivot);
+    return {root, pivot, skins: [], wide: 0.5, deep: 0.5, tick: () => {}};
+  }
   const m = model({parts: c.parts, view: "still"});
   pose(m, null, 0);
   m.root.updateMatrixWorld(true);
@@ -54,6 +60,9 @@ const thing = (c) => {
       m.root.add(p);
     });
   }
+  const crowd = c.gauge === "heat" && new THREE.InstancedMesh(new THREE.SphereGeometry(0.085, 14, 10), new THREE.MeshStandardMaterial({roughness: 0.35}), 40);
+  if (crowd) m.root.add(crowd);
+  const at = new THREE.Matrix4(), cold = new THREE.Color("#2f6fd0"), hot = new THREE.Color("#e8432e");
   const root = new THREE.Group(), pivot = new THREE.Group(), hold = new THREE.Group();
   hold.scale.setScalar(k);
   m.root.position.copy(mid.clone().negate());
@@ -63,14 +72,21 @@ const thing = (c) => {
   root.add(pivot);
   const skins = [];
   m.root.traverse((o) => { if (o.isMesh && o.material.emissive) skins.push([o.material, o.material.emissive.clone(), o.material.emissiveIntensity]); });
-  return {root, pivot, skins, wide: (Math.max(size.x, size.z) * k) / 2, tick: (t, q) => {
+  return {root, pivot, skins, deep: (size.z * k) / 2, wide: (Math.max(size.x, size.z) * k) / 2, tick: (t, q) => {
     pose(m, null, t);
+    if (crowd) {                                                  // straight lines from wall to wall, each at its own speed
+      const go = (n, k) => { const u = (n * 0.618 * (k + 1) + q.turn * (0.16 + 0.05 * ((n * (k + 3)) % 7))) % 2; return 0.9 * (2 * (u < 1 ? u : 2 - u) - 1); };
+      for (let n = 0; n < 40; n++) crowd.setMatrixAt(n, at.makeTranslation(go(n, 0), 1 + go(n, 1), go(n, 2)));
+      crowd.instanceMatrix.needsUpdate = true;
+      crowd.material.color.copy(cold).lerp(hot, clamp(0.5 + 0.5 * q.reads));
+      return;
+    }
     const n = c.gauge && m.parts[(c.needle + m.parts.length) % m.parts.length];      // the moving part of a measuring tool
     if (!n) return;
     if (c.gauge === "level") {                                    // the column stands on its bulb and gets longer or shorter
       n.holder.scale.y = 1 + 0.4 * q.reads;
       n.holder.position.y += 0.2 * q.reads * n.p.size[1];
-    } else n.holder.rotateZ(c.gauge === "load" ? -q.reads * 5.2 : -q.turn);
+    } else n.holder.rotateZ(c.gauge === "load" ? -q.reads * 5.2 : c.gauge === "dial" ? 2 - 4 * clamp(q.reads) : -q.turn);
   }};
 };
 
@@ -90,6 +106,24 @@ const arrow = (color) => {
   }};
 };
 
+// a soft warm halo round whatever is lit: seen in a bright room as well as in the dark
+let haloTex = null;
+const halo = () => {
+  if (!haloTex) {
+    const cv = document.createElement("canvas"), g = cv.getContext("2d");
+    cv.width = cv.height = 128;
+    const q = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    [[0, "rgba(255,244,205,1)"], [0.3, "rgba(255,214,120,0.6)"], [1, "rgba(255,190,80,0)"]].forEach(([k, c]) => q.addColorStop(k, c));
+    g.fillStyle = q;
+    g.fillRect(0, 0, 128, 128);
+    haloTex = new THREE.CanvasTexture(cv);
+    haloTex.colorSpace = THREE.SRGBColorSpace;
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: haloTex, transparent: true, depthWrite: false, fog: false, toneMapped: false}));
+  s.visible = false;
+  return s;
+};
+
 const build = (e, assets) => {
   const scene = new THREE.Scene(), place = (PLACES[e.place] || PLACES.studio)(assets.world);
   scene.background = place.sky;
@@ -106,14 +140,32 @@ const build = (e, assets) => {
   const cast = e.cast.map((c) => {
     const o = c.person ? person(assets.people[c.person]) : thing(c);
     scene.add(o.root);
+    if (!c.person) { o.halo = halo(); scene.add(o.halo); }
     return {...o, wide: c.person ? 0.25 : o.wide, c};
+  });
+  const body = spread(e.cast.map((c, i) => ({...c, wide: cast[i].wide})));
+  body.forEach((c, i) => {                                         // a small table under each small thing, with room for what is put beside it
+    if (!c.stand) return;
+    const room = Math.max(0, ...e.beats.filter((b) => b.do === "give" && b.to === i && b.what >= 0 && !c.holds).map((b) => 2 * cast[b.what].wide + 0.05));
+    const w = 2 * (c.wide + 0.12 + room), d = 2 * (cast[i].deep + 0.14), white = mat("#efe9dd", {roughness: 0.7});
+    scene.add(box(w, 0.06, d, white, c.x, c.y - 0.03, c.z, 0.02), box(w * 0.82, c.y - 0.06, d * 0.8, mat("#d9cfbd", {roughness: 0.8}), c.x, (c.y - 0.06) / 2, c.z));
   });
   const packets = Array.from({length: 7}, () => mesh(new THREE.IcosahedronGeometry(0.085, 1), mat(C.accent, {emissive: C.accent, emissiveIntensity: 1.8})));
   const trail = Array.from({length: 26}, () => mesh(new THREE.SphereGeometry(0.022, 8, 6), mat("#ffffff", {emissive: "#ffffff", emissiveIntensity: 0.9})));
   [...packets, ...trail].forEach((m) => { m.castShadow = false; });
+  // a cable between electrical things that send to each other; the packets run along it
+  const cables = {};
+  e.beats.filter((b) => b.do === "send" && e.cast[b.who].wired && b.to >= 0 && e.cast[b.to].wired).forEach((b) => {
+    const [a, z] = [b.who, b.to].map((i) => V(body[i].x, body[i].y + 0.05, body[i].z + 0.12)), low = a.clone().lerp(z, 0.5);
+    low.y = Math.max(0.04, low.y - 0.9);
+    cables[`${b.who}-${b.to}`] = new THREE.QuadraticBezierCurve3(a, low, z);
+    scene.add(mesh(new THREE.TubeGeometry(cables[`${b.who}-${b.to}`], 40, 0.022, 8), mat("#b3261e", {roughness: 0.4})));
+  });
+  const lamp = new THREE.PointLight("#ffd9a0", 0, 9, 1.6);
+  scene.add(lamp);
   const speed = arrow("#37b6c9"), force = arrow("#e8543f");
   scene.add(...packets, ...trail, speed.g, force.g);
-  return {scene, place, cast, packets, trail, speed, force};
+  return {scene, place, cast, body, packets, trail, speed, force, cables, lamp};
 };
 
 // ---- people --------------------------------------------------------------------------------------------------------
@@ -201,20 +253,21 @@ export const Play = ({e, w, h, frame, end}) => {
   const key = JSON.stringify([e.place, cast.map((c) => [c.name, c.is, c.x, c.y, c.z]), beats, total]);
   const set = useMemo(() => {
     if (!assets || assets.failed) return null;
-    const m = build(e, assets), body = cast.map((c, i) => ({...c, wide: m.cast[i].wide}));
+    const m = build(e, assets), body = m.body;
     const starts = schedule(beats.map((b) => (b.at == null ? null : (b.at - t0) / fps)), total);
-    return {...m, body, starts, film: act(body, beats, starts, total, e.place)};
+    return {...m, starts, film: act(body, beats, starts, total, e.place)};
   }, [assets, key]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const aspect = w / Math.max(1, h), cam = new THREE.PerspectiveCamera(32, aspect, 0.1, 400), tags = [];
   let k = 0;
   if (set) {
-    const {film, starts, body, place, packets, trail, speed, force} = set, s = moment(film, t);
+    const {film, starts, body, place, packets, trail, speed, force, cables, lamp} = set, s = moment(film, t);
     k = Math.max(0, starts.filter((x) => t >= x).length - 1);
     const b = beats[k], from = starts[k], len = (starts[k + 1] ?? total) - from, tb = t - from;
     const inIt = [b.who, b.what, b.to].filter((i) => i >= 0), mid = (o, i, q = 0.5) => V(o.x, o.y + body[i].tall * q * Math.max(0.2, o.scale), o.z);
     if (place.tick) place.tick(t);
     const lookAt = b.what >= 0 ? b.what : b.who, L = mid(s[lookAt], lookAt, body[lookAt].person ? 0.92 : 0.6);
+    lamp.intensity = 0;
     set.cast.forEach((o, i) => {
       const q = s[i];
       if (o.c.person) {
@@ -224,10 +277,11 @@ export const Play = ({e, w, h, frame, end}) => {
         return;
       }
       o.root.visible = q.scale > 0.01;
-      o.root.position.set(q.x, q.y + (place.still || body[i].y > 0 ? 0.03 * Math.sin(t * 1.3 + i) * (q.air ? 0 : 1) : 0), q.z);
+      o.root.position.set(q.x, q.y + (place.still || (body[i].y > 0 && !body[i].stand) ? 0.03 * Math.sin(t * 1.3 + i) * (q.air ? 0 : 1) : 0), q.z);
       o.root.scale.setScalar(Math.max(0.001, q.scale));
       o.tick(t, q);
-      o.pivot.rotation.set(0, o.c.gauge === "spin" ? 0 : q.turn, 0);
+      if (o.c.axle) o.pivot.rotation.set(0, 0, -q.turn);           // a wheel or a gear turns about its axle
+      else o.pivot.rotation.set(0, ["spin", "heat"].includes(o.c.gauge) ? 0 : q.turn, 0);
       const v = Math.hypot(q.vx, q.vz);
       if (o.c.round && v > 0.02) o.axis = V(q.vz, 0, -q.vx).normalize();
       if (o.c.round && q.went > 0) {                                // rolls exactly as far as it travels
@@ -235,7 +289,12 @@ export const Play = ({e, w, h, frame, end}) => {
         o.pivot.quaternion.setFromAxisAngle(last, q.went / (o.c.tall / 2));
       } else if (q.air && v > 0.5) o.pivot.rotation.z = -t * 5;       // a thrown thing tumbles
       const got = b.do === "send" && b.to === i ? clamp((tb - 1.1) / 0.3) * (0.75 + 0.25 * Math.sin(tb * 9)) : 0, lit = Math.max(q.glow, got);   // it lights up as things arrive
-      o.skins.forEach(([m, was, k0]) => { m.emissive.copy(was).lerp(new THREE.Color(C.accent), lit * 0.8); m.emissiveIntensity = Math.max(k0, 0.6 * lit); });
+      o.skins.forEach(([m, was, k0]) => { m.emissive.copy(was).lerp(new THREE.Color(o.c.light ? "#ffc65a" : C.accent), lit * (o.c.light ? 0.9 : 0.3)); m.emissiveIntensity = Math.max(k0, (o.c.light ? 2.2 : 0.5) * lit); });
+      o.halo.visible = lit > 0.02 && o.root.visible;
+      o.halo.position.copy(mid(q, i, o.c.light ? 0.62 : 0.5)).add(V(0, 0, o.c.light ? 0.02 : -body[i].wide - 0.05));
+      o.halo.scale.setScalar(Math.max(o.c.tall, body[i].wide * 2) * (o.c.light ? 2.8 : 2) * (0.6 + 0.4 * lit));
+      o.halo.material.opacity = lit * (o.c.light ? 0.95 : 0.7);
+      if (o.c.light && lit > 0.02) { lamp.position.copy(o.halo.position).add(V(0, 0, 0.3)); lamp.intensity = 9 * lit; }
     });
     // packets fly from who to whom, one after another, in an arc
     const sends = b.do === "send";
@@ -243,6 +302,8 @@ export const Play = ({e, w, h, frame, end}) => {
       const u = (tb - 0.2 - j * 0.32) / 0.95, n = Math.floor(u / (packets.length * 0.32 / 0.95)), q = u - Math.max(0, n) * (packets.length * 0.32 / 0.95);
       m.visible = sends && q > 0 && q < 1;
       if (!m.visible) return;
+      const line = cables[`${b.who}-${b.to}`];
+      if (line) { m.position.copy(line.getPoint(ease(q))); return; }
       const a = mid(s[b.who], b.who, 0.65), z = mid(s[b.to], b.to, 0.6);
       m.position.copy(a.lerp(z, ease(q))).add(V(0, 0.5 * Math.sin(q * Math.PI), 0));
       m.rotation.set(t * 4, t * 3, 0);
@@ -267,7 +328,8 @@ export const Play = ({e, w, h, frame, end}) => {
       }
     }
     // the shot: wide for the first part of a beat, closer on the one who acts for the rest of a long one
-    const near = len > 3.2 && tb > len * 0.55 && k < beats.length, who = b.who, close = near && !sends && !["orbit", "push", "walk", "run", "give"].includes(b.do);
+    const near = len > 3.2 && tb > len * 0.55 && k < beats.length, who = b.who, crowded = body.some((x, i) => x.person && i !== b.who && !body[lookAt].person && Math.hypot(s[i].x - s[lookAt].x, s[i].z - s[lookAt].z) < 1.7);
+    const close = near && !crowded && !sends && !["orbit", "push", "walk", "run", "give"].includes(b.do);
     const pts = [];
     let facing = null;
     if (close) {
@@ -277,7 +339,8 @@ export const Play = ({e, w, h, frame, end}) => {
       pts.push(c.clone().add(V(-r, r * 0.8, 0)), c.clone().add(V(r, -r * 0.8, 0)));
     } else for (let j = 0; j <= 6; j++) {
       const q = moment(film, Math.min(from + len, Math.max(from, t - 0.5) + (1.6 * j) / 6));    // the camera follows, a little ahead
-      inIt.forEach((i) => { const r = body[i].wide * Math.max(q[i].scale, 0.3), H = body[i].tall * Math.max(q[i].scale, 0.3); pts.push(V(q[i].x - r, q[i].y, q[i].z), V(q[i].x + r, q[i].y + H + 0.25, q[i].z)); });
+      const seen = body.map((x, i) => i).filter((i) => body[i].person && !inIt.includes(i) && inIt.some((n) => Math.hypot(s[i].x - s[n].x, s[i].z - s[n].z) < 1.7));    // whoever stands by is shown whole
+      [...inIt, ...seen].forEach((i) => { const r = body[i].wide * Math.max(q[i].scale, 0.3), H = body[i].tall * Math.max(q[i].scale, 0.3); pts.push(V(q[i].x - r, q[i].y, q[i].z), V(q[i].x + r, q[i].y + H + 0.25, q[i].z)); });
     }
     pts.forEach((v) => { v.x = Math.max(-7.5, Math.min(7.5, v.x)); v.z = Math.max(-3.5, Math.min(3.5, v.z)); });   // what leaves the place is let go
     const boxed = new THREE.Box3().setFromPoints(pts), c = boxed.getCenter(V(0, 0, 0)), size = boxed.getSize(V(0, 0, 0));

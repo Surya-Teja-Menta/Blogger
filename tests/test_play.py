@@ -9,7 +9,7 @@ from blogwriter import diagram, objects3d, vizlib
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 CHECK = """
-import {act, moment} from "./video/src/stage/acts.mjs";
+import {act, moment, spread} from "./video/src/stage/acts.mjs";
 import assert from "assert";
 const ball = (o) => ({person: false, x: 0, z: 0, y: 0, wide: 0.15, tall: 0.3, mass: 1, bounce: 0.7, grip: 0.02, air: 0, ...o});
 const man = (o) => ({person: true, x: 0, z: 0, wide: 0.25, tall: 1.75, mass: 70, ...o});
@@ -35,12 +35,18 @@ assert(Math.cos(f[0][1].face) < -0.9, "the one spoken to faces the speaker, not 
 f = act([ball({x: -3, y: 1, tall: 0.6, wide: 0.6}), ball({x: 0, y: 1, tall: 0.6, wide: 0.6}), ball({x: -4, y: 1, tall: 0.6, wide: 0.6})],
         [{...none, do: "join", who: 0, to: 1}, {...none, do: "join", who: 2, to: 1}], [0, 3], 7, "studio");
 assert(Math.abs(moment(f, 3)[0].x + 1.24) < 0.03 && Math.abs(moment(f, 7)[2].x - 1.24) < 0.03, "joined things stand side by side, one on each side");
+const near = spread([ball({wide: 0.5}), ball({x: 0.2, wide: 0.5}), ball({x: 0.1, y: 3}), ball({x: 9, flat: true, wide: 1}), ball({x: 9.3})]);
+assert(near[1].x - near[0].x > 1.19 && near[2].x === 0.1 && near[4].x === 9.3, "things never stand inside each other, but may hang above or lie on a table");
+f = act([man({x: -2}), ball({x: -1}), ball({x: 1, y: 0.8, holds: true})], [{...none, do: "give", who: 0, what: 1, to: 2}], [0], 6, "lab");
+assert(Math.abs(moment(f, 6)[1].x - 1) < 0.02 && Math.abs(moment(f, 6)[1].y - 0.89) < 0.02, "a spoon given to a cup stays in it");
 const scales = {person: false, x: 1, z: 0, y: 0, wide: 0.5, tall: 0.6, mass: 1200, bounce: 0, grip: 1, air: 0, flat: true, gauge: "load"};
 const weigh = (mass) => moment(act([man({x: -2}), ball({x: -1, mass}), scales], [{...none, do: "give", who: 0, what: 1, to: 2}], [0], 6, "lab"), 6);
 assert(Math.abs(weigh(1)[1].y - 0.6) < 0.01 && Math.abs(weigh(1)[1].x - 1) < 0.05, "a thing given to the scales rests on them");
 assert(weigh(1)[2].reads > 0.05 && weigh(10)[2].reads > 3 * weigh(1)[2].reads, "the needle swings further for a heavier thing");
 f = act([ball({gauge: "level"})], [{...none, do: "grow", who: 0}], [0], 3, "lab");
 assert(moment(f, 3)[0].reads > 0.9 && moment(f, 3)[0].scale === 1, "a thermometer's reading rises, the thermometer does not grow");
+f = act([ball({gauge: "heat"}), ball({x: 2, light: true})], [{...none, do: "grow", who: 0}, {...none, do: "send", who: 0, to: 1}], [0, 2], 5, "lab");
+assert(moment(f, 5)[0].turn - moment(f, 4)[0].turn > 2.5 && moment(f, 2.5)[1].glow === 0 && moment(f, 5)[1].glow === 1, "heat speeds the particles; a lamp lights when the first packet arrives");
 f = act([ball({x: 6, grip: 0, bounce: 0.5})], [{...none, do: "roll", who: 0, power: 8}], [0], 3, "lab");
 assert(Math.max(...f.map((s) => s[0].x)) < 8.9 && moment(f, 3)[0].vx < 0, "a wall sends it back");
 """
@@ -73,6 +79,13 @@ def test_names_become_cast_numbers_and_impossible_beats_are_left_out():
               [{"do": "drop", "who": "Asha", "what": "salt", "to": "scales"}, {"do": "appear", "who": "kg card"}])[0]
     assert el["cast"][3]["name"] == "kg" and [(b["do"], b["who"], b["to"]) for b in el["beats"]] == [("give", 0, 2), ("appear", 3, -1)]
     assert play([{"name": "a", "is": "box"}, {"name": "A", "is": "ball"}], [{"do": "glow", "who": "a"}])[1]      # two of one name
+
+
+def test_small_things_stand_on_a_plinth_and_only_what_floats_floats():
+    el = play([{"name": "lamp", "is": "lamp", "x": 2, "up": 2}, {"name": "sun", "is": "sun", "x": -2, "up": 3}, {"name": "robot", "is": "robot", "up": 2},
+               {"name": "ball", "is": "ball", "x": 4, "up": 2}], [{"do": "glow", "who": "lamp"}, {"do": "drop", "who": "ball"}])[0]
+    assert [(c["y"], bool(c.get("stand"))) for c in el["cast"]] == [(vizlib.STAND, True), (3, False), (0, False), (2, False)]
+    assert play([{"name": "volcano", "is": "volcano"}], [{"do": "glow", "who": "volcano"}])[1]
 
 
 def test_every_prop_builds_and_every_action_belongs_to_someone():

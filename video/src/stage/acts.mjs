@@ -5,9 +5,23 @@
 //   beats: [{do, who, what, to, power}]   who/what/to: indexes into the cast, or -1
 export const DT = 1 / 120;
 export const WORLD = {moon: {g: 1.62, air: 0}, space: {g: 0, air: 0}};      // every other place: the Earth, with its air
-const EARTH = {g: 9.8, air: 1}, ROOMS = ["classroom", "lab", "server room"], WALL = 8.9;
+const EARTH = {g: 9.8, air: 1}, ROOMS = ["classroom", "lab", "server room", "kitchen", "living room", "workshop", "shop", "hospital"], WALL = 8.9;
 const HAND = 1.12, ARM = 0.45, FIXED = 1000;                    // hand height, reach; from FIXED kg on a thing cannot be moved
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+// neighbours that would stand inside each other are moved apart, half the way each; what lies on a table stays on it
+export const spread = (cast) => {
+  const all = cast.map((c) => ({...c})), inside = (a, b) => a.flat && !b.person && !b.stand && Math.hypot(a.x - b.x, a.z - b.z) < a.wide;
+  for (let n = 0; n < 30; n++) for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const a = all[i], b = all[j], need = a.wide + b.wide + (a.person || b.person ? 0.35 : 0.2), dx = b.x - a.x || 0.01, dz = b.z - a.z;
+    const over = Math.min(a.y + a.tall, b.y + b.tall) - Math.max(a.stand ? 0 : a.y, b.stand ? 0 : b.y);
+    if (over <= 0 || Math.hypot(dx, dz) >= need || inside(a, b) || inside(b, a)) continue;
+    const push = ((Math.sqrt(Math.max(0, need * need - dz * dz)) - Math.abs(dx)) / 2) * Math.sign(dx);
+    a.x -= push;
+    b.x += push;
+  }
+  return all;
+};
 
 export const act = (cast, beats, starts, total, place) => {
   const {g, air} = WORLD[place] || EARTH;
@@ -61,11 +75,12 @@ export const act = (cast, beats, starts, total, place) => {
     if (b.do === "appear") who.size = 1;
     if (b.do === "vanish") who.size = 0;
     if (b.do === "grow" || b.do === "shrink") {
-      if (who.gauge === "level") who.want = b.do === "grow" ? 1 : -1;      // a thermometer's reading moves, not the thermometer
+      if (["level", "dial", "heat"].includes(who.gauge)) who.want = b.do === "grow" ? 1 : -1;      // a thermometer's reading moves, not the thermometer
       else who.size = b.do === "grow" ? 1.6 : 0.55;
     }
     if (b.do === "spin") who.rate = power || 3;
     if (b.do === "glow") who.lit = t;
+    if (b.do === "send" && to && to.light) to.lit = to.lit ?? t + 1.1;      // the first packet arrives: it lights, and stays lit
     if (who.person || !thing) return;
     if (b.do === "drop") loose(thing);
     if (b.do === "lift") { loose(thing); thing.rise = Math.max(thing.y + 0.3, power || 1.5); }
@@ -131,7 +146,9 @@ export const act = (cast, beats, starts, total, place) => {
             const side = [0, 1, -1][all.filter((o) => o.on === to).length % 3];
             loose(what);
             what.on = to;
-            what.put = {x: to.x + side * to.wide * 0.55, z: to.z, y: to.flat ? top(to) : Math.max(what.y, top(to)), t};
+            const by = Math.sign(p.x - to.x) || 1;                 // on top of what is flat, into a cup or a pot, else down beside it
+            what.put = to.flat ? {x: to.x + side * to.wide * 0.55, z: to.z, y: top(to), t} : to.holds ? {x: to.x, z: to.z, y: to.y + 0.3 * to.tall, t, stay: true}
+              : {x: to.x + by * (to.wide + what.wide + 0.05), z: to.z, y: to.y, t, stay: true};
           }
         }
       } else if (!k.done && since > (k.do === "lift" ? 1e9 : 0.7)) {
@@ -155,6 +172,10 @@ export const act = (cast, beats, starts, total, place) => {
     if (k.do === "catch" && what.by < 0 && apart(p, what) < ARM + 0.25 && Math.abs(what.y - HAND) < 0.45) {
       take(p, what);
       k.do = "hold";
+    }
+    if (k.do === "point" && to && to.wired && !k.there) {        // a switch or a meter is touched, so they go to it
+      if (walk(p, ...near(p, to, to.wide + 0.5), 1.8)) k.there = true;
+      return;
     }
     p.vx = p.vz = 0;
     const at = k.do === "catch" ? what : to || (what !== p && what);
@@ -191,9 +212,9 @@ export const act = (cast, beats, starts, total, place) => {
       }
       b.reads += (b.want - b.reads) * Math.min(1, 3 * DT);
       b.scale += (b.size - b.scale) * Math.min(1, 6 * DT);
-      b.turn += b.rate * DT;
+      b.turn += (b.gauge === "heat" ? Math.max(0.12, 1 + 2 * b.reads) : b.rate) * DT;      // hotter particles fly faster
       b.jolt = Math.max(0, b.jolt - DT / 1.2);
-      b.glow = b.lit != null ? clamp((t - b.lit) / 0.3) * (0.7 + 0.3 * Math.sin((t - b.lit) * 5)) : b.hit != null ? Math.max(0, 1 - (t - b.hit) / 0.4) : 0;
+      b.glow = b.lit != null ? clamp((t - b.lit) / 0.3) * (b.light ? 1 : 0.7 + 0.3 * Math.sin((t - b.lit) * 5)) : b.hit != null ? Math.max(0, 1 - (t - b.hit) / 0.4) : 0;
       if (b.by >= 0) {                                           // carried: in the hands, in front of the chest
         const p = all[b.by], q = Math.min(1, 9 * DT), reach = ARM + b.wide * 0.6;
         const up = p.task && p.task.do === "lift" ? 0.28 : 0;
@@ -220,7 +241,7 @@ export const act = (cast, beats, starts, total, place) => {
       if (b.put) {                                               // hands lower it into place
         const q = Math.min(1, 9 * DT), over = t - b.put.t < 0.25 ? 0.1 : 0;
         b.x += (b.put.x - b.x) * q; b.z += (b.put.z - b.z) * q; b.y += (b.put.y + over - b.y) * q;
-        if (t - b.put.t > 0.8) { b.y = b.put.y; b.vx = b.vy = b.vz = 0; b.put = null; }
+        if (t - b.put.t > 0.8) { b.y = b.put.y; b.vx = b.vy = b.vz = 0; b.hung = !!b.put.stay; b.put = null; }
         return;
       }
       if (b.rise) { b.y += (b.rise - b.y) * Math.min(1, 2 * DT); return; }
