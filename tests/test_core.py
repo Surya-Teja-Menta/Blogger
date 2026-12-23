@@ -1219,7 +1219,7 @@ def test_video_plan_shapes_the_script_and_acts_become_stings():
     assert brief["style"] == "story" and brief["minutes"] == 4 and brief["maths"]
     assert check_brief(None, "education")["style"] == "education"          # a failed plan keeps the asked style
     assert check_brief({"minutes": "lots"}, "news")["minutes"] == 4.0
-    assert check_brief({"minutes": "lots"}, "education")["minutes"] == 9.0 and check_brief({"minutes": 30}, "auto")["minutes"] == 12
+    assert check_brief({"minutes": "lots"}, "education")["minutes"] == 10 and check_brief({"minutes": 30}, "auto")["minutes"] == 20
 
     class FakeLLM:
         def complete_json(self, prompt, **kw):
@@ -1981,31 +1981,13 @@ def test_no_empty_boxes_words_in_formulas_keep_spaces_and_the_level_reaches_the_
     advanced, _ = video.shape_prompt({**brief, "level": "advanced"}, "education", "CLT", "(none)")
     assert "complete beginners" in basic and "complete beginners" not in advanced and "full picture" in advanced
     assert "never symbol by symbol" in basic
-
-
-def test_the_comedy_pass_lands_jokes_but_never_changes_numbers_or_repeats_a_joke():
-    from blogwriter.config import Settings
-    from blogwriter.video import VideoMaker
-    lines = ["Thirty orders make one average.", "The bell gets narrower.", "Pizza takes 30 minutes.",
-             "The spread shrinks.", "That is the theorem."]
-
-    class FakeLLM:
-        def complete_json(self, prompt, **kw):
-            if prompt.startswith("You are the story editor"):    # the story check: nothing to fix
-                return {}
-            assert "deadpan" in prompt and "pizza" in prompt
-            return {"lines": ["Thirty orders make one average. Democracy, but for numbers.",     # a joke: kept
-                              "The bell gets narrower. Democracy, but for numbers.",            # the same joke: no
-                              "Pizza takes 45 minutes. Allegedly.",                             # a changed number: no
-                              "The spread shrinks. " + "very " * 60,                            # far too long: no
-                              "That is the theorem... no applause needed."]}                    # kept
-    plan = {"scenes": [{"narration": l} for l in lines]}
-    logs = []
-    VideoMaker(Settings(), FakeLLM(), log=logs.append).punch_up(plan, {"examples": "pizza delivery"})
-    got = [s["narration"] for s in plan["scenes"]]
-    assert got == ["Thirty orders make one average. Democracy, but for numbers.", "The bell gets narrower.",
-                   "Pizza takes 30 minutes.", "The spread shrinks.", "That is the theorem... no applause needed."]
-    assert "2 of 5 lines punched up" in logs[-1]
+    # the depth is the same for every subject; the planner names the viewer and the kind of practice
+    jee, _ = video.shape_prompt(video.check_brief({"maths": True, "audience": "Students preparing for JEE Advanced"}, "education", "advanced"),
+                                "education", "Physics: vectors", "(none)")
+    design = video.check_brief({"audience": "Engineers before an interview", "practice": "cases"}, "concept")
+    other, _ = video.shape_prompt(design, "concept", "System Design: caching", "(none)")
+    assert "JEE Advanced" in jee and "worked problems" in jee and "before an interview." in other and "real situations" in other and "JEE" not in other
+    assert video.check_brief({"minutes": 9}, "education", "advanced")["minutes"] == video.DEEP_MINUTES
 
 
 def test_numbers_said_in_words_count_and_a_formula_inside_a_box_is_its_content():
@@ -2131,6 +2113,9 @@ def test_cloning_that_would_take_too_long_is_stopped(monkeypatch, tmp_path):
     monkeypatch.setenv("CLONE_BUDGET_MINUTES", "0.001")             # far less than the projected time
     assert video.clone_with_budget(sys.executable, "spec", "ref", ["a line of narration"] * 10, logs.append) is True
     assert any("): stopped" in m for m in logs)
+    logs.clear()                                     # a second try stops at its limit; what it finished counts
+    assert video.clone_with_budget(sys.executable, "spec", "ref", ["a line"] * 10, logs.append, 0.003) is True
+    assert "the others stay as they were" in logs[-1]
     monkeypatch.setenv("CLONE_BUDGET_MINUTES", "60")
     logs.clear()
     assert video.clone_with_budget(sys.executable, "spec", "ref", ["a line"] * 10, logs.append) is False
@@ -2267,7 +2252,7 @@ def test_a_course_is_planned_sized_and_handed_out_in_waves(tmp_path, monkeypatch
                {"title": "Linear regression", "key_ideas": ["line", "error"], "maths": True, "minutes": 40}]},
                {"title": "Optimisation", "lessons": [{"title": "Gradient descent", "maths": True}]}]}
     course = c.plan("Machine Learning", "basic", "", lambda *a, **k: raw)
-    assert [x["id"] for x in course["lessons"]] == ["L01", "L02", "L03"] and course["lessons"][1]["minutes"] == 12
+    assert [x["id"] for x in course["lessons"]] == ["L01", "L02", "L03"] and course["lessons"][1]["minutes"] == 20
     c.save(course)
     ctx = c.context(c.load("machine-learning"), "L02")
     assert ctx["number"] == 2 and ctx["total"] == 3 and ctx["previous"][0]["title"] == "What is a model"

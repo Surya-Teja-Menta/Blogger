@@ -7,7 +7,7 @@ The course covers the full Physics syllabus of JEE Main 2026 (NTA) and JEE Advan
 - **Part 21** goes beyond JEE: relativity, quantum physics and the universe, the topics people search for out of
   curiosity.
 
-Each line is one idea for an 8 to 12 minute lesson, and each lesson builds only on earlier ones. The lessons are
+Each line is one idea for an 10 to 20 minute lesson, and each lesson builds only on earlier ones. The lessons are
 researched and written by the pipeline; no textbook or coaching text is used.
 
 How to run one: Actions > Make a video, then paste ONE line as the topic. Use style `education` and level `advanced`

@@ -36,3 +36,17 @@ def test_a_broken_reply_changes_nothing():
     for bad in (None, [], {"errors": [{"line": "x"}]}, {"errors": "no"}):
         scenes, beats = script()
         assert truth.correct(lambda *a, **k: bad, scenes, beats, "Speed", lambda m: None) == 0 and (scenes, beats) == script()
+
+
+def test_a_wrong_step_in_a_worked_problem_is_corrected_but_its_formula_must_still_typeset():
+    step = r"v = \frac{20}{4} = 6"
+    for old, new, want in (("= 6", "= 5", r"v = \frac{20}{4} = 5"), (r"\frac{20}{4}", "20/4", step)):
+        def reply(prompt, **kw):
+            if "strict university examiner" in prompt:
+                n = next(int(ln.split(".")[0]) for ln in prompt.split("\n") if ln.endswith(step))
+                return {"errors": [{"line": n, "wrong": "20/4", "old": old, "new": new}]}
+            pairs = json.loads(prompt[prompt.index("["):prompt.rindex("]\nReply") + 1])
+            return {"answers": [{"pair": 0, "true": "A" if pairs[0]["A"] != step else "B"}]}
+        scenes = [{"headline": "", "narration": "", "steps": [{"tex": step, "note": ""}]}]
+        truth.correct(reply, scenes, [], "Speed", lambda m: None)
+        assert scenes[0]["steps"][0]["tex"] == want

@@ -293,6 +293,12 @@ def _tree() -> List[dict]:
         (0.75, (0, 2.1, 0)), (0.55, (-0.55, 1.8, 0.1)), (0.55, (0.55, 1.85, -0.1)), (0.5, (0.1, 1.8, 0.5)), (0.5, (0, 2.6, 0)))]
 
 
+def _open_box(w: float, h: float, d: float, y: float, material: str) -> List[dict]:
+    """A floor and four walls, open at the top: what is put in it is seen."""
+    return [_part("box", (w, 0.05, d), (0, y, 0), material)] + [_part("box", (w, h, 0.05), (0, y + h / 2, z), material) for z in (-d / 2, d / 2)] + [
+        _part("box", (0.05, h, d), (x, y + h / 2, 0), material) for x in (-w / 2, w / 2)]
+
+
 def _bicycle() -> List[dict]:
     wheels = [_part("torus", (0.42, 0.03), (x, 0.45, 0), "rubber") for x in (-0.65, 0.65)] + [
         _part("box", (0.8 if a % 2 else 0.02, 0.02 if a % 2 else 0.8, 0.01), (x, 0.45, 0), "chrome") for x in (-0.65, 0.65) for a in (0, 1)]
@@ -368,7 +374,14 @@ PROPS: Dict[str, dict] = {
     "box": _prop(lambda: [_part("box", (1, 0.9, 1), (0, 0.45, 0), "wood"), _part("box", (0.16, 0.92, 1.02), (0, 0.45, 0), "fat")], 0.6, 20, 0.1, 0.06),
     "heavy box": _prop(lambda: [_part("box", (1, 1, 1), (0, 0.5, 0), "cast iron"), _part("box", (1.03, 0.12, 1.03), (0, 0.15, 0), "yellow paint"),
                                 _part("box", (1.03, 0.12, 1.03), (0, 0.85, 0), "yellow paint")], 0.8, 90, 0.1, 0.06),
-    "cart": _prop(lambda: [_part("box", (1.1, 0.35, 0.7), (0, 0.45, 0), "blue paint")] + _wheels((-0.38, 0.38), 0.32, 0.16), 0.55, 25, 0.5, 0.01),
+    "cart": _prop(lambda: _open_box(1.1, 0.26, 0.7, 0.32, "blue paint") + _wheels((-0.38, 0.38), 0.32, 0.16) + [
+        _rod((-0.55, 0.55, z), (-0.8, 1.0, z), 0.025, "chrome") for z in (-0.3, 0.3)] + [_rod((-0.8, 1.0, -0.3), (-0.8, 1.0, 0.3), 0.03, "black plastic")], 0.9, 25, 0.5, 0.01, holds=0.5),
+    "basket": _prop(lambda: _open_box(1.2, 0.4, 0.9, 0.05, "wood") + [_part("torus", (0.56, 0.03), (0, 0.42, 0), "wood")], 0.5, 4, holds=0.45),
+    "vase": _prop(_one("lathe", (1.2,), (0, 0.6, 0), "ceramic", path=[0.24, 0.36, 0.42, 0.34, 0.18, 0.14, 0.22]), 0.4, 1),
+    "plant": _prop(lambda: [_part("lathe", (0.5,), (0, 0.25, 0), "copper", path=[0.24, 0.3, 0.34])] + [
+        _part("lathe", (0.9,), (0.2 * math.cos(a), 0.85, 0.2 * math.sin(a)), "green paint", path=[0.02, 0.1, 0.12, 0.08, 0.01], rot=[25 * math.sin(a), 0, -25 * math.cos(a)])
+        for a in [k * math.pi / 3 for k in range(6)]], 0.6, 3),
+    "orange": _prop(_one("sphere", (0.5,), (0, 0.5, 0), "copper"), 0.16, 0.2, 0.2, 0.1, round=True),
     "car": _prop(_car, 1.4, 900, 0.2, 0.02), "house": _prop(_house, 3.6, 9000), "table": _prop(_table, 0.8, 1200, flat=True),
     "laptop": _prop(lambda: [_part("box", (1.2, 0.05, 0.8), (0, 0.03, 0), "aluminium"), _part("box", (1.05, 0.02, 0.4), (0, 0.06, -0.1), "black plastic"),
                              _part("box", (1.2, 0.8, 0.04), (0, 0.44, -0.44), "aluminium", rot=[-12, 0, 0]),

@@ -864,6 +864,9 @@ def check(raw, scene: dict, verified: Callable[[str, str], bool], tex_ok: Callab
     if hit:                               # pieces on top of each other read badly; the shot keeps its other picture
         why.append(f"{describe(out[hit[0]])} and {describe(out[hit[1]])} overlap; move them apart")
         return None
+    for el in out:                        # the formulas a 3D story shows belong to the shot, not to one version of it
+        if el["type"] == "play" and scene.get("board"):
+            el["board"] = scene["board"]
     return {"elements": out}
 
 
@@ -952,6 +955,8 @@ def timed(d: Optional[dict], words: List[tuple], frames: int, fps: int, lead: in
         if el["type"] in ("stage", "play"):         # a 3D story: each action starts on the word that names it
             el["at"] = lead
             el["beats"] = [{**b, "at": frame_of(re.sub(r"[^\w'-]", "", b.get("when", "")).lower())} for b in el.get("beats", [])]
+            if el.get("board"):
+                el["board"] = [{**b, "at": frame_of(b["when"]) or lead} for b in el["board"]]
         for motion in MOTIONS:
             if el.get(motion):
                 m = dict(el[motion])

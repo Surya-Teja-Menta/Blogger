@@ -6,7 +6,7 @@ The course covers the full Chemistry syllabus of JEE Main 2026 (NTA) and JEE Adv
   134 lessons are in both exams. Lessons only in one exam are listed under each part heading.
 - **Part 27** goes beyond JEE: batteries, fireworks, cooking and new materials, the topics people search for out of curiosity.
 
-Each line is one idea for an 8 to 12 minute lesson, and each lesson builds only on earlier ones. The lessons are
+Each line is one idea for an 10 to 20 minute lesson, and each lesson builds only on earlier ones. The lessons are
 researched and written by the pipeline; no textbook or coaching text is used.
 
 How to run one: Actions > Make a video, then paste ONE line as the topic. Use style `education` and level `advanced`

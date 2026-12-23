@@ -25,6 +25,7 @@ from urllib.parse import quote, unquote
 
 import requests
 
+from . import problems as worked
 from . import sound
 from .config import Settings
 from .critic import review, summary
@@ -81,10 +82,12 @@ For each line say how it should SOUND and whether it earns an on-screen reaction
   mindblown (a real surprise), sweat (something scary), eyeroll (jargon or a cliche), slowclap (mock praise).
 Lines (JSON): {lines}
 Reply with JSON: {{"tones": [exactly {n} strings], "reacts": [exactly {n} strings]}}"""
-LESSON_MINUTES = 8          # a lesson or concept video is never planned shorter (the owner: 8 to 12 minutes)
+LESSON_MINUTES = 10         # a lesson or concept video is never planned shorter ...
+DEEP_MINUTES = 14          # ... an advanced one not shorter than this ...
+MAX_MINUTES = 20           # ... and none longer (the owner, 2026-12-23: past 12 minutes is fine when the depth needs it)
 LONG_MINUTES = 6          # from this length a script is written part by part (one request comes back too short)
 SHOTS_PER_REQUEST = 14    # the most shots one request is asked to write (asked for 70 at once, a model returns ~18)
-MAX_SCENES = 110          # shots in one video
+MAX_SCENES = 220          # shots in one video
 DIAGRAM_MAX = 18          # bespoke diagrams per video (each costs several vision-model calls) ...
 DIAGRAM_MAX_LONG = 30     # ... and in a long video, where most shots are pictures of the idea
 CHECK_PAUSE = 3.0         # seconds of silence in a "check" shot for the viewer to think before the answer
@@ -135,7 +138,7 @@ Facts available (short):
 Reply with JSON:
 {{"style": one of {styles} ({style_rule}),
   "structure": "one sentence naming the shape you chose and why it suits this subject",
-  "acts": [{{"title": "2 to 4 words", "job": "what this part does for the viewer"}}] (2 to 5 parts),
+  "acts": [{{"title": "2 to 4 words", "job": "what this part does for the viewer"}}] ({parts} parts),
   "opening": "how the first 10 seconds hook the viewer",
   "ending": "how the last shot lands (the answer, a twist, a callback to the opening)",
   "tone": "3 to 5 words",
@@ -153,9 +156,14 @@ Reply with JSON:
   "examples": "2 to 4 everyday real-life situations the viewer has lived that make this subject concrete (from food,
     phones, traffic, sport, exams, shopping, queues, weather...), the first one strong enough to run through the
     whole video",
-  "minutes": a number: 8 to 12 for an education or concept video (every idea taught properly, with pictures, a worked
-    example and a check), 3 to 8 otherwise,
-  "maths": true if the subject has formulas worth teaching, else false}}"""
+  "minutes": a number: {minutes} for an education or concept video (as long as teaching every idea of THIS subject
+    properly takes, with pictures and worked examples, never padded), 3 to 8 otherwise,
+  "maths": true if the subject has formulas worth teaching, else false,
+  "audience": "who needs this subject most, what they are preparing for and what they must be able to do after the video, in one sentence (this
+    channel's Physics, Maths and Chemistry lessons: students preparing for JEE Main, JEE Advanced and the IITs; for any other subject work it
+    out: a university exam, a system design or ML interview, UPSC, real work, their own life)",
+  "practice": "problems" if the subject is practised by questions with one exact answer, "cases" if by reasoning through real situations
+    (design decisions, historical causes, human behaviour)}}"""
 
 SHAPE = """You are the head writer of {persona}. Write the script and direct the visuals of a {minutes} minute
 video built ONLY from these verified facts. This video has its own voice: {narrator} Keep that voice in every
@@ -376,13 +384,13 @@ OUTLINE = """
 THIS IS A LONG VIDEO, so plan it before writing it: about [minutes] minutes, [words] spoken words, [shots] shots.
 Break it into the parts of the plan, in order: ONE entry in "parts" for EACH part of the plan (never a single part
 for the whole video), and each part into beats. One beat is one thing the viewer SEES and learns (it becomes one or
-two shots), written as its shot kind and what it shows, e.g. "graph: the cost as w slides, its lowest point marked"
+two shots), written as its shot kind and what exactly it shows (the real thing, the numbers, the formula), e.g. "graph: the cost as w slides, its lowest point marked"
 or "check: which way does w move if the slope is negative?". About [shots] beats in all.
 Reply with JSON: {"title": "YouTube title, max 70 characters, in two parts: the topic's key terms first, as a student would search for them, then a short hook in this form: <<HOOK>>; the hook opens a curiosity gap - it names the payoff, the stakes or the surprise and makes a scroller need the answer, its words chosen for the most pull, but honest (the video delivers it), no ALL CAPS, no emoji, no fake shock",
  "thumb_text": "3 or 4 words for the thumbnail: the most curiosity-driving words (the payoff, the tension or the surprise), never a flat label", "thumb_highlight": "1 word of thumb_text",
  "description": "2 or 3 plain sentences on what the video covers; the first sentence starts with the viewer's own question or the surprising point, never with We walk through, In this video, Learn or Discover", "tags": ["8 to 12 search tags"],
  "outro": "the closing sentences described above",
- "parts": [{"title": "2 to 4 words", "beats": ["kind: what this beat shows and teaches", "..."]}]}"""
+ "parts": [{"title": "2 to 4 words", "beats": ["kind: what this beat shows and teaches", "..."]}]}[practice]"""
 ACT = """
 
 THE OUTLINE OF THE WHOLE VIDEO:
@@ -485,26 +493,9 @@ Fix each problem with the smallest change:
 Report only clear problems: a good script gets empty lists.
 Reply with JSON: {"issues": [{"shot": n, "type": "repeat|contradiction|order|unanswered|gap|jump|filler|ending",
 "what": "one line"}], "edits": [...]}"""
-PUNCH = """You are the comedy writer of a science channel whose narrator is dry, deadpan and sarcastic: a teacher who has
-heard every wrong answer and finds them all hilarious, warm underneath. These are the narration lines of one lesson,
-one per shot, in order. Punch them up so the sarcasm is UNMISTAKABLE when a calm voice reads them aloud.
-- About one line in three gets a real joke, written for THAT line: a deadpan aside, ironic understatement, mock
-  praise, a jab at the obvious wrong intuition, at jargon or at the subject's scary reputation, an everyday
-  absurdity, or a callback to the running example ({examples}). A joke that could sit in any other video is not good
-  enough: no catchphrases, no stock lines, never the same joke twice.
-  The standard, from a lesson on gravity (do not reuse it): "Drop a hammer and a feather on the Moon and they land
-  together. Galileo predicted it four centuries ago. Physics teachers have not stopped bringing it up since."
-- Timing: the punchline comes LAST, after a full stop or an ellipsis, and is short (under 12 words).
-- The other lines may get a sharper, wittier wording, but stay calm; never two jokes in a row.
-- Never mock the viewer, a real person or a group. A joke never replaces the explanation: every line still teaches
-  exactly what it taught, in simple everyday words.
-- Keep every number, name, symbol and technical term a line has; add no new numbers, names or facts. No line over
-  55 words; the first line stays a hook of at most 28 words.
-Lines (JSON): {lines}
-Reply with JSON: {{"lines": [exactly {n} strings, in the same order]}}"""
 EXPAND = """These are the narration lines of an explainer video, one per shot, in order. The video is too short:
 together they should run about {total} spoken words, but they have {have}. Rewrite every line so it explains more:
-say what the viewer is watching, why it matters and what it means, in the same voice. Keep each line's meaning
+the reason behind it, what the viewer is watching and what it means, in the same voice, never filler. Keep each line's meaning
 and its place in the story, keep every symbol and term it names (in the same order), and add no new numbers,
 names or facts. The first line stays a hook of at most 28 words; no line is longer than 55 words.
 Lines (JSON): {lines}
@@ -566,6 +557,7 @@ async def _speak(text: str, voice: str, path: str, gate: asyncio.Semaphore) -> L
 
 
 VOICE_SAMPLE_KEY = "voices/narrator.m4a"     # the owner's recording, in the private storage bucket (never in git)
+RETAKE_MINUTES = 60          # for speaking weak lines again: a long video must still fit in the job's 330 minutes
 CLONE_TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clone_voice.py")
 
 
@@ -618,11 +610,13 @@ def voice_sample(settings: Settings, job: str, log: Callable[[str], None]) -> Op
             os.remove(raw)                       # the recording is not kept in the job folder (or its artifacts)
 
 
-def clone_with_budget(python: str, spec: str, ref: str, texts: List[str], log: Callable[[str], None]) -> bool:
+def clone_with_budget(python: str, spec: str, ref: str, texts: List[str], log: Callable[[str], None],
+                      limit: float = 0) -> bool:
     """Run the cloning tool, watching its progress: once a few lines are done, the time for the whole narration is
     projected from them, and if it would exceed CLONE_BUDGET_MINUTES (default 150) the tool is stopped, so the
     whole video speaks in the standard voice instead (never half one voice and half another). Returns True when
-    stopped that way. The measured speed is logged either way."""
+    stopped that way. The measured speed is logged either way.
+    limit: minutes after which it is stopped whatever it has done (a second try, where the lines done so far count)."""
     budget = float(os.environ.get("CLONE_BUDGET_MINUTES") or 150) * 60
     total = sum(len(t) for t in texts) or 1
     t0, ready, aborted = time.time(), None, False
@@ -643,7 +637,12 @@ def clone_with_budget(python: str, spec: str, ref: str, texts: List[str], log: C
             k = int(m.group(1))
             done = sum(len(t) for t in texts[:k]) or 1
             projected = (time.time() - ready) / done * total
-            if k >= min(4, len(texts)) and projected > budget:
+            if limit and k < len(texts) and time.time() - ready > limit * 60:
+                log(f"[voice] {k} of {len(texts)} lines spoken again in {limit:g} min: the others stay as they were")
+                proc.kill()
+                aborted = True
+                break
+            if not limit and k >= min(4, len(texts)) and projected > budget:
                 log(f"[voice] cloning would take about {projected / 60:.0f} min for {len(texts)} lines (budget "
                     f"{budget / 60:.0f}): stopped")
                 proc.kill()
@@ -659,9 +658,9 @@ def clone_with_budget(python: str, spec: str, ref: str, texts: List[str], log: C
 
 
 def clone_here(python: str, jobs: List[tuple], which: List[int], settings: Settings, job: str,
-               log: Callable[[str], None], tones: Optional[List[str]] = None) -> Optional[Dict[int, dict]]:
+               log: Callable[[str], None], tones: Optional[List[str]] = None, limit: float = 0) -> Optional[Dict[int, dict]]:
     """The lines `which` cloned on this machine (within the time budget). {line: result}; None when the sample is
-    missing or the budget stopped it."""
+    missing or the budget stopped it. limit: see clone_with_budget; the lines done by then are returned."""
     ref = voice_sample(settings, job, log)
     if not ref:
         return None
@@ -670,7 +669,7 @@ def clone_here(python: str, jobs: List[tuple], which: List[int], settings: Setti
         with open(spec, "w", encoding="utf-8") as f:
             json.dump([{"text": jobs[k][0], "tone": (tones or [""] * len(jobs))[k], "out": jobs[k][2][:-4] + ".clone.wav"}
                        for k in which], f, ensure_ascii=False)
-        if clone_with_budget(python, spec, ref, [jobs[k][0] for k in which], log):
+        if clone_with_budget(python, spec, ref, [jobs[k][0] for k in which], log, limit) and not limit:
             return None
         with open(spec, encoding="utf-8") as f:
             return dict(zip(which, json.load(f)))
@@ -746,10 +745,11 @@ def speak_cloned(jobs: List[tuple], settings: Settings, job: str, log: Callable[
             # missing word or a hiss does)
             log(f"[voice] {len(weak)} line(s) still have words the checks could not get right or hiss "
                 f"({sum(hissy(items[k]) for k in weak)} hissy): spoken again with more takes")
+            weak.sort(key=lambda k: rank(items[k]), reverse=True)        # the worst first: the time may not reach them all
             before = os.environ.get("CLONE_TAKES")
             os.environ["CLONE_TAKES"] = "16"
             try:
-                again = clone_here(python, jobs, weak, settings, job, log, tones) or {}
+                again = clone_here(python, jobs, weak, settings, job, log, tones, RETAKE_MINUTES) or {}
             finally:
                 if before is None:
                     os.environ.pop("CLONE_TAKES", None)
@@ -1807,14 +1807,48 @@ def lesson_text(lesson: Optional[dict]) -> str:
 
 
 LEVEL_RULES = {
-    "basic": "\n- AUDIENCE: complete beginners. Everyday words only, no proofs, history in one line at most. Leave out "
-             "advanced generalisations, technical conditions and the names of later theorems unless the idea cannot "
-             "be understood without them: depth comes from pictures and examples, not jargon.",
-    "intermediate": "\n- AUDIENCE: viewers who know the basics. Name the key conditions and at most one generalisation "
-                    "that matters; proofs only as intuition.",
-    "advanced": "\n- AUDIENCE: viewers who want the full picture: the conditions, the generalisations and a sketch of "
-                "why it is true are all welcome.",
+    "basic": "\n- LEVEL: complete beginners. Everyday words only, no proofs, no advanced generalisations: depth comes from "
+             "pictures, reasons and examples, not jargon. The problems stay easy.",
+    "intermediate": "\n- LEVEL: viewers who know the basics. Name the key conditions; show the key steps of a derivation, with the "
+                    "reason for each.",
+    "advanced": "\n- LEVEL: the full picture, up to the hardest questions this viewer will ever meet: complete derivations, the "
+                "generalisations and the limiting cases.",
 }
+DEPTH = """
+- THE VIEWER: {audience} They may meet the subject here for the first time, and must be able to USE it afterwards; the lesson must
+  be worth more to them than an hour of notes. Go deep AND stay clear: start from zero, in simple words, then climb one small step at
+  a time. Depth is never a harder word; it is the next "but why?" answered.
+- COVER every idea the subject's name promises, each one fully before the next: what it is (seen happening), why it is so
+  (the reason, each step in plain words), when it holds and when it breaks, and how it connects to the idea before. Nothing important is only
+  mentioned, and what this viewer must know by heart is shown on screen.
+- PRACTICE: {practice} They are named in the outline and are the only ones: never solve one before its beat, never solve one twice.
+- TRAPS: the two or three mistakes good learners really make here: the tempting wrong step, what goes wrong, the habit that prevents it.
+- STAY ON THE SUBJECT: every shot serves exactly the subject as asked. No tour of the wider field, no filler, no idea said twice.
+- The LAST part is a one-minute revision: the key results, their conditions, the traps. No new idea and no problem in it.
+- Never say a question is from a real past paper or interview, and never promise marks, a job or what will come."""
+PRACTICE = {
+    "problems": "three or four worked problems of rising difficulty, from a direct one to one that combines several ideas, each right after the "
+                "idea it uses: the situation, the thinking, the working, the check.",
+    "cases": "three or four real situations to reason through, of rising difficulty, each right after the idea it uses: the situation, the "
+             "thinking, the decision or explanation and why the alternatives lose, the check.",
+}
+
+
+AUDIENCE = "Someone who needs this subject for an exam, an interview or real work."
+LESSONS = ("education", "concept")      # the styles that teach: deep, practised and told mostly in 3D
+KEEP_DEPTH = """
+THIS LESSON IS FOR SERIOUS LEARNERS. Simple words, full depth: never drop or water down a reason, a step, a condition, a value, a
+symbol or a correct technical term, never swap a term for a loose everyday word that means something else, never make a line shorter in what
+it teaches, and add no jokes."""
+KEEP_PROBLEMS = """
+THIS LESSON IS FOR SERIOUS LEARNERS: the worked problems and cases (situation, thinking, working, check, trap) and the revision in the last part
+are there on purpose, so they are never repeats or filler. Cut only jokes and empty remarks; a missing reason or step is a "gap"."""
+
+
+def depth_text(brief: dict) -> str:
+    """Who the lesson is for and how deep it goes: the planner and the writer both read it."""
+    return LEVEL_RULES.get(brief.get("level") or "intermediate", "") + DEPTH.format(
+        audience=brief.get("audience") or AUDIENCE, practice=PRACTICE[brief.get("practice") or "cases"])
 
 
 WELCOME = ("""The video does NOT dive straight into the lesson, and it does NOT start with a story or a joke. It gives the
@@ -1899,7 +1933,7 @@ def shape_prompt(brief: dict, style: str, title: str, facts: str, lesson: Option
         if not quizzes_on():
             text += '\n- NO QUIZ in this video: no "check" shots at all; skip step (7) and go on to the recap.'
     if style in ("education", "concept"):
-        text += LEVEL_RULES.get(brief.get("level") or "intermediate", "")
+        text += depth_text(brief)
     if style in ("education", "concept", "story"):          # whatever style "auto" lands on for a subject
         text += REAL_WORLD + technique_text(title, facts)
     text += lesson_text(lesson)
@@ -1917,7 +1951,7 @@ CODE_SHOTS = """
   Show no other code and describe no other program."""
 
 
-def check_brief(raw, style: str) -> dict:
+def check_brief(raw, style: str, level: str = "intermediate") -> dict:
     """The plan as the writer can use it; anything missing gets a neutral default, never a fixed template."""
     raw = raw if isinstance(raw, dict) else {}
     if style not in VIDEO_STYLES:
@@ -1927,7 +1961,7 @@ def check_brief(raw, style: str) -> dict:
         if isinstance(a, dict) and str(a.get("title", "")).strip():
             acts.append({"title": " ".join(str(a["title"]).split()[:4]), "job": str(a.get("job", ""))[:160]})
     try:
-        minutes = min(12.0, max(2.0, float(raw.get("minutes", 9 if style == "education" else 4))))
+        minutes = min(float(MAX_MINUTES), max(2.0, float(raw.get("minutes", 9 if style == "education" else 4))))
     except (TypeError, ValueError):
         minutes = 9.0 if style == "education" else 4.0
 
@@ -1936,12 +1970,14 @@ def check_brief(raw, style: str) -> dict:
     narrator = s("narrator", "a curious guide who works things out alongside the viewer.")
     if style == "education" and not re.search(r"sarcas|deadpan|dry wit|wry", narrator, re.I):
         narrator = narrator.rstrip(". ") + ". Dry, deadpan and sarcastic in tone, but warm."    # the lesson voice
-    return {"style": style, "acts": acts[:5] or [{"title": "The story", "job": "tell it from start to finish"}],
+    return {"style": style, "acts": acts[:8] or [{"title": "The story", "job": "tell it from start to finish"}],
             "structure": s("structure", "whatever shape makes this subject clearest"),
             "opening": s("opening", "a question or a surprising fact the viewer already half-wonders about."),
             "ending": s("ending", "answer the opening question in one sentence."),
             "tone": s("tone", "clear, curious, warm"), "mood": s("mood", ""), "sound": s("sound", ""),
-            "minutes": max(LESSON_MINUTES, minutes) if style in ("education", "concept") else minutes,
+            "level": level, "audience": s("audience", AUDIENCE).rstrip(". ") + ".",
+            "practice": raw.get("practice") if raw.get("practice") in PRACTICE else "problems" if raw.get("maths") else "cases",
+            "minutes": max(DEEP_MINUTES if level == "advanced" else LESSON_MINUTES, minutes) if style in ("education", "concept") else minutes,
             "narrator": narrator,
             "device": s("device", "one running example that grows with every shot."),
             "examples": s("examples", "an everyday situation the viewer has lived, chosen for this subject"),
@@ -1998,24 +2034,32 @@ class VideoMaker:
         self.log = log
 
     # ---- script ---------------------------------------------------------------------------------------
-    def brief(self, title: str, facts: List[dict], style: str, lesson: Optional[dict] = None) -> dict:
+    def brief(self, title: str, facts: List[dict], style: str, lesson: Optional[dict] = None,
+              level: str = "intermediate") -> dict:
         """Plan this video's own shape (structure, parts, opening, ending, tone, mood) before writing it. A course
         lesson brings its goal, what it must cover and its planned length."""
         short = "\n".join(f"- {f['claim'][:160]}" for f in facts[:30]) + lesson_text(lesson)
-        rule = "pick the style that suits this subject best" if style not in VIDEO_STYLES else f'keep "{style}"'
+        rule = ("pick the style that suits this subject best; anything a student, a professional or a curious person would want to "
+                "learn is \"education\"") if style not in VIDEO_STYLES else f'keep "{style}"'
         if style in ("education", "concept"):
             rule += ("; this is a lesson, so do not plan a part around the history of the idea (who discovered what, "
                      "and when) unless the subject itself is historical: viewers want the idea and why it matters")
         try:
-            raw = self.llm.complete_json(BRIEF_PROMPT.format(title=title, style=style, facts=short, style_rule=rule,
-                                                             styles=", ".join(VIDEO_STYLES)) + notes.block(),
-                                         max_tokens=1500, temperature=0.9)
+            raw = self.design_json(BRIEF_PROMPT.format(title=title, style=style, facts=short, style_rule=rule,
+                                                             parts="4 to 7 for a lesson, else 2 to 5",
+                                                             minutes=f"{DEEP_MINUTES} to {MAX_MINUTES}" if level == "advanced"
+                                                             else f"{LESSON_MINUTES} to {MAX_MINUTES}",
+                                                             styles=", ".join(VIDEO_STYLES)) + (
+                                       "\n\nIf it is a lesson (education or concept), plan the parts so that it can do all of this:" + depth_text(
+                                           {"level": level, "audience": "the \"audience\" you name.", "practice": "problems"})
+                                       if style not in ("news", "story") else "") + notes.block(),
+                                   temperature=0.9)
         except LLMError as exc:
             self.log(f"[video] no plan from the model ({exc}); writing without one")
             raw = {}
-        b = check_brief(raw, style)
+        b = check_brief(raw, style, level)
         if lesson and lesson.get("minutes"):
-            b["minutes"] = min(12.0, max(float(LESSON_MINUTES), float(lesson["minutes"])))
+            b["minutes"] = min(float(MAX_MINUTES), max(b["minutes"], float(lesson["minutes"])))
             b["maths"] = b["maths"] or bool(lesson.get("maths"))
         self.log(f"[video] plan ({b['style']}, {b['minutes']:g} min{', maths' if b['maths'] else ''}): "
                  f"{b['structure'][:140]} | {' / '.join(a['title'] for a in b['acts'])}")
@@ -2030,11 +2074,11 @@ class VideoMaker:
         outline, parts = {}, []
         for attempt in range(2):          # an outline in an unexpected shape is read leniently, then asked for again
             try:
-                outline = self.llm.complete_json(
-                    rules + fill(OUTLINE, minutes=f"{brief['minutes']:g}", words=words_needed, shots=n_shots).replace(
+                outline = self.design_json(
+                    rules + fill(OUTLINE, minutes=f"{brief['minutes']:g}", words=words_needed, shots=n_shots, practice=worked.outline(brief.get("problems") or [])).replace(
                         "<<HOOK>>", brief.get("hook_form") or HOOK_FORMS[0]) +
                     ("\n\nYour last reply had no usable \"parts\" list with \"beats\": reply in exactly that format."
-                     if attempt else ""), max_tokens=6000, temperature=0.6)
+                     if attempt else ""), temperature=0.6)
             except LLMError as exc:
                 self.log(f"[video] no outline ({str(exc)[:80]})")
                 continue
@@ -2046,6 +2090,7 @@ class VideoMaker:
             self.log("[video] writing part by part from the plan's acts")
             parts = [{"title": a["title"], "beats": [a.get("job") or a["title"]]} for a in brief["acts"]]
         outline = outline if isinstance(outline, dict) else {}
+        worked.place(parts, brief.get("problems") or [])
         total = sum(len(p["beats"]) for p in parts)
         listing = "\n".join(f"{k + 1}. {p.get('title', '')}: " + " | ".join(str(b) for b in p["beats"])
                              for k, p in enumerate(parts))
@@ -2057,7 +2102,7 @@ class VideoMaker:
         # share of the planned length is bigger is written in pieces, each continuing where the last one ended
         jobs = []
         for k, part in enumerate(parts):
-            beats = [str(b) for b in part["beats"]][:16]
+            beats = [str(b) for b in part["beats"]][:24]
             name = " ".join(str(part.get("title") or f"Part {k + 1}").split()[:4])
             share_shots = max(len(beats), round(n_shots * len(beats) / total))
             share_words = round(words_needed * len(beats) / total)
@@ -2173,7 +2218,7 @@ class VideoMaker:
         written_long = plan is not None
         plan = plan or self.llm.complete_json(prompt, max_tokens=12000)
         kicker = KICKERS[int(hashlib.md5(title.encode()).hexdigest(), 16) % len(KICKERS)]
-        allowed = " ".join(f"{f['claim']} {f.get('quote', '')}" for f in facts)
+        allowed = " ".join(f"{f['claim']} {f.get('quote', '')}" for f in facts) + " " + worked.text(brief.get("problems") or [])
         quotes = " ".join(_norm(f.get("quote", "")) for f in facts)
         countries = country_names()
         # websites are where facts were found, not who says them; in a lesson that includes this run's own sources
@@ -2222,10 +2267,9 @@ class VideoMaker:
             plan = self.expand(plan, words_needed)
         if style in ("education", "concept"):               # the owner: a video must not start straight at the point
             plan = self.introduce(plan, brief, title, facts)
-        if style == "education":                            # the lesson voice: sarcasm a viewer actually hears
-            plan = self.punch_up(plan, brief)
-        plan = self.story_pass(plan, title)                 # the whole narration as heard: repeats, gaps, a weak ending
-        plan = self.plain_pass(plan, title)                 # ... in words a normal person says
+        deep = style in LESSONS      # (no comedy pass for a lesson any more: the jokes it added pushed out the teaching; the writer has its own dry voice)
+        plan = self.story_pass(plan, title, deep)                 # the whole narration as heard: repeats, gaps, a weak ending
+        plan = self.plain_pass(plan, title, deep)                 # ... in words a normal person says
         plan = self.express(plan)                           # ... and how each line sounds
         scenes, act, acts = [], "", 0
         for sc in plan.get("scenes", [])[:MAX_SCENES]:
@@ -2366,8 +2410,9 @@ class VideoMaker:
         style = {"explainer": "education"}.get(style, style) or meta.get("style") or \
             ("news" if meta.get("source") != "topic" else "auto")
         style = "education" if lesson else style
-        brief = self.brief(title, facts, style, lesson)
-        brief["level"] = meta.get("level") or "intermediate"         # who the lesson is for (the run's --level)
+        brief = self.brief(title, facts, style, lesson, meta.get("level") or "intermediate")   # the level: who it is for
+        if brief["style"] in LESSONS:
+            brief["problems"] = worked.make(self.design_json, title, facts, brief, self.log)
         brief["channel"] = self.s.channel_name                       # named once, in the welcome
         if meta.get("source") == "topic":                            # a programming topic gets a tested sample program
             brief["code"] = samplecode.for_run(run_dir, self.llm.complete_json, title, facts, self.log)
@@ -2743,7 +2788,7 @@ class VideoMaker:
         reply = gemini_json(self.s, prompt, effort="medium", temperature=temperature, log=self.log)
         return reply if reply is not None else self.llm.complete_json(prompt, max_tokens=8000, temperature=temperature)
 
-    def story_pass(self, plan: dict, title: str) -> dict:
+    def story_pass(self, plan: dict, title: str, deep: bool = False) -> dict:
         """The story editor: the whole narration read the way a viewer hears it, once and in order, before any voice or
         picture is made. Repeats, contradictions, ideas used before they are explained, an opening question never
         answered, lost threads, filler and an ending that trails off (STORY_PROBLEMS) are found and fixed at once: a
@@ -2762,7 +2807,7 @@ class VideoMaker:
                                 for i, sc in enumerate(rows))
             try:
                 reply = self.design_json(fill(STORY_CHECK, title=title, hints=hints, rows=listing,
-                                              maxcut=max(0, limit - cut_total)), temperature=0.3)
+                                              maxcut=max(0, limit - cut_total)) + (KEEP_PROBLEMS if deep else ""), temperature=0.3)
             except LLMError:
                 self.log("[story] the story check could not run; the script stays as it is")
                 return plan
@@ -2775,6 +2820,7 @@ class VideoMaker:
             for x in issues[:15]:
                 self.log(f"[story] shot {x.get('shot')}: {x.get('type')} - {str(x.get('what', ''))[:140]}")
             cut, rewritten = set(), 0
+            revision = max((i for i, sc in enumerate(rows) if sc.get("act")), default=len(rows)) if deep else len(rows)   # the last part stays whole
             for e in edits:
                 try:
                     k = int(e.get("shot")) - 1
@@ -2783,7 +2829,7 @@ class VideoMaker:
                 if not 0 <= k < len(rows):
                     continue
                 if e.get("cut"):
-                    if 0 < k < len(rows) - 1 and rows[k].get("kind") != "chapter" and cut_total < limit and k not in cut:
+                    if 0 < k < min(revision, len(rows) - 1) and rows[k].get("kind") != "derive" and rows[k].get("kind") != "chapter" and cut_total < limit and k not in cut:
                         cut.add(k)
                         cut_total += 1
                     continue
@@ -2802,46 +2848,7 @@ class VideoMaker:
                 return plan
         return plan
 
-    def punch_up(self, plan: dict, brief: dict) -> dict:
-        """A comedy writer's pass over a lesson: about one line in three gets a deadpan, sarcastic joke with the
-        punchline last, so a calm voice still lands it. A line keeps its meaning, terms and numbers: a rewrite that
-        adds, drops or changes a number, or runs too long, is ignored and the line stays as it was."""
-        rows = [sc for sc in plan.get("scenes") or [] if isinstance(sc, dict)]
-        lines = [str(sc.get("narration", "")) for sc in rows]
-        if len(lines) < 3:
-            return plan
-        out, changed, used = [], 0, set()
-        for start in range(0, len(lines), 40):          # in batches, so each reply stays well inside the limits
-            batch = lines[start:start + 40]
-            try:                                         # comedy needs the strongest writer available
-                reply = self.design_json(PUNCH.format(examples=brief.get("examples") or "-", n=len(batch),
-                                                      lines=json.dumps(batch, ensure_ascii=False)))
-            except LLMError:
-                out += batch
-                continue
-            new = reply.get("lines") if isinstance(reply, dict) else None
-            if not isinstance(new, list) or len(new) != len(batch):
-                out += batch
-                continue
-            for k, (old, line) in enumerate(zip(batch, new)):
-                line = " ".join(str(line or "").split())
-                same_numbers = sorted(re.findall(r"\d[\d,.]*", line)) == sorted(re.findall(r"\d[\d,.]*", old))
-                limit = 28 if start + k == 0 else 60
-                # the joke a line gained (its last sentence): the same joke twice in one video is a catchphrase
-                tail = re.sub(r"[^a-z ]", "", re.split(r"(?<=[.!?…])\s+", line)[-1].lower()).strip()
-                repeat = tail in used and tail not in re.sub(r"[^a-z ]", "", old.lower())
-                if line and line != old and same_numbers and len(line.split()) <= limit and not repeat:
-                    used.add(tail)
-                    out.append(line)
-                    changed += 1
-                else:
-                    out.append(old)
-        for sc, line in zip(rows, out):
-            sc["narration"] = line
-        self.log(f"[video] comedy pass: {changed} of {len(lines)} lines punched up")
-        return plan
-
-    def plain_pass(self, plan: dict, title: str = "") -> dict:
+    def plain_pass(self, plan: dict, title: str = "", deep: bool = False) -> dict:
         """Every narration line rewritten in plain spoken English (the owner: "so bookish, very simple vocabulary").
         Round one rewrites all lines; round two takes the lines that still read hard (a long word or a textbook sentence,
         plainwords.hard_words and grade) and names the hard words. A line keeps its numbers and stays within its length,
@@ -2855,7 +2862,7 @@ class VideoMaker:
             for start in range(0, len(idx), 40):
                 part, items = idx[start:start + 40], payload[start:start + 40]
                 try:
-                    reply = self.design_json(prompt.format(n=len(part), lines=json.dumps(items, ensure_ascii=False)))
+                    reply = self.design_json(prompt.format(n=len(part), lines=json.dumps(items, ensure_ascii=False)) + (KEEP_DEPTH if deep else ""))
                 except LLMError:
                     continue
                 new = reply.get("lines") if isinstance(reply, dict) else None
@@ -2865,14 +2872,15 @@ class VideoMaker:
                     old = str(rows[j].get("narration", ""))
                     line = " ".join(str(line or "").split())
                     same_numbers = sorted(re.findall(r"\d[\d,.]*", line)) == sorted(re.findall(r"\d[\d,.]*", old))
-                    if line and line != old and same_numbers and len(line.split()) <= (28 if j == 0 else 60):
+                    if line and line != old and same_numbers and len(line.split()) <= (28 if j == 0 else 60) and (
+                            not deep or len(line.split()) >= 0.8 * len(old.split())):
                         rows[j]["narration"] = line
                         changed += 1
             return changed
 
         every = list(range(len(rows)))
         changed = rewrite(plainwords.PLAIN, every, [str(sc.get("narration", "")) for sc in rows])
-        for _ in range(2):          # round two (and a last try): the lines that still read hard
+        for _ in range(0 if deep else 2):          # round two (and a last try): the lines that still read hard
             hard = [j for j in every if len(plainwords.hard_words(str(rows[j].get("narration", "")), keep)) >= 2
                     or (len(str(rows[j].get("narration", "")).split()) >= 14
                         and plainwords.grade(str(rows[j].get("narration", ""))) > 9)]        # (a short line's grade is noise)
@@ -2950,14 +2958,17 @@ class VideoMaker:
         if not lines:
             return plan
         have = sum(len(t.split()) for t in lines)
-        try:
-            reply = self.llm.complete_json(EXPAND.format(total=words_needed, have=have, n=len(lines),
-                                                         lines=json.dumps(lines, ensure_ascii=False)), max_tokens=8000)
-        except LLMError:
-            return plan
-        new = reply.get("lines") if isinstance(reply, dict) else None
-        if not isinstance(new, list) or len(new) != len(lines):
-            return plan
+        new: List[str] = []
+        for start in range(0, len(lines), 30):           # in batches: one reply for a hundred lines comes back with some missing
+            part = lines[start:start + 30]
+            said = sum(len(t.split()) for t in part)
+            try:
+                reply = self.design_json(EXPAND.format(total=round(words_needed * said / max(1, have)), have=said, n=len(part),
+                                                       lines=json.dumps(part, ensure_ascii=False)))
+            except LLMError:
+                reply = {}
+            got = reply.get("lines") if isinstance(reply, dict) else None
+            new += got if isinstance(got, list) and len(got) == len(part) else part
         for k, (sc, line) in enumerate(zip(rows, new)):
             line = str(line or "").strip()
             if len(lines[k].split()) < len(line.split()) <= (28 if k == 0 else 60):

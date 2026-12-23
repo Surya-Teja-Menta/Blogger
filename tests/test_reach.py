@@ -117,9 +117,9 @@ def test_the_monthly_report_covers_last_month_and_names_where_viewers_leave(monk
     assert "Views: 120" in text and "2:30 (40%) | 2 | Engines" in text and "Engines: the first tenth" in text
 
 
-def test_a_lesson_is_never_planned_shorter_than_eight_minutes():
-    assert video.check_brief({"minutes": 4}, "concept")["minutes"] == 8
-    assert video.check_brief({"minutes": 4}, "education")["minutes"] == 8
+def test_a_lesson_is_never_planned_shorter_than_ten_minutes():
+    assert video.check_brief({"minutes": 4}, "concept")["minutes"] == 10
+    assert video.check_brief({"minutes": 4}, "education")["minutes"] == 10
     assert video.check_brief({"minutes": 4}, "news")["minutes"] == 4
 
 

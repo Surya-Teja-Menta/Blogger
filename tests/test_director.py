@@ -13,7 +13,7 @@ SAID = ("Asha lifts the apples off the table and holds them for a moment. Heavy,
 def script():
     line = "She lifts the apples and puts them down on the scales to weigh them"
     out = [{"kind": "diagram", "headline": f"h{i}", "narration": f"{line} {'again ' * (i % 3)}".strip()} for i in range(12)]
-    out[0]["kind"], out[5]["kind"], out[8]["act"] = "hook", "equation", "Next part"
+    out[0]["kind"], out[5]["kind"], out[8]["act"] = "hook", "derive", "Next part"
     return out
 
 
@@ -56,7 +56,8 @@ def test_objects_that_are_not_what_they_are_called_are_refused():
     peak = {**STORY, "cast": STORY["cast"] + [{"name": "mountain peak", "is": "box", "x": 4}], "beats": STORY["beats"] + [{"do": "point", "who": "Asha", "to": "mountain peak", "when": "needle"}]}
     ghost = {**STORY, "cast": STORY["cast"] + [{"name": "volcano", "is": "volcano", "x": 4}], "beats": STORY["beats"] + [{"do": "point", "who": "Asha", "to": "volcano", "when": "needle"}]}
     wire = {**STORY, "beats": STORY["beats"] + [{"do": "give", "who": "Asha", "what": "wire", "to": "scales", "when": "needle"}]}
-    for play, reason in ((peak, "a box may only be a box"), (ghost, "not on the list"), (wire, "needs")):
+    weed = {**STORY, "cast": STORY["cast"] + [{"name": "weed", "is": "feather", "x": 4}], "beats": STORY["beats"] + [{"do": "point", "who": "Asha", "to": "weed", "when": "needle"}]}
+    for play, reason in ((weed, '"weed" cannot be a feather'), (peak, "a box may only be a box"), (ghost, "not on the list"), (wire, "needs")):
         why = []
         assert director._scene({"from": 1, "to": 2, "narration": SAID, "play": play}, script(), set(), [], lambda a, b: True, why, strict=True) is None
         assert reason in why[0], why
@@ -93,3 +94,25 @@ def test_the_reviewer_reads_and_returns_a_story_in_the_words_it_was_written_in()
 
 def test_the_story_prompt_offers_measuring_tools():
     assert all(w in vizlib.catalogue(["play"]) for w in ("ruler", "clock", "thermometer", "scales", "candle", "card"))
+
+
+def test_a_formula_line_becomes_part_of_the_scene_and_stays_when_the_scene_is_corrected():
+    scenes = script()[:4]
+    scenes[2].update(kind="equation", parts=[{"tex": "W", "label": ""}, {"tex": "= mg", "label": "weight"}])
+    s = {"from": 1, "to": 2, "idea": "weight", "narration": SAID, "formulas": {"2": "needle"}, "play": STORY}
+    director.direct(lambda *a, **k: [s], scenes, "Weight", lambda a, b: True, lambda m: None)
+    el = scenes[1]["diagram"]["elements"][0]
+    assert el["board"] == [{"tex": "W = mg", "when": "needle"}] and "parts" not in scenes[1]
+    again = diagram.check({"elements": [{**STORY, "type": "play", "x": 0, "y": 0, "w": 100, "h": 100}]}, scenes[1], lambda a, b: True, lambda t: True)
+    said = [(k * 0.4, k * 0.4 + 0.3, w) for k, w in enumerate(SAID.split())]
+    assert diagram.timed(again, said, 500, 30, 10)["elements"][0]["board"][0]["at"] > 100
+    s["formulas"] = {}                                                     # not named: as far in as its line was
+    assert director._board(s, script()[:1] + [{"kind": "x", "narration": "a b"}, {"kind": "equation", "parts": [{"tex": "x"}], "narration": "c d"}],
+                           range(1, 3), "a b c d", "one two three four")[0]["when"] == "three"
+
+
+def test_numbered_objects_get_letters_so_no_unsaid_number_is_shown():
+    two = {"place": "lab", "cast": STORY["cast"][:2] + [{"name": "weight1", "is": "weight", "x": -1.4}, {"name": "weight 2", "is": "weight", "x": 3}],
+           "beats": [{**STORY["beats"][0], "what": "weight1"}, {**STORY["beats"][1], "what": "weight 2"}]}
+    s = director._scene({"from": 1, "to": 2, "narration": SAID, "play": two}, script(), set(), [], lambda a, b: not any(c.isdigit() for c in a), [], strict=True)
+    assert [c["name"] for c in s["diagram"]["elements"][0]["cast"]][2:] == ["weight A", "weight B"]

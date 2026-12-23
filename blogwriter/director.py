@@ -6,18 +6,22 @@ import json
 import re
 from typing import Callable, Dict, List, Optional
 
-from . import diagram, plainwords, vizlib
+from . import diagram, objects3d, plainwords, vizlib
 from .writer import strip_site_credits
 
-GOAL, MOST = 0.7, 0.8                  # share of the spoken words that 3D stories carry (the owner: 60 to 80%)
+GOAL, MOST = 0.8, 0.9                  # share of the spoken words that 3D stories carry (the owner: 60 to 80% of the video; parts full of working stay lower)
 LINES = 4                              # narration lines one scene may cover
 LOW, HIGH = 25, 65                     # words spoken over one scene (10 to 27 seconds)
-SAME_PLACE = 3                         # scenes per place in one video, unless nothing else works
+SAME_PLACE = 3                         # scenes per place for every 60 lines of script, unless nothing else works
 ROUNDS = 4                             # requests per stretch of script until its share is reached
 ORDER = re.compile(r"(show|demonstrate|illustrate|depict|explain|visuali[sz]e|combine)\b", re.I)
 STRETCH = 13                           # script lines per request: a few scenes at a time are written with care
-BOXES = re.compile(r"box|crate|parcel|packag|packet|carton|gift|load|luggage|block|cargo|goods|deliver|order")
-SKIP = {"hook", "equation", "derive", "graph", "surface", "check", "plot"}       # shots that must stay what they are
+BOXES = re.compile(r"\bset\b|cache|contain|storage|drawer|basket|\bbin\b|\btray|box|pizza|crate|parcel|packag|packet|carton|gift|load|luggage|block|cargo|goods|deliver|order")
+# objects that may carry another name: machines stand for parts of a system, a ball for any body, a card for any word
+STANDS_FOR = {"box", "heavy box", "card", "ball", "red ball", "blue ball", "bowling ball", "server", "database", "laptop", "phone", "robot", "cloud", "meter", "particles",
+              "weight", "lamp", "cart", "car", "house", "temple", "earth", "moon", "sun", "galaxy", "atom", "cell", "germ", "sack", "flask", "table", "book", "letter", "money",
+              "gear", "motor", "wire", "salt crystal", "scales", "balance", "jar of marbles", "clock", "cup", "pot", "bucket", "basket", "plant", "tree", "pill"}
+SKIP = {"hook", "derive", "graph", "surface", "check", "plot"}       # shots that must stay what they are
 
 PROMPT = """You direct the 3D scenes of an animated lesson: "{title}". Viewers complain when a lesson only talks and shows labels:
 they want to SEE each idea happen, with real objects and people, in an example that truly fits it.
@@ -27,11 +31,15 @@ The script, line by line (number | part starts here | line):
 
 Almost the whole lesson is told as short 3D stories: act out these lines in {n} "play" scenes that together cover about {share}% of them, main
 ideas first. You also rewrite the words of those lines, because a narrator who only describes gives nothing to show: "narration" walks
-the viewer through the example WHILE it happens. The viewer is a complete beginner. Rules:
+the viewer through the example WHILE it happens. The viewer meets this for the first time: simple words, but never less depth than the lines have. Rules:
 - Each core concept gets its own scene (for units of measurement: a length really measured, a mass really weighed, a time really
   counted, a current lighting a lamp, a drink really heated). For an idea too small, too big or too abstract to see, find the everyday thing
   that behaves the same way (a dozen eggs for the mole, marbles in a jar for atoms, a queue of customers for a server), and say that it stands for it.
-- Leave out only what can truly not be acted out: a formula to be read, a bare list, a link between two parts.
+- A worked problem is a story too: its situation is acted out with the real things and its given values as cards; only the lines that read
+  the formula or the arithmetic stay as they are. A mistake is acted out as well: the wrong way, what it leads to, then the right way.
+- A line marked (formula ...) can be part of a scene too: that formula then hangs in the scene beside the action that shows what it means, from the word
+  you name in "formulas": {{"line number": "a word of your narration, where it is explained"}}. The narration still explains every symbol the line explains.
+- Leave out only what can truly not be acted out: a bare list, a link between two parts, a line marked (keep).
 - "from" and "to": the one to {most} lines in a row the scene covers. Scenes never
   overlap, never use a line already used, never cross the start of a part, and never use a line marked (keep).
 - "narration": {low} to {high} words replacing those lines: spoken, simple words, short sentences, the script's light humour. It names what
@@ -58,7 +66,7 @@ the viewer through the example WHILE it happens. The viewer is a complete beginn
 The "play" and its fields:
 {play}
 
-Reply with JSON: [{{"from": line number, "to": line number, "idea": "the concept in 3 to 6 words", "narration": "...", "play": {{"place": ..., "rule": ..., "cast": [...],
+Reply with JSON: [{{"from": line number, "to": line number, "idea": "the concept in 3 to 6 words", "narration": "...", "formulas": {{}}, "play": {{"place": ..., "rule": ..., "cast": [...],
 "beats": [...]}}}}]"""
 
 CHECK = """
@@ -74,9 +82,31 @@ good reason for none? Rewrite every scene that fails with a better example; keep
 JSON form, with the same "from" and "to"."""
 
 
+def _tex(scene: dict) -> str:
+    return " ".join(p["tex"] for p in scene.get("parts") or [] if p.get("tex")) if scene["kind"] == "equation" else ""
+
+
+def _board(item: dict, scenes: List[dict], rows: range, old: str, text: str) -> List[dict]:
+    """The formulas of the lines a scene covers, each with the word it appears on: the one the director named, else the word
+    as far into the new narration as the formula's line was into the old one."""
+    out, said, spoken = [], 0, text.split()
+    words = [re.sub(r"[^\w'-]", "", w).lower() for w in spoken]
+    named = item.get("formulas") if isinstance(item.get("formulas"), dict) else {}
+    for i in rows:
+        if _tex(scenes[i]):
+            on = re.sub(r"[^\w'-]", "", str(named.get(str(i)) or "")).lower()
+            out.append({"tex": _tex(scenes[i]), "when": on if on in words else words[min(len(words) - 1, said * len(words) // max(1, len(old.split())))]})
+        said += len(str(scenes[i].get("narration", "")).split())
+    return out
+
+
 def _lines(scenes: List[dict], rows: range) -> str:
     return "\n".join(f"{i} | {'PART' if scenes[i].get('act') or scenes[i].get('chapter') else '-'} | "
-                     f"{'(keep) ' if scenes[i]['kind'] in SKIP else ''}{scenes[i].get('narration', '')}" for i in rows)
+                     f"{'(keep) ' if scenes[i]['kind'] in SKIP else f'(formula {_tex(scenes[i])}) ' if _tex(scenes[i]) else ''}{scenes[i].get('narration', '')}" for i in rows)
+
+
+def _most(scenes: List[dict]) -> int:
+    return SAME_PLACE * max(1, round(len(scenes) / 60))
 
 
 def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Callable, why: List[str], strict: bool = False) -> Optional[dict]:
@@ -84,7 +114,11 @@ def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Ca
     strict: a beat that cannot work refuses the scene; else that beat is left out."""
     try:
         a, b = int(item["from"]), int(item["to"])
-        play = dict(item["play"])
+        play = json.loads(json.dumps(item["play"]))
+        cards = {str(c.get("name")) for c in play["cast"] if c.get("is") == "card"}
+        for d, k in [(c, "name") for c in play["cast"]] + [(b, k) for b in play["beats"] for k in ("who", "what", "to")]:      # "apple 2": a number nobody says
+            if d.get(k) and str(d[k]) not in cards:
+                d[k] = re.sub(r"(?<=[a-z])[ _]?([1-9])$", lambda m: " " + "ABCDEFGHI"[int(m[1]) - 1], str(d[k]))
         used = {str(b.get(k, "")).lower() for b in play["beats"] for k in ("who", "what", "to")}      # a thing nobody touches only puzzles
         play["cast"] = [c for c in play["cast"] if c.get("is") in vizlib.PEOPLE or c.get("is") in ("table", "scales") or str(c.get("name", "")).lower() in used]
         cast = [(str(c.get("name", "")).lower(), str(c.get("is", "")).lower()) for c in play["cast"]]
@@ -98,10 +132,13 @@ def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Ca
         why.append(f"lines {a}-{b}: already used or marked (keep)")
     elif any(scenes[i].get("act") or scenes[i].get("chapter") for i in rows if i > a):
         why.append(f"lines {a}-{b}: a scene cannot cross the start of a part")
-    elif strict and places.count(str(play.get("place"))) >= SAME_PLACE:
-        why.append(f"lines {a}-{b}: the {play.get('place')} is used {SAME_PLACE} times already; another place")
+    elif strict and places.count(str(play.get("place"))) >= _most(scenes):
+        why.append(f"lines {a}-{b}: the {play.get('place')} is used {_most(scenes)} times already; another place")
     elif any(is_ in ("box", "heavy box") and not BOXES.search(name) for name, is_ in cast):
         why.append(f"lines {a}-{b}: a box may only be a box or a parcel; use the true object from the list or another example")
+    elif any(is_ not in STANDS_FOR and is_ in objects3d.PROPS and not any(w in name for w in is_.split()) for name, is_ in cast):
+        why.append(f"lines {a}-{b}: a thing is only what it is called: " + ", ".join(f'"{name}" cannot be a {is_}' for name, is_ in cast if is_ in objects3d.PROPS
+                   and is_ not in STANDS_FOR and not any(w in name for w in is_.split())) + "; put its true name in, take the true object from the list, or choose another example")
     else:
         old, text = " ".join(str(scenes[i].get("narration", "")).strip() for i in rows), plainwords.plainer(strip_site_credits(" ".join(str(item.get("narration") or "").split()), []))
         if not LOW <= len(text.split()) <= HIGH or not verified(text, old):
@@ -125,7 +162,7 @@ def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Ca
             why.append(f"lines {a}-{b}: {'; '.join(problems[:3])}")
             return None
         if d and len(el["beats"]) > 1:
-            return {"from": a, "to": b, "diagram": d, "text": text, "item": item, "place": d["elements"][0]["place"], "idea": " ".join(str(item.get("idea", "")).split()[:6])}
+            return {"from": a, "to": b, "diagram": d, "text": text, "board": _board(item, scenes, rows, old, text), "item": item, "place": d["elements"][0]["place"], "idea": " ".join(str(item.get("idea", "")).split()[:6])}
         why.append(f"lines {a}-{b}: {'; '.join(problems[:3]) or 'too few beats that work'}")
     return None
 
@@ -159,7 +196,7 @@ def direct(complete_json: Callable, scenes: List[dict], title: str, verified: Ca
                 break
             want = max(1, round(len(left) / 2.6))
             ask = PROMPT.format(title=title, lines=_lines(scenes, rows), n=want, share=round(100 * MOST), most=LINES, low=LOW, high=HIGH,
-                                same=SAME_PLACE, places=", ".join(places()) or "none", play=vizlib.catalogue(["play"]))
+                                same=_most(scenes), places=", ".join(places()) or "none", play=vizlib.catalogue(["play"]))
             try:
                 reply = complete_json(ask + note, max_tokens=8000, temperature=0.7)
             except Exception as exc:             # an upgrade: without it the shots get their diagrams as before
@@ -199,8 +236,10 @@ def direct(complete_json: Callable, scenes: List[dict], title: str, verified: Ca
         kept.append(sc)
         if i in starts:
             s = starts[i]
-            for key in ("graphic", "video", "footage", "subjects", "want", "picture"):
+            for key in ("graphic", "video", "footage", "subjects", "want", "picture", "parts"):
                 sc.pop(key, None)
+            if s["board"]:                       # kept on the shot: a scene corrected later gets it back (diagram.check)
+                sc["board"] = s["diagram"]["elements"][0]["board"] = s["board"]
             sc.update(kind="diagram", narration=s["text"], diagram=s["diagram"], picture=f"a 3D story: {s['idea']}")
     scenes[:] = kept
     log(f"[3d] {len(found)} 3D scene(s) directed, {round(100 * part)}% of the spoken words: " + "; ".join(f"{s['idea'] or 'scene'} ({s['diagram']['elements'][0]['place']})"

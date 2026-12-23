@@ -1,6 +1,6 @@
 """The course planner. Give it a subject (and, if you like, your own syllabus): an AI curriculum planner lays out
 the whole course - modules and lessons, as many as the subject really needs at that level, each lesson one
-teachable idea for an 8-12 minute video - and works out what it costs in free API calls and machine time. The
+teachable idea for an 8-20 minute video - and works out what it costs in free API calls and machine time. The
 lessons then go to video generation in order, a wave at a time, each wave as large as the free quotas allow.
 Each lesson knows its place: what came before (so it recalls only what it needs) and what comes next.
 
@@ -43,7 +43,7 @@ Audience level: {level}
 Decide how many lessons this subject truly needs at this level to be taught properly: every important idea gets
 its own lesson, nothing is padded, nothing essential is skipped (typically 10 to 40 lessons). Order the lessons
 so each builds only on earlier ones, and group them into modules. Each lesson is ONE teachable idea that fits one
-8 to 12 minute video.
+8 to 20 minute video.
 
 Reply with JSON:
 {{"course": "the course title", "description": "2 sentences: what the viewer will be able to do at the end",
@@ -53,7 +53,7 @@ Reply with JSON:
    "key_ideas": ["3 to 6 ideas it must cover"],
    "visuals": ["2 to 4 pictures that would make it click, e.g. a cost surface with a ball rolling to its lowest point"],
    "maths": true if it has formulas worth teaching, else false,
-   "minutes": 8 to 12}}]}}]}}"""
+   "minutes": 8 to 20}}]}}]}}"""
 
 
 def slugify(text: str) -> str:
@@ -97,7 +97,7 @@ def check_plan(raw, subject: str, level: str, cap: int = 0) -> Optional[dict]:
                 continue
             seen.add(title.lower())
             try:
-                minutes = min(12, max(8, int(float(raw_lesson.get("minutes", 10)))))
+                minutes = min(20, max(8, int(float(raw_lesson.get("minutes", 10)))))
             except (TypeError, ValueError):
                 minutes = 10
             lessons.append({"id": f"L{len(lessons) + 1:02d}", "module": mtitle, "title": title,

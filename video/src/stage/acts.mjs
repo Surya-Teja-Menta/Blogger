@@ -12,8 +12,9 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 // neighbours that would stand inside each other are moved apart, half the way each; what lies on a table stays on it
 export const spread = (cast) => {
   const all = cast.map((c) => ({...c})), inside = (a, b) => a.flat && !b.person && !b.stand && Math.hypot(a.x - b.x, a.z - b.z) < a.wide;
-  for (let n = 0; n < 30; n++) for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const a = all[i], b = all[j], need = a.wide + b.wide + (a.person || b.person ? 0.35 : 0.2), dx = b.x - a.x || 0.01, dz = b.z - a.z;
+  const pairs = all.filter((c) => !(c.in >= 0));                   // what is inside something moves with it
+  for (let n = 0; n < 30; n++) for (let i = 0; i < pairs.length; i++) for (let j = i + 1; j < pairs.length; j++) {
+    const a = pairs[i], b = pairs[j], need = a.wide + b.wide + (a.person || b.person ? 0.35 : 0.2), dx = b.x - a.x || 0.01, dz = b.z - a.z;
     const over = Math.min(a.y + a.tall, b.y + b.tall) - Math.max(a.stand ? 0 : a.y, b.stand ? 0 : b.y);
     if (over <= 0 || Math.hypot(dx, dz) >= need || inside(a, b) || inside(b, a)) continue;
     const push = ((Math.sqrt(Math.max(0, need * need - dz * dz)) - Math.abs(dx)) / 2) * Math.sign(dx);
@@ -27,9 +28,15 @@ export const act = (cast, beats, starts, total, place) => {
   const {g, air} = WORLD[place] || EARTH;
   const all = cast.map((c, i) => ({...c, i, y: c.y || 0, vx: 0, vy: 0, vz: 0, face: 0, scale: 1, size: 1, glow: 0, turn: 0, rate: 0, went: 0,
                                    jolt: 0, by: -1, hung: !c.person && (c.y || 0) > 0, orbit: null, rise: null, glide: null, put: null, reads: 0, want: 0, task: null, force: 0}));
+  // where the next thing goes in a basket, a cart or a pot: beside what is there
+  const room = (to) => {
+    const [x, z] = (to.holds === true ? [[0, 0], [0.5, 0.3], [-0.5, -0.3]] : [[-1, 0], [1, 0], [0, 0.5], [-0.5, -0.8], [0.5, -0.8]]).at(all.filter((o) => o.on === to).length % (to.holds === true ? 3 : 5));
+    return {to, x: x * 0.5 * to.wide, z: z * 0.4 * to.wide, y: (to.holds === true ? 0.3 : to.holds) * to.tall};
+  };
   const top = (b) => b.y + b.tall * b.scale;
   const apart = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
   const first = (i) => beats.find((b) => b.who === i || b.what === i);
+  all.forEach((b) => { if (all[b.in] && all[b.in].holds) { b.inside = room(all[b.in]); b.on = all[b.in]; b.hung = true; } });
   all.forEach((b, i) => {
     if (first(i) && first(i).do === "appear") b.scale = b.size = 0;
     // people start out facing whoever they first deal with, else the nearest one; a thing placed over a table stands on it
@@ -44,7 +51,7 @@ export const act = (cast, beats, starts, total, place) => {
     const d = Math.max(1e-6, apart(a, b));
     return [(b.x - a.x) / d, (b.z - a.z) / d, d];
   };
-  const loose = (b) => { b.hung = false; b.orbit = b.rise = b.glide = b.put = null; b.on = null; b.by = -1; };
+  const loose = (b) => { b.hung = false; b.orbit = b.rise = b.glide = b.put = null; b.on = b.inside = null; b.by = -1; };
 
   // walk to a point; true once there. Speeds up and slows down like a person, never a sudden stop
   const walk = (p, x, z, speed) => {
@@ -90,7 +97,12 @@ export const act = (cast, beats, starts, total, place) => {
       thing.vx = dx * v;
       thing.vz = dz * v;
     }
-    if (b.do === "join" && to) {                                 // glides over and stays right beside it, on the side it came from
+    if (b.do === "join" && to && to.holds) {                      // into a basket
+      loose(thing);
+      const r = room(to);
+      thing.on = to;
+      thing.put = {x: to.x + r.x, z: to.z + r.z, y: to.y + r.y, t, stay: true, in: r};
+    } else if (b.do === "join" && to) {                                 // glides over and stays right beside it, on the side it came from
       loose(thing);
       const taken = all.filter((o) => o.glide && o.glide.to === to).map((o) => o.glide.side), side = thing.x < to.x ? -1 : 1;
       thing.glide = {to, side: taken.includes(side) ? -side : side, t};
@@ -145,9 +157,10 @@ export const act = (cast, beats, starts, total, place) => {
           if (to.person) { take(to, what); to.task = {do: "hold", what, t}; } else {     // put down on it, beside what is there already
             const side = [0, 1, -1][all.filter((o) => o.on === to).length % 3];
             loose(what);
+            const r = to.holds && room(to);
             what.on = to;
             const by = Math.sign(p.x - to.x) || 1;                 // on top of what is flat, into a cup or a pot, else down beside it
-            what.put = to.flat ? {x: to.x + side * to.wide * 0.55, z: to.z, y: top(to), t} : to.holds ? {x: to.x, z: to.z, y: to.y + 0.3 * to.tall, t, stay: true}
+            what.put = to.flat ? {x: to.x + side * to.wide * 0.55, z: to.z, y: top(to), t} : r ? {x: to.x + r.x, z: to.z + r.z, y: to.y + r.y, t, stay: true, in: r}
               : {x: to.x + by * (to.wide + what.wide + 0.05), z: to.z, y: to.y, t, stay: true};
           }
         }
@@ -184,7 +197,7 @@ export const act = (cast, beats, starts, total, place) => {
   };
 
   const collide = (a, b, t) => {
-    if (a.scale < 0.05 || b.scale < 0.05 || a.by >= 0 || b.by >= 0 || (!free(a) && !free(b)) || a.person || b.person) return;
+    if (a.scale < 0.05 || b.scale < 0.05 || a.by >= 0 || b.by >= 0 || a.inside || b.inside || (!free(a) && !free(b)) || a.person || b.person) return;
     if (a.y >= top(b) - 0.06 || b.y >= top(a) - 0.06) return;
     const [nx, nz, d] = toward(a, b), deep = a.wide * a.scale + b.wide * b.scale - d;
     if (deep <= 0) return;
@@ -241,10 +254,11 @@ export const act = (cast, beats, starts, total, place) => {
       if (b.put) {                                               // hands lower it into place
         const q = Math.min(1, 9 * DT), over = t - b.put.t < 0.25 ? 0.1 : 0;
         b.x += (b.put.x - b.x) * q; b.z += (b.put.z - b.z) * q; b.y += (b.put.y + over - b.y) * q;
-        if (t - b.put.t > 0.8) { b.y = b.put.y; b.vx = b.vy = b.vz = 0; b.hung = !!b.put.stay; b.put = null; }
+        if (t - b.put.t > 0.8) { b.y = b.put.y; b.vx = b.vy = b.vz = 0; b.hung = !!b.put.stay; b.inside = b.put.in || null; b.put = null; }
         return;
       }
       if (b.rise) { b.y += (b.rise - b.y) * Math.min(1, 2 * DT); return; }
+      if (b.inside) { const q = b.inside; b.x = q.to.x + q.x; b.y = q.to.y + q.y; b.z = q.to.z + q.z; return; }
       if (b.hung) return;
       const x0 = b.x, z0 = b.z;
       if (!b.person) {

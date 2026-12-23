@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import {useEffect, useMemo, useState} from "react";
 import {continueRender, delayRender, useVideoConfig} from "remotion";
+import {FitTex} from "../math";
 import {React, C, FONT, alpha, clamp, ease} from "../viz/kit";
 import {build as model, pose} from "../viz/three";
 import {act, moment, spread} from "./acts.mjs";
@@ -376,6 +377,7 @@ export const Play = ({e, w, h, frame, end}) => {
     }
     shown.push({...g, x, y, wide, tall, size});
   });
+  const board = (e.board || []).filter((x) => frame >= x.at).pop(), since = board ? ease(clamp((frame - board.at) / 10)) : 0;      // the formula being explained
   const pill = {borderRadius: 18, background: alpha(C.bg, 0.82), fontFamily: FONT.body, alignSelf: "flex-start"};
   return (
     <div style={{position: "relative", width: w, height: h, opacity: ease((frame - t0) / 12)}}>
@@ -387,7 +389,8 @@ export const Play = ({e, w, h, frame, end}) => {
       ))}
       <div style={{position: "absolute", left: 60, top: 92, display: "flex", flexDirection: "column", gap: 14, maxWidth: w * 0.66}}>
         {b && b.say ? <div style={{...pill, padding: "10px 28px", fontWeight: 800, fontSize: fs * 1.15, color: C.accent, opacity: p}}>{b.say}</div> : null}
-        {e.rule ? <div style={{...pill, padding: "6px 22px", fontWeight: 600, fontSize: fs * 0.68, color: C.text}}>{e.rule}</div> : null}
+        {e.rule && !board ? <div style={{...pill, padding: "6px 22px", fontWeight: 600, fontSize: fs * 0.68, color: C.text}}>{e.rule}</div> : null}
+        {board ? <div key={board.at} style={{...pill, padding: "14px 34px", border: `2px solid ${alpha(C.accent, 0.8)}`, opacity: since}}><FitTex tex={board.tex} color={C.text} size={fs * 1.4} max={w * 0.29}/></div> : null}
       </div>
     </div>
   );

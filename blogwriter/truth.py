@@ -7,7 +7,7 @@ from typing import Callable, List, Tuple
 
 FIND = """You are a strict university examiner in this subject. Below is everything a lesson called "{title}" says and shows, one numbered line each.
 Find statements that are plainly FALSE by standard textbooks: a wrong number, formula, unit, definition, name, date, cause or
-direction. Check every number, every formula said in words, every "is called" and every "comes from".
+direction. Lines in LaTeX are the working of a problem, step by step: work each one out again from the given values. Check every number, every formula said in words, every "is called" and every "comes from".
 Not errors: jokes, exaggeration that is clearly a joke, simplifications a good teacher would use, style.
 {rows}
 
@@ -26,12 +26,12 @@ def _spots(scenes: List[dict], beats: List[dict]) -> List[Tuple[dict, str]]:
     """Every place that holds words a viewer hears or reads, as (dict, key)."""
     out = []
     for sc in scenes:
-        out += [(sc, "headline"), (sc, "narration")]
+        out += [(sc, "headline"), (sc, "narration")] + [(st, "tex") for st in sc.get("steps", []) if st.get("tex")]
         for el in (sc.get("diagram") or {}).get("elements", []):
             if el.get("type") == "play":
                 out += [(el, "rule")] + [(b, "say") for b in el["beats"]]
     out += [(b, "narration") for b in beats]
-    return [(d, k) for d, k in out if len(str(d.get(k) or "").split()) > 2]
+    return [(d, k) for d, k in out if k == "tex" or len(str(d.get(k) or "").split()) > 2]
 
 
 def correct(complete_json: Callable, scenes: List[dict], beats: List[dict], title: str, log: Callable[[str], None]) -> int:
@@ -46,6 +46,8 @@ def correct(complete_json: Callable, scenes: List[dict], beats: List[dict], titl
             if not 0 <= i < len(spots) or not old or not put or text(i).count(old) != 1 or len(put.split()) > 2 * len(old.split()) + 8:
                 continue                                                 # only the false words change: the rest of the line is safe
             new = text(i).replace(old, put)
+            if spots[i][1] == "tex" and any(new.count(c) != text(i).count(c) for c in "{}\\&"):
+                continue                                                 # the formula must still typeset
             if new != text(i) and i not in [f[0] for f in fixes]:        # one change per line: each is judged on its own
                 fixes.append((i, new, random.random() < 0.5, str(e.get("wrong", ""))[:80]))
         if not fixes:

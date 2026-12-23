@@ -39,6 +39,10 @@ const near = spread([ball({wide: 0.5}), ball({x: 0.2, wide: 0.5}), ball({x: 0.1,
 assert(near[1].x - near[0].x > 1.19 && near[2].x === 0.1 && near[4].x === 9.3, "things never stand inside each other, but may hang above or lie on a table");
 f = act([man({x: -2}), ball({x: -1}), ball({x: 1, y: 0.8, holds: true})], [{...none, do: "give", who: 0, what: 1, to: 2}], [0], 6, "lab");
 assert(Math.abs(moment(f, 6)[1].x - 1) < 0.02 && Math.abs(moment(f, 6)[1].y - 0.89) < 0.02, "a spoon given to a cup stays in it");
+f = act([man({x: -4}), ball({x: 1, holds: 0.2, mass: 5, wide: 0.5, tall: 1}), ball({in: 1}), ball({x: 3, in: 1}), ball({x: -2})], [{...none, do: "push", who: 0, what: 1}, {...none, do: "join", who: 4, to: 1}], [0, 6], 9, "lab");
+let q = moment(f, 5);
+assert(q[1].x > 1.5 && q[2].x - q[1].x < -0.1 && Math.abs(q[2].y - q[1].y - 0.2) < 0.01 && q[3].x - q[1].x > 0.1, "what is in the cart from the start moves with it, side by side");
+assert(Math.abs(moment(f, 9)[4].x - moment(f, 9)[1].x) < 0.01 && Math.abs(moment(f, 9)[4].y - 0.2) < 0.01, "a thing joins the others in the cart");
 const scales = {person: false, x: 1, z: 0, y: 0, wide: 0.5, tall: 0.6, mass: 1200, bounce: 0, grip: 1, air: 0, flat: true, gauge: "load"};
 const weigh = (mass) => moment(act([man({x: -2}), ball({x: -1, mass}), scales], [{...none, do: "give", who: 0, what: 1, to: 2}], [0], 6, "lab"), 6);
 assert(Math.abs(weigh(1)[1].y - 0.6) < 0.01 && Math.abs(weigh(1)[1].x - 1) < 0.05, "a thing given to the scales rests on them");

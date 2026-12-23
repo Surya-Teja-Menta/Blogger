@@ -1164,8 +1164,8 @@ _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real pe
    "right) and \"z\" (towards the camera) in metres, things 1.5 or more apart, \"up\" = metres above the floor (it hangs there until an action "
    "moves it). \"beats\", in order, 1-7, at least 2.5 seconds each: \"who\" does it, \"what\" thing they do it with, \"to\" whom or what (all cast "
    "names), \"power\" = how hard, \"say\" = the caption, a full short sentence, \"when\" = the narration word, copied exactly, on which it happens. A PERSON can walk, run "
-   "(to), push (what, to), throw (what, to), toss (what, up), drop (what), lift (what), give (what, to: to a person, or put down on the scales or a table), point (to), talk (to), think, "
-   "cheer, worry. A THING can roll (to), drop, lift, orbit (to), spin, grow, shrink, appear, vanish, glow, join (to: it glides over and stays beside it). A \"card\" is a 3D tile with its own name printed large on it: "
+   "(to), push (what, to), throw (what, to), toss (what, up), drop (what), lift (what), give (what, to: to a person, or put down on the scales or a table, or into a basket, cart, bucket, pot or cup: things only go INTO those; one that is in it from the start says so with \"in\"), point (to), talk (to), think, "
+   "cheer, worry. A THING can roll (to), drop, lift, orbit (to), spin, grow, shrink, appear, vanish, glow, join (to: it glides over and stays beside it, or inside a basket, cart, bucket, pot or cup). A \"card\" is a 3D tile with its own name printed large on it: "
    "use it for units, symbols, numbers and words. Measuring tools read by themselves: the needle of the \"scales\" swings when something is put on them, the hands of a \"clock\" "
    "race when it spins, a \"thermometer\" and the needle of a \"meter\" (speed, current, pressure: you name it) rise when they grow and fall when they shrink, \"particles\" (a glass box of atoms or molecules, for gas, heat, pressure, anything too small to see) fly faster when they grow and slower when they shrink. A \"lamp\" lights the room when it glows or when a battery or switch sends to it, along a real cable. Small things stand on a plinth by themselves. Anything can send (to): glowing packets "
    "fly from who to it, labelled \"what it sends\" by \"say\". Tell a small story a child could follow, with a cause and its effect: a "
@@ -1173,7 +1173,7 @@ _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real pe
    "canvas alone; best for a story, an analogy or an experiment",
    {"place": ("choice", PLAY_PLACES, "studio"), "arrows": ("bool", False), "rule": ("text", 12),
     "cast": ("list", 1, 7, {"name": ("text", 3), "is": ("choice", list(PEOPLE) + list(objects3d.PROPS), ""), "x": ("num", -6, 6, 0),
-                            "z": ("num", -2.5, 2.5, 0), "up": ("num", 0, 4, 0)}),
+                            "z": ("num", -2.5, 2.5, 0), "up": ("num", 0, 4, 0), "in": ("text", 3)}),
     "beats": ("list", 1, 7, {"do": ("choice", [a for v in PLAY_ACTS.values() for a in v], "glow"), "who": ("text", 3), "what": ("text", 3),
                              "to": ("text", 3), "power": ("num", 0, 10, 0), "say": ("text", 9), "when": ("text", 1)})},
    {"place": "park", "arrows": True, "rule": "The same push moves a heavier thing less",
@@ -1242,11 +1242,14 @@ def _play(el: dict, why: List[str]) -> bool:
         else:
             beats.append(b)
     el["beats"] = beats
+    for c in cast:                                            # what lies in the basket from the start
+        k = find(c.pop("in", ""))
+        c["in"] = k if k >= 0 and cast[k].get("holds") and not c.get("person") and not cast[k] is c else -1
     for c in cast:                                            # word cards hang behind and above the actors, never over a face
         if c["is"] == "card":
             c["y"], c["z"] = max(c["y"], 1.95), -1.4
     for i, c in enumerate(cast):                              # nothing hangs in the air that would not in life
-        if c.get("person") or c.get("floats") or el["place"] == "space":
+        if c.get("person") or c.get("floats") or c["in"] >= 0 or el["place"] == "space":
             continue
         alone = [b["do"] for b in beats if b["who"] == i and b["do"] in ("roll", "drop", "lift", "orbit", "join")]
         pushed = any(b["do"] == "push" and b["what"] == i for b in beats)
