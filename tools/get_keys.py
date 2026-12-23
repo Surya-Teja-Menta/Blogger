@@ -37,7 +37,6 @@ SERVICES = {                                             # where the key is made
     "requesty": ("https://app.requesty.ai", "requesty_keys", "REQUESTY_API_KEYS"),
     "agnes": ("https://platform.agnes-ai.com", "agnes_keys", "AGNES_API_KEYS"),
     "tokenharbor": ("https://tokenharbor.ai", "tokenharbor_keys", "TOKENHARBOR_API_KEYS"),
-    "mistral": ("https://console.mistral.ai/api-keys", "mistral_keys", "MISTRAL_API_KEYS"),
     "sambanova": ("https://cloud.sambanova.ai/apis", "sambanova_keys", "SAMBANOVA_API_KEYS"),
     "ollamacloud": ("https://ollama.com/settings/keys", "ollamacloud_keys", "OLLAMACLOUD_API_KEYS"),
 }

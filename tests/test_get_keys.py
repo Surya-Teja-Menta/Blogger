@@ -26,9 +26,9 @@ def test_the_whole_way_of_a_key_and_none_of_it_in_the_log(monkeypatch, tmp_path,
     monkeypatch.setattr(get_keys, "test", lambda s, k: "OK")
     monkeypatch.setattr("builtins.input", lambda q: "")
     monkeypatch.setattr(get_keys.subprocess, "run", lambda cmd, **kw: sent.append((cmd, kw["input"])) or type("R", (), {"returncode": 0}))
-    get_keys.collect("mistral", ["old"], set())
-    assert (tmp_path / ".env").read_text(encoding="utf-8") == f"A=1\nMISTRAL_API_KEYS=old,{key}\n"
-    assert sent == [(["gh", "secret", "set", "MISTRAL_API_KEYS"], f"old,{key}")]                      # by stdin, never on the command line
+    get_keys.collect("sambanova", ["old"], set())
+    assert (tmp_path / ".env").read_text(encoding="utf-8") == f"A=1\nSAMBANOVA_API_KEYS=old,{key}\n"
+    assert sent == [(["gh", "secret", "set", "SAMBANOVA_API_KEYS"], f"old,{key}")]                      # by stdin, never on the command line
     assert key not in (tmp_path / "output" / "log").read_text(encoding="utf-8") + capsys.readouterr().out
 
 

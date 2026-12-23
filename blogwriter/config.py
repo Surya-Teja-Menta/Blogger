@@ -55,7 +55,7 @@ def mode_for_pages(pages: int) -> Mode:
 
 
 # Groq first: fast, with many keys; a provider without keys is skipped
-DEFAULT_PROVIDERS = ("groq", "gemini", "nvidia", "cloudflare", "mistral", "inferaft", "requesty", "agnes", "tokenharbor", "vaaya", "zai", "openrouter", "sambanova", "ollamacloud", "github", "ovh", "kilo", "ollama")
+DEFAULT_PROVIDERS = ("groq", "gemini", "nvidia", "cloudflare", "inferaft", "requesty", "agnes", "tokenharbor", "vaaya", "zai", "openrouter", "sambanova", "ollamacloud", "github", "ovh", "kilo", "ollama")
 
 
 @dataclass(frozen=True)
@@ -88,8 +88,6 @@ class Settings:
     agnes_model: str = "agnes-3.0-flash"
     tokenharbor_keys: List[str] = field(default_factory=list)  # free routes may keep and train on prompts
     tokenharbor_model: str = "deepseek-v4.1-flash:free"
-    mistral_keys: List[str] = field(default_factory=list)
-    mistral_model: str = "mistral-small-latest"
     sambanova_keys: List[str] = field(default_factory=list)
     sambanova_model: str = "gpt-oss-120b"
     ollamacloud_keys: List[str] = field(default_factory=list)  # ollama.com's hosted models, not the local Ollama
@@ -182,8 +180,6 @@ class Settings:
             agnes_model=e("AGNES_MODEL", "") or "agnes-3.0-flash",
             tokenharbor_keys=_split(e("TOKENHARBOR_API_KEYS", e("TOKENHARBOR_API_KEY", ""))),
             tokenharbor_model=e("TOKENHARBOR_MODEL", "") or "deepseek-v4.1-flash:free",
-            mistral_keys=_split(e("MISTRAL_API_KEYS", e("MISTRAL_API_KEY", ""))),
-            mistral_model=e("MISTRAL_MODEL", "") or "mistral-small-latest",
             sambanova_keys=_split(e("SAMBANOVA_API_KEYS", e("SAMBANOVA_API_KEY", ""))),
             sambanova_model=e("SAMBANOVA_MODEL", "") or "gpt-oss-120b",
             ollamacloud_keys=_split(e("OLLAMACLOUD_API_KEYS", e("OLLAMACLOUD_API_KEY", ""))),
