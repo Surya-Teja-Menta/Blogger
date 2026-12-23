@@ -25,6 +25,9 @@ OPENAI_COMPAT = {
     "requesty": ("https://router.requesty.ai/v1/chat/completions", 180, 1500, None),    # free models: 200 requests a day
     "agnes": ("https://apihub.agnes-ai.com/v1/chat/completions", 180, 1500, None),
     "tokenharbor": ("https://tokenharbor.ai/v1/chat/completions", 180, 1500, None),
+    "mistral": ("https://api.mistral.ai/v1/chat/completions", 180, 0, None),     # free Experiment plan: prompts may train its models
+    "sambanova": ("https://api.sambanova.ai/v1/chat/completions", 120, 1500, None),    # free tier: 20 requests a day
+    "ollamacloud": ("https://ollama.com/v1/chat/completions", 180, 1500, None),    # free plan: a small monthly allowance
     "github": ("https://models.github.ai/inference/chat/completions", 120, 0, 4000),   # free tier: 4k out per call
 }
 

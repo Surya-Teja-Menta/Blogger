@@ -4,8 +4,11 @@ the GitHub secrets. A key is never printed. One account per service: their free 
 
     python tools/get_keys.py            every service without a working key
     python tools/get_keys.py zai groq   only these, also when a key is stored already
-    python tools/get_keys.py --check    only test what is stored in .env"""
+    python tools/get_keys.py --check    only test what is stored in .env
+
+Every step is also written, without any key, to output/get_keys.log, so that somebody helping can follow along."""
 import re
+import time
 import subprocess
 import sys
 import tkinter
@@ -20,6 +23,7 @@ from blogwriter.apicheck import why  # noqa: E402
 from blogwriter.config import Settings  # noqa: E402
 from blogwriter.llm import LLMClient  # noqa: E402
 
+LOG = ROOT / "output" / "get_keys.log"
 SERVICES = {                                             # where the key is made; the settings field; the secret
     "groq": ("https://console.groq.com/keys", "groq_keys", "GROQ_API_KEYS"),
     "gemini": ("https://aistudio.google.com/apikey", "gemini_keys", "GEMINI_API_KEYS"),
@@ -32,7 +36,18 @@ SERVICES = {                                             # where the key is made
     "requesty": ("https://app.requesty.ai", "requesty_keys", "REQUESTY_API_KEYS"),
     "agnes": ("https://platform.agnes-ai.com", "agnes_keys", "AGNES_API_KEYS"),
     "tokenharbor": ("https://tokenharbor.ai", "tokenharbor_keys", "TOKENHARBOR_API_KEYS"),
+    "mistral": ("https://console.mistral.ai/api-keys", "mistral_keys", "MISTRAL_API_KEYS"),
+    "sambanova": ("https://cloud.sambanova.ai/apis", "sambanova_keys", "SAMBANOVA_API_KEYS"),
+    "ollamacloud": ("https://ollama.com/settings/keys", "ollamacloud_keys", "OLLAMACLOUD_API_KEYS"),
 }
+
+
+def say(text: str) -> None:
+    """On screen and in the log. Never call it with a key or with a service's own words."""
+    print(text, flush=True)
+    LOG.parent.mkdir(exist_ok=True)
+    with LOG.open("a", encoding="utf-8") as f:
+        f.write(f"{time.strftime('%H:%M:%S')} {text.strip()}\n")
 
 
 def test(service: str, key: str) -> str:
@@ -83,28 +98,30 @@ def store(service: str, keys: list, secrets: set) -> None:
     old = env.read_bytes().decode("utf-8") if env.exists() else ""
     env.write_bytes(with_line(old, name, ",".join(keys)).encode("utf-8"))
     if name in secrets and not yes(f"  GitHub already holds {name}. Replace all of it with the {len(keys)} key(s) in your .env?"):
-        print("  Kept in .env only.")
+        say(f"  {service}: kept in .env only")
         return
     r = subprocess.run(["gh", "secret", "set", name], cwd=ROOT, input=",".join(keys), capture_output=True, text=True)
-    print("  Stored in .env and GitHub." if r.returncode == 0 else "  Stored in .env; GitHub refused it.")
+    say(f"  {service}: stored in .env and GitHub" if r.returncode == 0 else f"  {service}: stored in .env; GitHub refused it")
 
 
 def collect(service: str, good: list, secrets: set) -> None:
     webbrowser.open(SERVICES[service][0])
+    say(f"  {service}: page opened, waiting for the key")
     account = ""
     if service == "cloudflare":
         print("  Make a token with the permission \"Workers AI: Read\".")
         account = input("  Account ID (32 letters and digits, on the account's home page): ").strip()
     while True:
         if input(f"  {service}: sign in, make a key, COPY it, then press Enter here (s = skip): ").strip().lower() == "s":
+            say(f"  {service}: skipped")
             return
         key = clipboard()
         if not re.fullmatch(r"[\w.:\-]{16,400}", key):
-            print("  The clipboard does not hold a key. Copy it again.")
+            say(f"  {service}: the clipboard does not hold a key; copy it again")
             continue
         key = f"{account}:{key}" if account else key
         result = test(service, key)
-        print(f"  Test: {result}")
+        say(f"  {service}: test of the new key: {result}")
         if result.startswith("OK"):
             clipboard(clear=True)
             store(service, good + [key] if key not in good else good, secrets)
@@ -126,7 +143,7 @@ def main() -> None:
         good = [k for k, r in zip(keys, results) if r.startswith("OK")]
         bad = sorted({r for r in results if r != "OK"})
         state = f"{len(good)} of {len(keys)} keys in .env work" + (f" ({', '.join(bad)})" if bad else "")
-        print(f"{service:<12} " + (state if keys else "stored on GitHub only" if name in secrets else "no key in .env"), flush=True)
+        say(f"{service:<12} " + (state if keys else "stored on GitHub only" if name in secrets else "no key in .env"))
         if check or (not asked and (good or (not keys and name in secrets))):
             continue
         # only keys the service itself refuses are dropped; one that failed for another reason (busy, no network) stays
@@ -134,4 +151,12 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    say("started")
+    try:
+        main()
+        say("finished")
+    except (KeyboardInterrupt, EOFError):
+        say("stopped by the user")
+    except Exception as exc:              # its message could hold a key: only the kind goes in the log
+        say(f"crashed: {type(exc).__name__}")
+        raise
