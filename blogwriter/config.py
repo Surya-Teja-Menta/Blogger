@@ -55,7 +55,7 @@ def mode_for_pages(pages: int) -> Mode:
 
 
 # Groq first: fast, with many keys; a provider without keys is skipped
-DEFAULT_PROVIDERS = ("groq", "gemini", "nvidia", "cloudflare", "inferaft", "requesty", "agnes", "tokenharbor", "vaaya", "zai", "openrouter", "sambanova", "ollamacloud", "github", "ovh", "kilo", "ollama")
+DEFAULT_PROVIDERS = ("groq", "gemini", "nvidia", "cloudflare", "inferaft", "requesty", "agnes", "tokenharbor", "vaaya", "zai", "openrouter", "sambanova", "github", "ovh", "kilo", "ollama")
 
 
 @dataclass(frozen=True)
@@ -90,8 +90,6 @@ class Settings:
     tokenharbor_model: str = "deepseek-v4.1-flash:free"
     sambanova_keys: List[str] = field(default_factory=list)
     sambanova_model: str = "gpt-oss-120b"
-    ollamacloud_keys: List[str] = field(default_factory=list)  # ollama.com's hosted models, not the local Ollama
-    ollamacloud_model: str = "gpt-oss:120b"
     openrouter_keys: List[str] = field(default_factory=list)
     openrouter_model: str = "nvidia/nemotron-3.5-lightning:free"
     github_keys: List[str] = field(default_factory=list)       # GitHub Models: a PAT, or GITHUB_TOKEN in Actions
@@ -182,8 +180,6 @@ class Settings:
             tokenharbor_model=e("TOKENHARBOR_MODEL", "") or "deepseek-v4.1-flash:free",
             sambanova_keys=_split(e("SAMBANOVA_API_KEYS", e("SAMBANOVA_API_KEY", ""))),
             sambanova_model=e("SAMBANOVA_MODEL", "") or "gpt-oss-120b",
-            ollamacloud_keys=_split(e("OLLAMACLOUD_API_KEYS", e("OLLAMACLOUD_API_KEY", ""))),
-            ollamacloud_model=e("OLLAMACLOUD_MODEL", "") or "gpt-oss:120b",
             openrouter_keys=_split(e("OPENROUTER_API_KEYS", e("OPENROUTER_API_KEY", ""))),
             openrouter_model=e("OPENROUTER_MODEL", "") or "nvidia/nemotron-3.5-lightning:free",
             github_keys=_split(e("GITHUB_MODELS_TOKEN", "")),
