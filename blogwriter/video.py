@@ -457,6 +457,8 @@ STORY_PROBLEMS = """- repeat: a shot says again what an earlier shot already sai
 - contradiction: two shots disagree
 - order: a term or idea used before it is explained, or a step that comes before what it depends on
 - unanswered: the opening question, or a promise ("we'll see why..."), that the video never pays off
+- gap: a set the script announces or the title needs (the seven base units, the three laws) with a member that never gets its own
+  explanation; being named in a list is not one
 - jump: a shot that does not follow from the one before it (the thread is lost)
 - filler: a shot that says nothing (empty hype, "let's dive in", "this is really important")
 - ending: the last shots trail off instead of landing (an answer, a takeaway or a callback to the opening)"""
@@ -473,8 +475,10 @@ Fix each problem with the smallest change:
   cuts; check the shot after a cut does not lean on the cut one)
 - any other problem: rewrite that shot's line, {"shot": n, "narration": "the new line"}: the same voice, simple
   everyday words, about the same length, no number or fact the script does not already have.
+- a gap: rewrite the weakest shot near its place (a repeat, a side remark or filler; not a cut one) into the missing member: what it is, in one
+  everyday example (20 to 45 words). Here plain textbook knowledge is allowed. Also mend any line that counts wrongly because of the gap.
 Report only clear problems: a good script gets empty lists.
-Reply with JSON: {"issues": [{"shot": n, "type": "repeat|contradiction|order|unanswered|jump|filler|ending",
+Reply with JSON: {"issues": [{"shot": n, "type": "repeat|contradiction|order|unanswered|gap|jump|filler|ending",
 "what": "one line"}], "edits": [...]}"""
 PUNCH = """You are the comedy writer of a science channel whose narrator is dry, deadpan and sarcastic: a teacher who has
 heard every wrong answer and finds them all hilarious, warm underneath. These are the narration lines of one lesson,
