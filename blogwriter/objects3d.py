@@ -250,6 +250,35 @@ def _balance() -> List[dict]:
         p for s in (-0.7, 0.7) for p in (_part("cylinder", (0.008, 0.6), (s, 1.0, 0), "steel"), _part("lathe", (0.1,), (s, 0.68, 0), "brass", path=[0.05, 0.2, 0.27, 0.28]))]
 
 
+def _scales() -> List[dict]:
+    """Weighing scales with a flat top to put things on and a big dial in front; the needle is the last part."""
+    ticks = [_part("box", (0.02, 0.07, 0.02), (0.27 * math.sin(a), 0.42 + 0.27 * math.cos(a), 0.68), "black plastic", rot=[0, 0, round(-math.degrees(a), 1)])
+             for k in range(11) for a in [math.radians(30 * k)]]
+    return [_part("lathe", (0.84,), (0, 0.42, 0), "blue paint", path=[0.62, 0.6, 0.5, 0.42, 0.36]), _part("cylinder", (0.72, 0.06), (0, 0.9, 0), "steel"),
+            _part("cylinder", (0.36, 0.1), (0, 0.42, 0.62), "white plastic", rot=[90, 0, 0]), _part("torus", (0.36, 0.03), (0, 0.42, 0.67), "brass")] + ticks + [
+        _part("sphere", (0.035,), (0, 0.42, 0.71), "brass"), _part("extrude", (0.015,), (0, 0.42, 0.695), "red paint", path=[-0.018, -0.06, 0.018, -0.06, 0, 0.25])]
+
+
+def _clock() -> List[dict]:
+    flat = {"rot": [90, 0, 0]}
+    ticks = [_part("box", (0.04, 0.12, 0.03), (0.8 * math.sin(a), 0.8 * math.cos(a), 0.08), "black plastic", rot=[0, 0, -30 * k])
+             for k in range(12) for a in [math.radians(30 * k)]]
+    return [_part("cylinder", (1.0, 0.12), (0, 0, 0), "white plastic", **flat), _part("torus", (1.0, 0.07), (0, 0, 0), "brass")] + ticks + [
+        _part("box", (0.06, 0.5, 0.03), (0, 0, 0.1), "black plastic", rot=[0, 0, 60]),
+        _part("box", (0.03, 1.4, 0.03), (0, 0, 0.13), "red paint", motion="spin", axis="z", speed=-0.1), _part("sphere", (0.07,), (0, 0, 0.13), "brass")]
+
+
+def _ruler() -> List[dict]:
+    return [_part("box", (4, 0.4, 0.06), (0, 0.2, 0), "yellow paint")] + [
+        _part("box", (0.025, 0.24 if k % 5 == 0 else 0.13, 0.02), (-2 + 0.2 * k, 0.4 - (0.12 if k % 5 == 0 else 0.065), 0.035), "black plastic") for k in range(1, 20)]
+
+
+def _thermometer() -> List[dict]:
+    return [_part("capsule", (0.13, 1.5), (0, 1.05, 0), "glass"), _part("sphere", (0.21,), (0, 0.2, 0), "red paint"),
+            _part("cylinder", (0.06, 1.0), (0, 0.75, 0), "red paint"), _part("box", (0.5, 1.9, 0.05), (0, 1.02, -0.17), "white plastic")] + [
+        _part("box", (0.12, 0.02, 0.02), (0.2, 0.5 + 0.15 * k, -0.13), "black plastic") for k in range(9)]
+
+
 def _prop(parts, tall: float, mass: float, bounce: float = 0.25, grip: float = 0.35, air: float = 0.0, **kw) -> dict:
     """parts: a function giving the parts; tall: metres; mass: kg; bounce 0-1; grip: friction; air: how much air slows it."""
     return {"parts": parts, "tall": tall, "mass": mass, "bounce": bounce, "grip": grip, "air": air, **kw}
@@ -288,12 +317,22 @@ PROPS: Dict[str, dict] = {
     "bottle": _prop(lambda: [_part("lathe", (1.2,), (0, 0.6, 0), "glass", path=[0.2, 0.22, 0.22, 0.22, 0.2, 0.1, 0.07, 0.07]), _part("cylinder", (0.19, 0.6), (0, 0.33, 0), "water"),
                              _part("cylinder", (0.08, 0.1), (0, 1.22, 0), "red paint")], 0.35, 1),
     "flask": _prop(lambda: [_part("lathe", (1.2,), (0, 0.6, 0), "glass", path=[0.5, 0.48, 0.36, 0.22, 0.12, 0.12, 0.13]), _part("lathe", (0.45,), (0, 0.24, 0), "plasma", path=[0.46, 0.4, 0.3])], 0.5, 0.5),
-    "rocket": _prop(_rocket, 3.2, 1500), "scales": _prop(_balance, 1.2, 10), "lamp": _prop(bulb, 0.5, 0.2),
+    "rocket": _prop(_rocket, 3.2, 1500), "balance": _prop(_balance, 1.2, 10), "scales": _prop(_scales, 0.62, 1200, flat=True, gauge="load", needle=-1), "lamp": _prop(bulb, 0.5, 0.2),
     "earth": _prop(lambda: [_part("sphere", (1,), material="water"), _part("sphere", (0.985,), material="blue paint")] + [
         _part("sphere", (0.42,), (0.62 * math.cos(a) * math.cos(b), 0.62 * math.sin(b), 0.62 * math.sin(a) * math.cos(b)), "green paint")
         for a, b in ((0.3, 0.4), (1.7, 0.1), (3.2, 0.5), (4.3, -0.4), (5.3, 0.2), (2.4, -0.6))], 1.3, 6000, round=True),
     "moon": _prop(_one("sphere", (1,), material="stone"), 0.5, 800, round=True),
     "sun": _prop(_one("sphere", (1,), material="fire"), 1.9, 99999, round=True),
+    "card": _prop(_one("box", (1.7, 0.9, 0.12), material="white paint"), 0.62, 1, 0.2, 0.3), "clock": _prop(_clock, 0.9, 3, gauge="spin", needle=-2), "ruler": _prop(_ruler, 0.17, 0.3),
+    "thermometer": _prop(_thermometer, 1.1, 0.5, gauge="level", needle=2), "weight": _prop(lambda: [
+        _part("lathe", (0.8,), (0, 0.4, 0), "brass", path=[0.4, 0.42, 0.42, 0.42, 0.4, 0.16, 0.14]), _part("sphere", (0.2,), (0, 0.92, 0), "brass")], 0.35, 5),
+    "candle": _prop(lambda: [_part("cylinder", (0.2, 0.9), (0, 0.45, 0), "bone"), _part("cylinder", (0.42, 0.06), (0, 0.03, 0), "brass"),
+                             _part("cylinder", (0.012, 0.1), (0, 0.94, 0), "black plastic"), _part("lathe", (0.34,), (0, 1.12, 0), "fire", path=[0.03, 0.08, 0.075, 0.04, 0.005])], 0.5, 0.3),
+    "cup": _prop(lambda: [_part("lathe", (0.8,), (0, 0.4, 0), "ceramic", path=[0.26, 0.32, 0.36, 0.38]), _part("torus", (0.2, 0.045), (0.42, 0.42, 0), "ceramic"),
+                          _part("cylinder", (0.34, 0.03), (0, 0.78, 0), "wood")], 0.24, 0.3),
+    "bucket": _prop(lambda: [_part("lathe", (0.9,), (0, 0.45, 0), "blue paint", path=[0.3, 0.34, 0.38, 0.42]), _part("cylinder", (0.39, 0.04), (0, 0.8, 0), "water")], 0.5, 8),
+    "money": _prop(lambda: [_part("box", (1.0, 0.03, 0.45), (0.02 * (k % 3), 0.02 + 0.035 * k, 0), "green paint") for k in range(9)], 0.22, 0.2),
+    "door": _prop(lambda: [_part("box", (1.0, 2.1, 0.08), (0, 1.05, 0), "wood"), _part("box", (1.2, 2.2, 0.05), (0, 1.1, -0.05), "white paint"), _part("sphere", (0.05,), (0.38, 1.0, 0.09), "brass")], 2.1, 2000),
     "atom": _prop(atom, 1.2, 1), "dna": _prop(dna, 1.9, 1), "telescope": _prop(telescope, 1.5, 20), "hourglass": _prop(hourglass, 0.8, 3),
     "salt crystal": _prop(crystal, 1.0, 5), "temple": _prop(temple, 3.4, 99999),
 }

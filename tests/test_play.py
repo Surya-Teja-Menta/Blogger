@@ -32,6 +32,15 @@ f = act([man({x: -2}), man({x: 2})], [{...none, do: "walk", who: 0, to: 1}], [0]
 assert(moment(f, 5)[0].x > 1 && moment(f, 5)[0].x < 1.4, "a walker stops in front of the other");
 f = act([man({x: -2}), man({x: 2}), ball({x: 2.5})], [{...none, do: "talk", who: 0, to: 1}], [0], 2, "park");
 assert(Math.cos(f[0][1].face) < -0.9, "the one spoken to faces the speaker, not the nearest thing");
+f = act([ball({x: -3, y: 1, tall: 0.6, wide: 0.6}), ball({x: 0, y: 1, tall: 0.6, wide: 0.6}), ball({x: -4, y: 1, tall: 0.6, wide: 0.6})],
+        [{...none, do: "join", who: 0, to: 1}, {...none, do: "join", who: 2, to: 1}], [0, 3], 7, "studio");
+assert(Math.abs(moment(f, 3)[0].x + 1.24) < 0.03 && Math.abs(moment(f, 7)[2].x - 1.24) < 0.03, "joined things stand side by side, one on each side");
+const scales = {person: false, x: 1, z: 0, y: 0, wide: 0.5, tall: 0.6, mass: 1200, bounce: 0, grip: 1, air: 0, flat: true, gauge: "load"};
+const weigh = (mass) => moment(act([man({x: -2}), ball({x: -1, mass}), scales], [{...none, do: "give", who: 0, what: 1, to: 2}], [0], 6, "lab"), 6);
+assert(Math.abs(weigh(1)[1].y - 0.6) < 0.01 && Math.abs(weigh(1)[1].x - 1) < 0.05, "a thing given to the scales rests on them");
+assert(weigh(1)[2].reads > 0.05 && weigh(10)[2].reads > 3 * weigh(1)[2].reads, "the needle swings further for a heavier thing");
+f = act([ball({gauge: "level"})], [{...none, do: "grow", who: 0}], [0], 3, "lab");
+assert(moment(f, 3)[0].reads > 0.9 && moment(f, 3)[0].scale === 1, "a thermometer's reading rises, the thermometer does not grow");
 f = act([ball({x: 6, grip: 0, bounce: 0.5})], [{...none, do: "roll", who: 0, power: 8}], [0], 3, "lab");
 assert(Math.max(...f.map((s) => s[0].x)) < 8.9 && moment(f, 3)[0].vx < 0, "a wall sends it back");
 """
@@ -60,6 +69,9 @@ def test_names_become_cast_numbers_and_impossible_beats_are_left_out():
     el = play([{"name": "Asha", "is": "woman"}, {"name": "robot", "is": "robot"}, {"name": "ball", "is": "ball"}],
               [{"do": "lift", "who": "robot", "what": "ball"}, {"do": "throw", "who": "Asha", "what": "ball", "to": "ball"}])[0]
     assert [(b["who"], b["what"], b["to"]) for b in el["beats"]] == [(2, -1, -1), (0, 2, -1)]      # slips put right
+    el = play([{"name": "Asha", "is": "woman"}, {"name": "salt", "is": "box"}, {"name": "scales", "is": "scales"}, {"name": "kg card", "is": "card"}],
+              [{"do": "drop", "who": "Asha", "what": "salt", "to": "scales"}, {"do": "appear", "who": "kg card"}])[0]
+    assert el["cast"][3]["name"] == "kg" and [(b["do"], b["who"], b["to"]) for b in el["beats"]] == [("give", 0, 2), ("appear", 3, -1)]
     assert play([{"name": "a", "is": "box"}, {"name": "A", "is": "ball"}], [{"do": "glow", "who": "a"}])[1]      # two of one name
 
 

@@ -243,6 +243,7 @@ Send the complete improved element list again, fixing that as well. Same reply f
 def refine_prompt(scene: dict, d: dict, icons: str) -> str:
     import json as _json
     plain = [{k: v for k, v in el.items() if k not in ("at",)} for el in d["elements"]]
+    plain = [{"type": "play", **el["raw"]} if el["type"] == "play" and el.get("raw") else el for el in plain]
     for el in plain:
         for m in MOTIONS:
             if isinstance(el.get(m), dict):
@@ -252,6 +253,8 @@ def refine_prompt(scene: dict, d: dict, icons: str) -> str:
                         diagram=_json.dumps(plain), icons=icons)
     if any(el["type"] == "model3d" for el in d["elements"]):
         ask += REFINE_3D + vizlib.catalogue(["model3d"])
+    if any(el["type"] == "play" for el in d["elements"]):
+        ask += REFINE_PLAY + vizlib.catalogue(["play"])
     return ask
 
 
@@ -263,6 +266,15 @@ materials, the right way up and along its true axis) rather than a toy of plain 
 unrecognisable or toy-like model is at most 5. Fix it in the improved version by rebuilding its parts: true outlines
 ("lathe" radii that swell and taper like the real thing), curved "tube" paths, "rotor" blade stages, real "material"s,
 correct sizes, positions and rotations. The 3D model's fields:
+"""
+
+
+REFINE_PLAY = """
+
+It is a 3D story ("play"), alone on the whole canvas; it draws its own titles and name tags. Judge it as a film director: does
+what HAPPENS prove the sentence, with the true object for each thing, or is it people standing next to labels? Do the actions
+come in the order they are said? A story that only decorates the sentence is at most 5. In the improved version keep "elements"
+to this one "play", written with these fields (names, not numbers, for who, what and to):
 """
 
 

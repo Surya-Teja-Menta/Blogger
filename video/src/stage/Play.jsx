@@ -17,12 +17,43 @@ import {loadWorld, mat, mesh} from "./world";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+// a card's name, printed large on its face (both sides); "m/s" and "kg m" read as written
+const printed = (text) => {
+  const cv = document.createElement("canvas"), g = cv.getContext("2d");
+  cv.width = 1024;
+  cv.height = 542;
+  g.fillStyle = C.bg;
+  g.fillRect(0, 0, 1024, 542);
+  g.strokeStyle = C.accent;
+  g.lineWidth = 22;
+  g.strokeRect(20, 20, 984, 502);
+  let size = 330;
+  do { size -= 12; g.font = `800 ${size}px ${FONT.body}`; } while (size > 60 && g.measureText(text).width > 880);
+  g.fillStyle = C.text;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(text, 512, 285);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+};
+
 // a thing: its model scaled to its true height and stood on the ground, with a pivot at its middle to roll about
 const thing = (c) => {
   const m = model({parts: c.parts, view: "still"});
   pose(m, null, 0);
   m.root.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(m.root), size = b.getSize(V(0, 0, 0)), mid = b.getCenter(V(0, 0, 0)), k = c.tall / Math.max(0.01, size.y);
+  if (c.is === "card") {
+    const face = new THREE.MeshStandardMaterial({map: printed(c.name), roughness: 0.5});
+    [1, -1].forEach((s) => {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(1.64, 0.84), face);
+      p.position.z = 0.0625 * s;
+      if (s < 0) p.rotation.y = Math.PI;
+      m.root.add(p);
+    });
+  }
   const root = new THREE.Group(), pivot = new THREE.Group(), hold = new THREE.Group();
   hold.scale.setScalar(k);
   m.root.position.copy(mid.clone().negate());
@@ -32,7 +63,15 @@ const thing = (c) => {
   root.add(pivot);
   const skins = [];
   m.root.traverse((o) => { if (o.isMesh && o.material.emissive) skins.push([o.material, o.material.emissive.clone(), o.material.emissiveIntensity]); });
-  return {root, pivot, skins, wide: (Math.max(size.x, size.z) * k) / 2, tick: (t) => pose(m, null, t)};
+  return {root, pivot, skins, wide: (Math.max(size.x, size.z) * k) / 2, tick: (t, q) => {
+    pose(m, null, t);
+    const n = c.gauge && m.parts[(c.needle + m.parts.length) % m.parts.length];      // the moving part of a measuring tool
+    if (!n) return;
+    if (c.gauge === "level") {                                    // the column stands on its bulb and gets longer or shorter
+      n.holder.scale.y = 1 + 0.4 * q.reads;
+      n.holder.position.y += 0.2 * q.reads * n.p.size[1];
+    } else n.holder.rotateZ(c.gauge === "load" ? -q.reads * 5.2 : -q.turn);
+  }};
 };
 
 const arrow = (color) => {
@@ -187,15 +226,16 @@ export const Play = ({e, w, h, frame, end}) => {
       o.root.visible = q.scale > 0.01;
       o.root.position.set(q.x, q.y + (place.still || body[i].y > 0 ? 0.03 * Math.sin(t * 1.3 + i) * (q.air ? 0 : 1) : 0), q.z);
       o.root.scale.setScalar(Math.max(0.001, q.scale));
-      o.tick(t);
-      o.pivot.rotation.set(0, q.turn, 0);
+      o.tick(t, q);
+      o.pivot.rotation.set(0, o.c.gauge === "spin" ? 0 : q.turn, 0);
       const v = Math.hypot(q.vx, q.vz);
       if (o.c.round && v > 0.02) o.axis = V(q.vz, 0, -q.vx).normalize();
       if (o.c.round && q.went > 0) {                                // rolls exactly as far as it travels
         const last = o.axis || V(0, 0, -1);
         o.pivot.quaternion.setFromAxisAngle(last, q.went / (o.c.tall / 2));
       } else if (q.air && v > 0.5) o.pivot.rotation.z = -t * 5;       // a thrown thing tumbles
-      o.skins.forEach(([m, was, k0]) => { m.emissive.copy(was).lerp(new THREE.Color(C.accent), q.glow * 0.8); m.emissiveIntensity = Math.max(k0, 0.6 * q.glow); });
+      const got = b.do === "send" && b.to === i ? clamp((tb - 1.1) / 0.3) * (0.75 + 0.25 * Math.sin(tb * 9)) : 0, lit = Math.max(q.glow, got);   // it lights up as things arrive
+      o.skins.forEach(([m, was, k0]) => { m.emissive.copy(was).lerp(new THREE.Color(C.accent), lit * 0.8); m.emissiveIntensity = Math.max(k0, 0.6 * lit); });
     });
     // packets fly from who to whom, one after another, in an arc
     const sends = b.do === "send";
@@ -252,7 +292,7 @@ export const Play = ({e, w, h, frame, end}) => {
     cam.lookAt(c.x, c.y + size.y * 0.04, c.z);
     cam.updateMatrixWorld();
     // name tags over whoever is in this beat
-    inIt.filter((i, j) => inIt.indexOf(i) === j && s[i].scale > 0.3).forEach((i) => tags.push({text: cast[i].name, at: mid(s[i], i, 1).add(V(0, 0.2, 0)), c: C.text}));
+    inIt.filter((i, j) => inIt.indexOf(i) === j && s[i].scale > 0.3 && cast[i].is !== "card").forEach((i) => tags.push({text: cast[i].name, at: mid(s[i], i, 1).add(V(0, 0.2, 0)), c: C.text}));
   }
   const canvas = useCanvas({scene: set && set.scene, cam, hdr: set && set.place.outdoor ? assets.world.hdr : null, w, h,
                             light: !set ? 1 : set.place.black ? 0.12 : set.place.dim ? 0.55 : set.place.outdoor ? 0.7 : 0.45, exposure: 0.95});

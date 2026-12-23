@@ -32,7 +32,7 @@ from .footage import CLIP_SECONDS, encoders as footage_encoders, ffmpeg_exe, fin
 from .llm import LLMClient, LLMError
 from .mailer import send_email
 from .pricing import label
-from . import composer, design, diagram, email_page, graphics, layout, looks, mathexpr, camera, notes, palettes, trending, plainwords, samplecode, sfx, skeleton, variety, vizlib, voicefarm
+from . import composer, design, diagram, director, email_page, graphics, layout, looks, mathexpr, camera, notes, palettes, trending, plainwords, samplecode, sfx, skeleton, variety, vizlib, voicefarm
 from .research import domain
 from .storage import keep_latest_runs, link_for, put_text, upload_run
 from .web import UA
@@ -1978,6 +1978,10 @@ def with_text(scene: dict, texts: List[str]) -> dict:
     return s
 
 
+def is_story(scene: dict) -> bool:
+    return any(el["type"] in ("play", "stage") for el in (scene.get("diagram") or {}).get("elements", []))
+
+
 class VideoMaker:
     def __init__(self, settings: Settings, llm: Optional[LLMClient] = None, log: Callable[[str], None] = print):
         self.s = settings
@@ -2361,6 +2365,11 @@ class VideoMaker:
         plan = self.script(title, facts, sources, brief["style"], brief,
                            report=bool((meta.get("gumroad") or {}).get("url")), lesson=lesson)
         scenes = plan["scenes"]
+        if brief["style"] in ("education", "concept"):         # the core ideas are acted out in 3D (director.py)
+            where = director.direct(self.design_json, scenes, plan["title"], _verified, self.log)
+            for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]:
+                for b in part:
+                    b["scene"] = where.get(b["scene"], b["scene"])
         sets = [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]      # one list of beats per Short
         beats = [b for part in sets for b in part]                        # spoken together, then cut back into Shorts
         edges = [sum(len(part) for part in sets[:n]) for n in range(len(sets) + 1)]
@@ -2950,7 +2959,7 @@ class VideoMaker:
         """A bespoke animated diagram for every shot that explains an idea (in news, the shots without a photo or
         a real graphic). Formulas inside are checked with KaTeX."""
         explain = brief["style"] in ("education", "concept", "story")
-        idx = [i for i, s in enumerate(scenes) if i > 0 and s["kind"] in graphics.ELIGIBLE and not s.get("video")
+        idx = [i for i, s in enumerate(scenes) if i > 0 and s["kind"] in graphics.ELIGIBLE and not s.get("video") and not s.get("diagram")
                and (explain or not s.get("graphic") or s["graphic"]["type"] == "kinetic")]
         if not idx:
             return
@@ -2995,7 +3004,7 @@ class VideoMaker:
         node = shutil.which("node") or shutil.which("node.exe")
         try:
             r = subprocess.run([node, "stills.mjs", path], cwd=VIDEO_APP, capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", timeout=1800)
+                               encoding="utf-8", errors="replace", timeout=5400)
             for line in (r.stdout or "").splitlines():
                 if line.startswith("failed"):
                     self.log(f"[diagram] preview {line[:200]}")
@@ -3029,6 +3038,9 @@ class VideoMaker:
                 props = {"scenes": [{k: v for k, v in long_scenes[i].items() if k != "chapter"}], "captions": [],
                          "theme": theme}
                 n = long_scenes[i]["frames"]
+                if is_story(scenes[i]):       # each 3D look takes most of a minute: two are enough to judge it
+                    shots += [(f"{i}a", props, round(n * 0.4)), (i, props, round(n * 0.8))]
+                    continue
                 shots += [(f"{i}a", props, round(n * 0.35)), (f"{i}b", props, round(n * 0.65)), (i, props, n - 20)]
             looks = self.stills(shots, job)
             def review(i: int) -> None:       # one shot's critique and correction; shots run side by side
@@ -3054,7 +3066,7 @@ class VideoMaker:
                 if score > best.get(i, (-1.0, None))[0]:
                     best[i] = (score, scenes[i]["diagram"])
                     problems[i] = str((reply or {}).get("problem") or "")[:110] if isinstance(reply, dict) else ""
-                if not isinstance(reply, dict) or score >= 9 or rnd == rounds:
+                if not isinstance(reply, dict) or score >= 9 or rnd == rounds or (is_story(scenes[i]) and (score >= 7 or rnd)):
                     settled.add(i)
                     return
                 why: List[str] = []
@@ -3107,7 +3119,7 @@ class VideoMaker:
                     "captions": layout.shot_captions(captions, starts[i], ls["frames"]) if captions and starts else [],
                     "retime": lambda g, i=i, ls=ls: graphics.timed(g, scenes[i].get("headline", ""), words(i),
                                                                     ls["frames"], FPS, LEAD)}
-                   for i, ls in enumerate(long_scenes)]
+                   for i, ls in enumerate(long_scenes) if not is_story(scenes[i])]        # a 3D story keeps its own tags apart
         self.audit_shots(targets, "Long", theme, job, "", rounds)
 
     def audit_short(self, short_scenes: List[dict], captions: List[dict], starts: List[int], spoken: List[list],

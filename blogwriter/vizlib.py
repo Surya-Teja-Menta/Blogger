@@ -10,6 +10,7 @@ region it reads well in, and a worked example (used by the tests and the render 
 channel's rule: a number appears on screen only if the narration says it (`show` is set only then); otherwise
 values only shape the picture. Each video is offered a different selection (`pick`), topic first, so videos do
 not look alike, and a technique is used at most once per video."""
+import json
 import os
 import random
 import re
@@ -1153,15 +1154,17 @@ _t("stage", "3d", "a 3D STORY acted out in a real world: a person standing in a 
 PEOPLE = {"man": "m1", "woman": "f1", "man in shirt": "m2", "woman in jacket": "f2", "man in denim": "m3"}
 PLAY_PLACES = ["park", "street", "classroom", "lab", "server room", "studio", "moon", "space"]
 PLAY_ACTS = {"person": ("walk", "run", "push", "throw", "toss", "drop", "lift", "give", "point", "talk", "think", "cheer", "worry"),
-             "thing": ("roll", "drop", "lift", "orbit", "spin", "grow", "shrink", "appear", "vanish", "glow"), "any": ("send",)}
+             "thing": ("roll", "drop", "lift", "orbit", "spin", "grow", "shrink", "appear", "vanish", "glow", "join"), "any": ("send",)}
 _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real people and objects in a real place act the idea out while "
    "the camera cuts between angles. You only say who does what; the physics is computed (weight, gravity, bounces, momentum, air). "
    "\"cast\": who and what is there: \"name\" = the label the viewer sees, \"is\" = a person or an object from the list, \"x\" (left to "
    "right) and \"z\" (towards the camera) in metres, things 1.5 or more apart, \"up\" = metres above the floor (it hangs there until an action "
    "moves it). \"beats\", in order, 1-7, at least 2.5 seconds each: \"who\" does it, \"what\" thing they do it with, \"to\" whom or what (all cast "
    "names), \"power\" = how hard, \"say\" = the caption, a full short sentence, \"when\" = the narration word, copied exactly, on which it happens. A PERSON can walk, run "
-   "(to), push (what, to), throw (what, to), toss (what, up), drop (what), lift (what), give (what, to), point (to), talk (to), think, "
-   "cheer, worry. A THING can roll (to), drop, lift, orbit (to), spin, grow, shrink, appear, vanish, glow. Anything can send (to): glowing packets "
+   "(to), push (what, to), throw (what, to), toss (what, up), drop (what), lift (what), give (what, to: to a person, or put down on the scales or a table), point (to), talk (to), think, "
+   "cheer, worry. A THING can roll (to), drop, lift, orbit (to), spin, grow, shrink, appear, vanish, glow, join (to: it glides over and stays beside it). A \"card\" is a 3D tile with its own name printed large on it: "
+   "use it for units, symbols, numbers and words. Measuring tools read by themselves: the needle of the \"scales\" swings when something is put on them, the hands of a \"clock\" "
+   "race when it spins, a \"thermometer\" rises when it grows and falls when it shrinks. Anything can send (to): glowing packets "
    "fly from who to it, labelled \"what it sends\" by \"say\". Tell a small story a child could follow, with a cause and its effect: a "
    "queue of customers for a load balancer, two boxes pushed equally hard for mass, a sorting robot for a classifier. It takes the whole "
    "canvas alone; best for a story, an analogy or an experiment",
@@ -1182,6 +1185,13 @@ _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real pe
 def _play(el: dict, why: List[str]) -> bool:
     """A 3D story made playable: names turned into cast numbers, every prop given its parts, weight and bounce, and a beat
     whose actor or action cannot work left out (with the reason)."""
+    el["raw"] = json.loads(json.dumps({k: el[k] for k in ("place", "arrows", "rule", "cast", "beats")}))       # as written: what the reviewer reads
+    bare = lambda n: re.sub(r"\s+card$", "", n, flags=re.I)          # noqa: E731    a "kg card" has "kg" printed on it
+    cards = {c["name"].lower() for c in el["cast"] if c["is"] == "card"}
+    for c in el["cast"]:
+        c["name"] = bare(c["name"]) if c["is"] == "card" else c["name"]
+    for b in el["beats"]:
+        b.update({k: bare(b[k]) for k in ("who", "what", "to") if b[k].lower() in cards})
     cast, names = el["cast"], [c["name"].lower() for c in el["cast"]]
     if len(set(names)) < len(names) or not all(names):
         why.append("play: every cast member needs its own name")
@@ -1204,6 +1214,8 @@ def _play(el: dict, why: List[str]) -> bool:
             b["who"], b["what"] = b["what"], -1           # "the robot lifts the apple": a thing has no hands, the apple rises
         if b["to"] in (b["who"], b["what"]):              # thrown "to" itself: simply thrown
             b["to"] = -1
+        if b["do"] == "drop" and b["what"] >= 0 and b["to"] >= 0:      # "drops the salt on the scales": put there, not let go beside it
+            b["do"] = "give"
         who = cast[b["who"]] if b["who"] >= 0 else None
         kind = "person" if who and who.get("person") else "thing"
         thing = b["what"] >= 0 and not cast[b["what"]].get("person")
@@ -1213,7 +1225,7 @@ def _play(el: dict, why: List[str]) -> bool:
             why.append(f'play: a {kind} cannot "{b["do"]}"')
         elif kind == "person" and b["do"] in ("push", "throw", "toss", "drop", "lift", "give") and not thing:
             why.append(f'play: "{b["do"]}" needs "what": a thing in the cast')
-        elif b["do"] in ("send", "orbit", "give") and (b["to"] < 0 or b["to"] == b["who"]):
+        elif b["do"] in ("send", "orbit", "give", "join") and (b["to"] < 0 or b["to"] == b["who"]):
             why.append(f'play: "{b["do"]}" needs "to": another member of the cast')
         else:
             beats.append(b)

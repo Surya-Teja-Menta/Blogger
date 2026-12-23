@@ -10,7 +10,7 @@ AI writes it (fields: `_t("play", ...)` in `blogwriter/vizlib.py`), the physics 
 
 | To add | Where |
 |---|---|
-| a prop | `PROPS` in `blogwriter/objects3d.py`: its parts, true height (m), mass (kg), bounce, grip, air |
+| a prop | `PROPS` in `blogwriter/objects3d.py`: its parts, true height (m), mass (kg), bounce, grip, air; `gauge` + `needle` (which part) make a measuring tool read: `load`, `spin`, `level` |
 | a place | a builder in `video/src/stage/places.js` + its name in `PLAY_PLACES` (vizlib) |
 | an action | its physics in `video/src/stage/acts.mjs`, its body language in `act1` in `Play.jsx`, its name in `PLAY_ACTS` |
 | an expression | `video/src/stage/acting.js` |
