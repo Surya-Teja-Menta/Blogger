@@ -7,10 +7,11 @@ the GitHub secrets. A key is never printed. One account per service: their free 
     python tools/get_keys.py --check    only test what is stored in .env
 
 Every step is also written, without any key, to output/get_keys.log, so that somebody helping can follow along."""
+import os
 import re
-import time
 import subprocess
 import sys
+import time
 import tkinter
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
@@ -82,6 +83,14 @@ def clipboard(clear: bool = False) -> str:
     return text.strip()
 
 
+def show(url: str) -> None:
+    """In the Edge that is already open, with its sign-ins; the default browser where there is no Edge."""
+    try:
+        os.startfile("microsoft-edge:" + url)
+    except (AttributeError, OSError):
+        webbrowser.open(url)
+
+
 def yes(question: str) -> bool:
     return input(f"{question} [y/N] ").strip().lower() == "y"
 
@@ -105,7 +114,7 @@ def store(service: str, keys: list, secrets: set) -> None:
 
 
 def collect(service: str, good: list, secrets: set) -> None:
-    webbrowser.open(SERVICES[service][0])
+    show(SERVICES[service][0])
     say(f"  {service}: page opened, waiting for the key")
     account = ""
     if service == "cloudflare":

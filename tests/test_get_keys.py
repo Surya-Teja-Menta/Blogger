@@ -21,7 +21,7 @@ def test_the_whole_way_of_a_key_and_none_of_it_in_the_log(monkeypatch, tmp_path,
     (tmp_path / ".env").write_text("A=1\n", encoding="utf-8")
     monkeypatch.setattr(get_keys, "ROOT", tmp_path)
     monkeypatch.setattr(get_keys, "LOG", tmp_path / "output" / "log")
-    monkeypatch.setattr(get_keys.webbrowser, "open", lambda url: True)
+    monkeypatch.setattr(get_keys, "show", lambda url: None)
     monkeypatch.setattr(get_keys, "clipboard", lambda clear=False: key)
     monkeypatch.setattr(get_keys, "test", lambda s, k: "OK")
     monkeypatch.setattr("builtins.input", lambda q: "")
