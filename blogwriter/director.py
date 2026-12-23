@@ -98,7 +98,16 @@ def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Ca
             play["rule"] = ""
         d = diagram.check({"elements": [{**play, "type": "play", "x": 0, "y": 0, "w": 100, "h": 100}]},
                           {"narration": text, "headline": scenes[a].get("headline", "")}, verified, lambda t: True, problems)
-        if d and len(d["elements"][0]["beats"]) > 1:
+        el = d["elements"][0] if d else {}
+        said = set(re.findall(r"[\w-]+", text.lower()))
+        lost = [b["when"] for b in el.get("beats", []) if not set(re.findall(r"[\w-]+", str(b.get("when", "")).lower())) & said]
+        if d and all(c.get("person") or c["is"] == "card" for c in el["cast"]):
+            why.append(f"lines {a}-{b}: only people and cards; show the real thing it is about, or choose another idea")
+            return None
+        if len(lost) > 1:
+            why.append(f"lines {a}-{b}: \"when\" words your narration does not say: {', '.join(map(str, lost))}")
+            return None
+        if d and len(el["beats"]) > 1:
             return {"from": a, "to": b, "diagram": d, "text": text, "item": item, "place": d["elements"][0]["place"], "idea": " ".join(str(item.get("idea", "")).split()[:6])}
         why.append(f"lines {a}-{b}: {'; '.join(problems[:3]) or 'too few beats that work'}")
     return None

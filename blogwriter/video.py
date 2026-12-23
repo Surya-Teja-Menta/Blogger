@@ -32,7 +32,7 @@ from .footage import CLIP_SECONDS, encoders as footage_encoders, ffmpeg_exe, fin
 from .llm import LLMClient, LLMError
 from .mailer import send_email
 from .pricing import label
-from . import composer, design, diagram, director, email_page, graphics, layout, looks, mathexpr, camera, notes, palettes, trending, plainwords, samplecode, sfx, skeleton, variety, vizlib, voicefarm
+from . import composer, design, diagram, director, email_page, graphics, layout, looks, mathexpr, camera, notes, palettes, trending, plainwords, samplecode, sfx, skeleton, truth, variety, vizlib, voicefarm
 from .research import domain
 from .storage import keep_latest_runs, link_for, put_text, upload_run
 from .web import UA
@@ -2370,6 +2370,8 @@ class VideoMaker:
             for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]:
                 for b in part:
                     b["scene"] = where.get(b["scene"], b["scene"])
+            truth.correct(self.design_json, scenes, [b for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []] for b in part],
+                          plan["title"], self.log)               # the last word on the script: what is false is put right
         sets = [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]      # one list of beats per Short
         beats = [b for part in sets for b in part]                        # spoken together, then cut back into Shorts
         edges = [sum(len(part) for part in sets[:n]) for n in range(len(sets) + 1)]

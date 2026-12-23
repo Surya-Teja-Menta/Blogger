@@ -39,6 +39,16 @@ def test_lines_become_one_scene_and_shot_numbers_are_mapped():
     assert "marked (keep)" in asked[1] and "start of a part" in asked[1] and "(keep)" in asked[0] and len(asked) == 3
 
 
+def test_scenes_of_cards_only_and_words_never_said_are_refused():
+    cards = {"place": "lab", "cast": [{"name": "Asha", "is": "woman"}, {"name": "m", "is": "card", "x": 2}],
+             "beats": [{"do": "point", "who": "Asha", "to": "m", "when": "Asha"}, {"do": "glow", "who": "m", "when": "answer"}]}
+    unsaid = {**STORY, "beats": [{**b, "when": "nowhere"} for b in STORY["beats"]]}
+    for play, reason in ((cards, "only people and cards"), (unsaid, "does not say")):
+        why = []
+        assert director._scene({"from": 1, "to": 2, "narration": SAID, "play": play}, script(), set(), [], lambda a, b: True, why) is None
+        assert reason in why[0]
+
+
 def test_a_failed_request_leaves_the_script_alone():
     def broken(*a, **k):
         raise RuntimeError("no model")

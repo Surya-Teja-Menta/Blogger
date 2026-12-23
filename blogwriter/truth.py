@@ -1,0 +1,67 @@
+"""The last read of a finished script: is what it says TRUE? The research facts can be right and the script still slip while it
+is made simple and funny ("a mole is six hundred twenty-two sextillion", "speed is length times time"). One request looks for
+such errors; a second one, which is not told which wording is the correction, has to pick the same side before a line changes."""
+import json
+import random
+from typing import Callable, List, Tuple
+
+FIND = """You are a strict university examiner in this subject. Below is everything a lesson called "{title}" says and shows, one numbered line each.
+Find statements that are plainly FALSE by standard textbooks: a wrong number, formula, unit, definition, name, date, cause or
+direction. Check every number, every formula said in words, every "is called" and every "comes from".
+Not errors: jokes, exaggeration that is clearly a joke, simplifications a good teacher would use, style.
+{rows}
+
+First, "numbers": every number, constant and formula the lines state (also those said in words, digit by digit), with the textbook value
+you know for it. Where the two differ it is an error.
+For each error give the smallest replacement: "old" = the false words, copied exactly from that line (a few words, never the whole line when
+less will do), "new" = the words to put there, so that the sentence reads well; numbers written the way the line writes them (words stay words).
+Reply with JSON: {{"numbers": [{{"line": n, "said": "...", "textbook": "..."}}], "errors": [{{"line": n, "wrong": "what is false, in a few words",
+"old": "...", "new": "..."}}]}} (an empty "errors" list when all is true)"""
+JUDGE = """For each pair, which statement is true by standard textbooks? Work it out yourself for each one; "neither" if both or none are.
+{pairs}
+Reply with JSON: {{"answers": [{{"pair": n, "true": "A" or "B" or "neither"}}]}}"""
+
+
+def _spots(scenes: List[dict], beats: List[dict]) -> List[Tuple[dict, str]]:
+    """Every place that holds words a viewer hears or reads, as (dict, key)."""
+    out = []
+    for sc in scenes:
+        out += [(sc, "headline"), (sc, "narration")]
+        for el in (sc.get("diagram") or {}).get("elements", []):
+            if el.get("type") == "play":
+                out += [(el, "rule")] + [(b, "say") for b in el["beats"]]
+    out += [(b, "narration") for b in beats]
+    return [(d, k) for d, k in out if len(str(d.get(k) or "").split()) > 2]
+
+
+def correct(complete_json: Callable, scenes: List[dict], beats: List[dict], title: str, log: Callable[[str], None]) -> int:
+    """Put false statements right, in place; returns how many. Any failure leaves the script as it was."""
+    spots = _spots(scenes, beats)
+    text = lambda i: str(spots[i][0][spots[i][1]])                      # noqa: E731
+    try:
+        reply = complete_json(FIND.format(title=title, rows="\n".join(f"{i}. {text(i)}" for i in range(len(spots)))), temperature=0.2)
+        fixes = []
+        for e in (reply.get("errors") if isinstance(reply, dict) else None) or []:
+            i, old, put = int(e["line"]), str(e.get("old") or "").strip(), " ".join(str(e.get("new") or "").split())
+            if not 0 <= i < len(spots) or not old or not put or text(i).count(old) != 1 or len(put.split()) > 2 * len(old.split()) + 8:
+                continue                                                 # only the false words change: the rest of the line is safe
+            new = text(i).replace(old, put)
+            if new != text(i) and i not in [f[0] for f in fixes]:        # one change per line: each is judged on its own
+                fixes.append((i, new, random.random() < 0.5, str(e.get("wrong", ""))[:80]))
+        if not fixes:
+            log("[truth] no false statement found")
+            return 0
+        pairs = json.dumps([{"pair": n, "A": new if first else text(i), "B": text(i) if first else new} for n, (i, new, first, _) in enumerate(fixes)],
+                           ensure_ascii=False, indent=1)
+        votes = {int(a["pair"]): a.get("true") for a in complete_json(JUDGE.format(pairs=pairs), temperature=0.1)["answers"]}
+    except Exception as exc:
+        log(f"[truth] the script could not be checked: {str(exc)[:100]}")
+        return 0
+    done = 0
+    for n, (i, new, first, wrong) in enumerate(fixes):
+        agreed = votes.get(n) == ("A" if first else "B")
+        log(f"[truth] {'corrected' if agreed else 'left, the second look disagreed'}: {wrong} | {text(i)[:160]}" + (f" -> {new[:160]}" if agreed else ""))
+        if agreed:
+            spots[i][0][spots[i][1]] = new
+            done += 1
+    return done
