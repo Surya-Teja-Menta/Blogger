@@ -1,4 +1,4 @@
-"""The visual-technique library: 246 animated diagram parts (video/src/viz/*.jsx draws them) the diagram designer
+"""The visual-technique library: 247 animated diagram parts (video/src/viz/*.jsx draws them) the diagram designer
 can drop into a shot, beside the eleven older parts in diagram.py. Each technique is a moving picture of one kind
 of idea: charts (waffle, sankey, ridgeline...), system design (hash rings, Raft elections, caches, queues, sequence
 diagrams...), machine learning, deep learning, LLMs and GenAI architecture (attention, KV cache, RLHF, RAG...), Kubernetes
@@ -1149,6 +1149,78 @@ _t("stage", "3d", "a 3D STORY acted out in a real world: a person standing in a 
    {"beats": [{"do": "start", "when": ""}, {"do": "toss", "when": ""}, {"do": "brake", "when": ""}], "env": "city", "passengers": 4},
    "inertia newton first law motion rest bus passenger brake accelerate coin toss relative motion frame of reference", (80, 80))
 
+# ---------------------------------------------------------------------------------------------------- 3D stories (1)
+PEOPLE = {"man": "m1", "woman": "f1", "man in shirt": "m2", "woman in jacket": "f2", "man in denim": "m3"}
+PLAY_PLACES = ["park", "street", "classroom", "lab", "server room", "studio", "moon", "space"]
+PLAY_ACTS = {"person": ("walk", "run", "push", "throw", "toss", "drop", "lift", "give", "point", "talk", "think", "cheer", "worry"),
+             "thing": ("roll", "drop", "lift", "orbit", "spin", "grow", "shrink", "appear", "vanish", "glow"), "any": ("send",)}
+_t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real people and objects in a real place act the idea out while "
+   "the camera cuts between angles. You only say who does what; the physics is computed (weight, gravity, bounces, momentum, air). "
+   "\"cast\": who and what is there: \"name\" = the label the viewer sees, \"is\" = a person or an object from the list, \"x\" (left to "
+   "right) and \"z\" (towards the camera) in metres, things 1.5 or more apart, \"up\" = metres above the floor (it hangs there until an action "
+   "moves it). \"beats\", in order, 1-7, at least 2.5 seconds each: \"who\" does it, \"what\" thing they do it with, \"to\" whom or what (all cast "
+   "names), \"power\" = how hard, \"say\" = the caption, a full short sentence, \"when\" = the narration word, copied exactly, on which it happens. A PERSON can walk, run "
+   "(to), push (what, to), throw (what, to), toss (what, up), drop (what), lift (what), give (what, to), point (to), talk (to), think, "
+   "cheer, worry. A THING can roll (to), drop, lift, orbit (to), spin, grow, shrink, appear, vanish, glow. Anything can send (to): glowing packets "
+   "fly from who to it, labelled \"what it sends\" by \"say\". Tell a small story a child could follow, with a cause and its effect: a "
+   "queue of customers for a load balancer, two boxes pushed equally hard for mass, a sorting robot for a classifier. It takes the whole "
+   "canvas alone; best for a story, an analogy or an experiment",
+   {"place": ("choice", PLAY_PLACES, "studio"), "arrows": ("bool", False), "rule": ("text", 12),
+    "cast": ("list", 1, 7, {"name": ("text", 3), "is": ("choice", list(PEOPLE) + list(objects3d.PROPS), "box"), "x": ("num", -6, 6, 0),
+                            "z": ("num", -2.5, 2.5, 0), "up": ("num", 0, 4, 0)}),
+    "beats": ("list", 1, 7, {"do": ("choice", [a for v in PLAY_ACTS.values() for a in v], "glow"), "who": ("text", 3), "what": ("text", 3),
+                             "to": ("text", 3), "power": ("num", 0, 10, 0), "say": ("text", 9), "when": ("text", 1)})},
+   {"place": "park", "arrows": True, "rule": "The same push moves a heavier thing less",
+    "cast": [{"name": "Ravi", "is": "man", "x": -2.6}, {"name": "light box", "is": "box", "x": -1.2, "z": 0.9}, {"name": "heavy box", "is": "heavy box", "x": -1.2, "z": -0.9}],
+    "beats": [{"do": "push", "who": "Ravi", "what": "light box", "power": 4, "say": "A light box speeds up fast"},
+              {"do": "push", "who": "Ravi", "what": "heavy box", "power": 4, "say": "A heavy box barely moves"},
+              {"do": "think", "who": "Ravi", "say": "Same push, more mass, less speed"}]},
+   "story people person scene analogy experiment everyday example force mass acceleration newton momentum gravity fall throw push "
+   "customer user client server request teamwork", (80, 80))
+
+
+def _play(el: dict, why: List[str]) -> bool:
+    """A 3D story made playable: names turned into cast numbers, every prop given its parts, weight and bounce, and a beat
+    whose actor or action cannot work left out (with the reason)."""
+    cast, names = el["cast"], [c["name"].lower() for c in el["cast"]]
+    if len(set(names)) < len(names) or not all(names):
+        why.append("play: every cast member needs its own name")
+        return True
+    for c in cast:
+        prop = objects3d.PROPS.get(c["is"])
+        c["y"] = c.pop("up")
+        if not prop:
+            c.update(person=PEOPLE[c["is"]], tall=1.75, wide=0.25, mass=70, y=0)
+            continue
+        model = {"type": "model3d"}
+        fill(model, {"parts": prop["parts"](), "view": "still"}, "", lambda *a: True, [])
+        c.update({k: v for k, v in prop.items() if k != "parts"}, parts=[{**p, "label": "", "on": ""} for p in model["parts"]])
+    find = lambda n: names.index(n.lower()) if n.lower() in names else -1          # noqa: E731
+    beats = []
+    for b in el["beats"]:
+        named = [b["who"], b["what"], b["to"]]
+        b["who"], b["what"], b["to"] = map(find, named)
+        if b["who"] >= 0 and not cast[b["who"]].get("person") and b["what"] >= 0 and b["do"] != "send":
+            b["who"], b["what"] = b["what"], -1           # "the robot lifts the apple": a thing has no hands, the apple rises
+        if b["to"] in (b["who"], b["what"]):              # thrown "to" itself: simply thrown
+            b["to"] = -1
+        who = cast[b["who"]] if b["who"] >= 0 else None
+        kind = "person" if who and who.get("person") else "thing"
+        thing = b["what"] >= 0 and not cast[b["what"]].get("person")
+        if not who:
+            why.append(f'play: "{named[0]}" is not in the cast')
+        elif b["do"] not in PLAY_ACTS[kind] + PLAY_ACTS["any"]:
+            why.append(f'play: a {kind} cannot "{b["do"]}"')
+        elif kind == "person" and b["do"] in ("push", "throw", "toss", "drop", "lift", "give") and not thing:
+            why.append(f'play: "{b["do"]}" needs "what": a thing in the cast')
+        elif b["do"] in ("send", "orbit", "give") and (b["to"] < 0 or b["to"] == b["who"]):
+            why.append(f'play: "{b["do"]}" needs "to": another member of the cast')
+        else:
+            beats.append(b)
+    el["beats"] = beats
+    return not beats
+
+
 RESERVED = {"type", "id", "x", "y", "w", "h", "r", "color", "on", "anim", "at", "size", "points", "move", "glow",
             "hide", "mark", "fit", "click", "show"}
 _clash = {f"{n}.{f}" for n, t in TECH.items() for f in t["fields"] if f in RESERVED}
@@ -1592,6 +1664,8 @@ def _special(el: dict, why: List[str]) -> bool:
         if fill(model, {"parts": objects3d.PRESETS[el["object"]](), "view": el["view"]}, "", lambda *a: True, why):
             return True
         el.update(type="model3d", parts=model["parts"], view=model["view"])
+    if t == "play":
+        return _play(el, why)
     if t == "model3d":
         _model3d(el)
     if t == "table":

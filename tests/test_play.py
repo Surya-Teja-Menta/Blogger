@@ -1,0 +1,78 @@
+"""The 3D stories (vizlib "play", video/src/stage/acts.mjs): the pipeline writes who does what; the physics must be right."""
+import os
+import shutil
+import subprocess
+
+import pytest
+
+from blogwriter import diagram, objects3d, vizlib
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+CHECK = """
+import {act, moment} from "./video/src/stage/acts.mjs";
+import assert from "assert";
+const ball = (o) => ({person: false, x: 0, z: 0, y: 0, wide: 0.15, tall: 0.3, mass: 1, bounce: 0.7, grip: 0.02, air: 0, ...o});
+const man = (o) => ({person: true, x: 0, z: 0, wide: 0.25, tall: 1.75, mass: 70, ...o});
+const none = {what: -1, to: -1, power: 0};
+let f = act([man({x: -2}), man({x: 2}), ball({x: -1.5})], [{...none, do: "throw", who: 0, what: 2, to: 1}], [0], 4, "park");
+assert.equal(moment(f, 4)[2].by, 1, "a thrown ball is caught by the one it is thrown to");
+const push = (mass) => Math.max(...act([man({x: -2}), ball({mass, wide: 0.4, tall: 0.8})], [{...none, do: "push", who: 0, what: 1, power: 4}], [0], 3, "park").map((s) => s[1].vx));
+assert(push(20) > 1.5 * push(80), "the same push moves a heavier thing less");
+f = act([ball({x: -2, mass: 2, grip: 0}), ball({mass: 1, grip: 0})], [{...none, do: "roll", who: 0, to: 1, power: 3}], [0], 3, "park");
+const e = moment(f, 3);
+assert(e[1].vx > e[0].vx && Math.abs(2 * e[0].vx + e[1].vx - 6) < 1e-6, "a collision keeps the momentum");
+const fall = (place) => {
+  const g = act([ball({y: 2}), ball({x: 1, y: 2, air: 5})], [{...none, do: "drop", who: 0}, {...none, do: "drop", who: 1}], [0, 0], 6, place);
+  return [0, 1].map((i) => g.findIndex((s) => s[i].y <= 0) / 120);
+};
+const [earth, feather] = fall("park"), moon = fall("moon");
+assert(Math.abs(earth - Math.sqrt(4 / 9.8)) < 0.02 && feather > 1.5 * earth, "on Earth the feather is slowed by the air");
+assert(moon[0] === moon[1] && Math.abs(moon[0] - Math.sqrt(4 / 1.62)) < 0.02, "on the moon both land together");
+f = act([man({x: -2}), man({x: 2})], [{...none, do: "walk", who: 0, to: 1}], [0], 5, "park");
+assert(moment(f, 5)[0].x > 1 && moment(f, 5)[0].x < 1.4, "a walker stops in front of the other");
+f = act([man({x: -2}), man({x: 2}), ball({x: 2.5})], [{...none, do: "talk", who: 0, to: 1}], [0], 2, "park");
+assert(Math.cos(f[0][1].face) < -0.9, "the one spoken to faces the speaker, not the nearest thing");
+f = act([ball({x: 6, grip: 0, bounce: 0.5})], [{...none, do: "roll", who: 0, power: 8}], [0], 3, "lab");
+assert(Math.max(...f.map((s) => s[0].x)) < 8.9 && moment(f, 3)[0].vx < 0, "a wall sends it back");
+"""
+
+
+def play(cast, beats, **kw):
+    el, why = {"type": "play"}, []
+    bad = vizlib.fill(el, {"cast": cast, "beats": beats, **kw}, "", lambda *a: True, why)
+    return el, bad, why
+
+
+def test_the_story_physics():
+    node = shutil.which("node") or shutil.which("node.exe")
+    if not node:
+        pytest.skip("node is not installed")
+    r = subprocess.run([node, "--input-type=module", "-e", CHECK], cwd=ROOT, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+
+
+def test_names_become_cast_numbers_and_impossible_beats_are_left_out():
+    el, bad, why = play([{"name": "Asha", "is": "woman"}, {"name": "ball", "is": "ball", "x": 2}],
+                        [{"do": "throw", "who": "asha", "what": "Ball"}, {"do": "walk", "who": "ball"}, {"do": "push", "who": "Asha"},
+                         {"do": "send", "who": "ball"}, {"do": "glow", "who": "nobody"}])
+    assert not bad and [(b["do"], b["who"], b["what"], b["to"]) for b in el["beats"]] == [("throw", 0, 1, -1)] and len(why) == 4
+    assert el["cast"][0]["person"] == "f1" and el["cast"][1]["mass"] == 0.5 and el["cast"][1]["parts"]
+    el = play([{"name": "Asha", "is": "woman"}, {"name": "robot", "is": "robot"}, {"name": "ball", "is": "ball"}],
+              [{"do": "lift", "who": "robot", "what": "ball"}, {"do": "throw", "who": "Asha", "what": "ball", "to": "ball"}])[0]
+    assert [(b["who"], b["what"], b["to"]) for b in el["beats"]] == [(2, -1, -1), (0, 2, -1)]      # slips put right
+    assert play([{"name": "a", "is": "box"}, {"name": "A", "is": "ball"}], [{"do": "glow", "who": "a"}])[1]      # two of one name
+
+
+def test_every_prop_builds_and_every_action_belongs_to_someone():
+    for name, prop in objects3d.PROPS.items():
+        model, why = {"type": "model3d"}, []
+        assert not vizlib.fill(model, {"parts": prop["parts"](), "view": "still"}, "", lambda *a: True, why) and not why, (name, why)
+        assert prop["tall"] > 0 and prop["mass"] > 0
+    src = open(os.path.join(ROOT, "video", "src", "stage", "places.js"), encoding="utf-8").read()
+    assert all(f"\n  {p}: " in src or f'\n  "{p}": ' in src for p in vizlib.PLAY_PLACES)
+
+
+def test_story_beats_start_on_their_words():
+    d = {"elements": [{"type": "play", "on": "", "beats": [{"do": "push", "when": "pushes"}, {"do": "think", "when": ""}]}]}
+    el = diagram.timed(d, [(0.0, 0.5, "Ravi"), (1.0, 1.5, "pushes")], 300, 30, 10)["elements"][0]
+    assert [b["at"] for b in el["beats"]] == [40, None]

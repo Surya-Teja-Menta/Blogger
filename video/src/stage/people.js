@@ -23,7 +23,7 @@ export const loadPeople = async (ids) => {
       load(id, "head_color.jpg"), load(id, "head_normal.jpg", false), id === "m3" ? null : load(id, "opacity_color.png")]);
     const skin = (map, normalMap) => new THREE.MeshStandardMaterial({map, normalMap, roughness: 0.72, metalness: 0});
     const mats = {body: skin(bc, bn), head: skin(hc, hn),
-                  opacity: new THREE.MeshStandardMaterial({map: op, transparent: true, alphaTest: 0.35, roughness: 0.8, side: THREE.DoubleSide, visible: !!op})};
+                  opacity: new THREE.MeshStandardMaterial({map: op, transparent: true, alphaTest: 0.12, roughness: 0.8, side: THREE.DoubleSide, visible: !!op})};
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;

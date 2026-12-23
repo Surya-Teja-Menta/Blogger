@@ -1879,6 +1879,7 @@ def test_vision_models_rest_when_busy_and_replies_are_read_leniently(monkeypatch
     from blogwriter import footage as F
     from blogwriter.config import Settings
     monkeypatch.setattr(F, "_down", {})
+    monkeypatch.setattr(F, "_turns", iter(range(0, 999, 60)))      # every check starts at key 1
     monkeypatch.setenv("DIAGRAM_MODELS", "busy-model,good-model")
     calls, logs = [], []
 

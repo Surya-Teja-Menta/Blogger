@@ -3,10 +3,11 @@
 // Bodies and coin move by stage/physics.mjs, never by hand; the camera cuts between aerial, side, close and inside
 // shots. (blogwriter/vizlib.py declares the fields.)
 import * as THREE from "three";
-import {useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
 import {continueRender, delayRender, useVideoConfig} from "remotion";
 import {React, C, FONT, alpha, clamp, ease} from "../viz/kit";
 import {FLIGHT, at, coin, schedule, simulate} from "./physics.mjs";
+import {useCanvas} from "./canvas";
 import {loadPeople, person} from "./people";
 import {breath, expression, headTurn} from "./acting";
 import {bus, loadWorld, mat, mesh, street} from "./world";
@@ -92,7 +93,6 @@ const build = (assets, env, riders) => {
 };
 
 export const Stage = ({e, w, h, frame, end}) => {
-  const ref = useRef(null), gl = useRef(null);
   const {fps} = useVideoConfig();
   const [handle] = useState(() => delayRender("stage assets", {timeoutInMilliseconds: 180000}));
   const [assets, setAssets] = useState(null);
@@ -233,29 +233,8 @@ export const Stage = ({e, w, h, frame, end}) => {
     });
   }
 
-  useLayoutEffect(() => {
-    const canvas = ref.current;
-    if (!canvas || !world) return;
-    if (!gl.current) {
-      const r = new THREE.WebGLRenderer({canvas, antialias: true, preserveDrawingBuffer: true});
-      r.toneMapping = THREE.ACESFilmicToneMapping;
-      r.toneMappingExposure = 0.9;
-      r.shadowMap.enabled = true;
-      r.shadowMap.type = THREE.PCFSoftShadowMap;
-      r.outputColorSpace = THREE.SRGBColorSpace;
-      const pm = new THREE.PMREMGenerator(r);
-      gl.current = {r, env: pm.fromEquirectangular(assets.world.hdr).texture};
-      pm.dispose();
-    }
-    const {r, env} = gl.current;
-    world.scene.environment = env;
-    world.scene.environmentIntensity = 0.75;
-    r.setPixelRatio(window.devicePixelRatio || 1);
-    r.setSize(w, h, false);
-    r.render(world.scene, cam);
-  });
+  const ref = useCanvas({scene: world && world.scene, cam, hdr: assets && !assets.failed ? assets.world.hdr : null, w, h});
   useEffect(() => { if (assets) continueRender(handle); }, [assets, handle]);
-  useLayoutEffect(() => () => { if (gl.current) gl.current.r.dispose(); }, []);
 
   const [title, line] = WORDS[act];
   const result = !(toss && air >= FLIGHT) ? line : Math.abs(back) < 0.12 ? "It comes straight back to the hand."
@@ -282,7 +261,7 @@ export const Stage = ({e, w, h, frame, end}) => {
                                   transform: "translate(-8%, -50%)", opacity: n.p, whiteSpace: "nowrap", padding: "10px 24px", borderRadius: 100,
                                   background: C.accent, color: "#14161c", fontFamily: FONT.body, fontWeight: 800, fontSize: fs * 0.92}}>{n.text}</div>
       ))}
-      <div style={{position: "absolute", left: 60, top: 56, display: "flex", flexDirection: "column", gap: 14, maxWidth: w * 0.62}}>
+      <div style={{position: "absolute", left: 60, top: 92, display: "flex", flexDirection: "column", gap: 14, maxWidth: w * 0.62}}>
         <div style={{...pill, padding: "10px 28px", fontWeight: 800, fontSize: fs * 1.25, color: C.accent}}>{title}</div>
         <div style={{...pill, padding: "10px 28px", fontWeight: 600, fontSize: fs * 0.8, lineHeight: 1.35}}>{result}</div>
         <div style={{...pill, padding: "6px 22px", fontWeight: 700, fontSize: fs * 0.62, color: C.muted}}>Newton's first law: a body resists any change in its motion</div>

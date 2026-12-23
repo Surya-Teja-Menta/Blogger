@@ -14,6 +14,7 @@ import {Bars, Code, Flow, Surface3D, Wave} from "./rich2";
 import {VIZ} from "./viz";
 import {Model3D} from "./viz/three";
 import {Stage} from "./stage/Stage";
+import {Play} from "./stage/Play";
 import {HandText} from "./hand";
 import {Tex, useMathFonts} from "./math";
 import {delay, glide, pop} from "./motion";
@@ -107,8 +108,9 @@ export const DiagramScene = ({s, i, vertical}) => {
   const Y = (y) => box.y0 + ((box.y1 - box.y0) * y) / 100;
   const fs = {s: 40, m: 48, l: 66}, fScale = vertical ? 1.15 : 1;
   const els = (s.diagram && s.diagram.elements) || [];
-  const film = els.find((e) => e.type === "stage");    // a 3D story takes the whole frame, with its own titles and camera
-  if (film) return <AbsoluteFill><Stage e={film} w={width} h={height} frame={frame} end={s.frames || 300}/></AbsoluteFill>;
+  const film = els.find((e) => e.type === "stage" || e.type === "play");    // a 3D story takes the whole frame, with its own titles and camera
+  const Film = film && film.type === "play" ? Play : Stage;
+  if (film) return <AbsoluteFill><Film e={film} w={width} h={height} frame={frame} end={s.frames || 300}/></AbsoluteFill>;
   const hasTex = els.some((e) => e.type === "tex");
 
   // where an element is now: its own values, eased toward its move target once that word is said
@@ -156,7 +158,7 @@ export const DiagramScene = ({s, i, vertical}) => {
     if (t === "line" || t === "arrow") return pts([[X(e.x1), Y(e.y1)], [X(e.x2), Y(e.y2)]]);
     if (t === "bar") return [X(e.x), Y(e.y) - (e.h * (box.y1 - box.y0)) / 100, X(e.x + e.w), Y(e.y)];
     if (t === "icon") return around(X(e.x), Y(e.y), ((e.size || 8) * u) / 2);
-    if (t === "samples" || t === "physics" || t === "crowd" || t === "model3d" || t === "stage" || RICH[t]) return [X(e.x), Y(e.y), X(e.x + e.w), Y(e.y + e.h)];
+    if (t === "samples" || t === "physics" || t === "crowd" || t === "model3d" || t === "stage" || t === "play" || RICH[t]) return [X(e.x), Y(e.y), X(e.x + e.w), Y(e.y + e.h)];
     if (t === "shape") return around(X(e.x), Y(e.y), (e.size || 10) * u);
     if (t === "stamp") return around(X(e.x), Y(e.y), String(e.text || "").length * 30 + 60, 70);
     if (t === "label" || t === "tex" || t === "counter") {

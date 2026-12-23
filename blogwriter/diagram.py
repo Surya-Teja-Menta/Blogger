@@ -204,7 +204,9 @@ insides when the view opens it. Never a stack of plain discs, boxes or balls sta
 parts the narration names a "label" and their "on" word, use the real motions (crank, mesh, flow, spin, pulse) wherever the
 sentence is about how it works, and pick the view the sentence needs (exploded: what it is made of; cutaway or xray: the
 inside; orbit: the whole thing). Use 2D (the other parts above) for ideas, numbers, steps, comparisons and anything
-abstract: a flat picture explains those better, and a 3D model of an idea is just decoration. A model3d gives itself the
+abstract: a flat picture explains those better, and a 3D model of an idea is just decoration. A "play" part is different: a
+short 3D film with people and objects in a real place. When a sentence tells a story, an everyday example, an analogy or an
+experiment, act it out with ONE "play" as the only element of its shot (x 0, y 0, w 100, h 100). A model3d gives itself the
 whole region (w 55+, h 60+), draws its own labels, and nothing is put on top of it; at most {max3d} per video.
 {library}
 
@@ -279,8 +281,8 @@ def prompt(scenes: List[dict], idx: List[int], title: str, mood: str, style: str
         context = " ".join(str(scenes[i].get(k, "")) for k in ("headline", "narration", "picture"))
         per_shot += vizlib.match(context, 7, used, title=title, seed=title)
     names = list(dict.fromkeys(wanted + per_shot))[:34]
-    for name in ("model3d", "object3d"):  # 3D is always on offer: the designer decides 3D or 2D by the sentence
-        if name not in names:
+    for name in ("model3d", "object3d", "play"):  # 3D is always on offer: the designer decides 3D or 2D by the sentence
+        if name not in names and not (name == "play" and name in used):
             names.append(name)
     rows = "\n".join(f"{i} | {scenes[i].get('headline', '')} | {scenes[i].get('narration', '')}"
                      + (f" | WANTED: {scenes[i]['picture']}" if scenes[i].get("picture") else "") for i in idx)
@@ -935,7 +937,7 @@ def timed(d: Optional[dict], words: List[tuple], frames: int, fps: int, lead: in
         el["at"] = min(hit, turn + (20 if k else 0)) if hit is not None else turn      # the first lands at once
         if el["type"] == "model3d":       # each part of a 3D model lights up on its own word
             el["parts"] = [{**p, "at": frame_of(p.get("on", ""))} for p in el.get("parts", [])]
-        if el["type"] == "stage":         # a 3D story: each action starts on the word that names it
+        if el["type"] in ("stage", "play"):         # a 3D story: each action starts on the word that names it
             el["at"] = lead
             el["beats"] = [{**b, "at": frame_of(re.sub(r"[^\w'-]", "", b.get("when", "")).lower())} for b in el.get("beats", [])]
         for motion in MOTIONS:

@@ -371,7 +371,7 @@ def main() -> int:
         seg = os.path.join(work, f"seg{i}.mp4")
         log(f"drawing frames {a}-{b}")
         video.remotion(["render", "src/index.jsx", "Long", seg, "--props=public/job/long.json", f"--frames={a}-{b}",
-                        *video.QUALITY, f"--scale={video.LONG_SCALE}", "--timeout=120000"], log)
+                        *video.QUALITY, f"--scale={video.LONG_SCALE}", "--timeout=240000"], log)
         segs.append(seg)
     new = os.path.join(work, "long_video_en.mp4")
     encoder, args = video.CODECS["h264"]

@@ -172,3 +172,128 @@ PRESETS: Dict[str, Callable[[], List[dict]]] = {
     "lab glassware": glassware, "salt crystal": crystal, "light bulb": bulb, "hourglass": hourglass, "solids": solids,
 }
 assert all(6 <= len(f()) <= 24 for f in PRESETS.values())
+
+
+# ---------------------------------------------------------------------- the props of a 3D story (video/src/stage/Play.jsx)
+def _wheels(xs, z: float, r: float) -> List[dict]:
+    out = []
+    for x in xs:
+        for s in (-z, z):
+            out += [_part("cylinder", (r, r * 0.6), (x, r, s), "rubber", rot=[90, 0, 0]),
+                    _part("cylinder", (r * 0.55, r * 0.66), (x, r, s), "aluminium", rot=[90, 0, 0])]
+    return out
+
+
+def _server() -> List[dict]:
+    parts = [_part("box", (0.8, 2.0, 0.9), (0, 1.0, 0), "black plastic")]
+    for k in range(7):
+        y = 0.24 + k * 0.25
+        parts += [_part("box", (0.7, 0.2, 0.06), (0, y, 0.45), "steel"), _part("box", (0.3, 0.03, 0.02), (-0.14, y, 0.49), "black plastic"),
+                  _part("sphere", (0.022,), (0.26, y, 0.49), "plasma")]
+    return parts
+
+
+def _database() -> List[dict]:
+    parts = []
+    for k in range(3):
+        parts += [_part("cylinder", (0.6, 0.38), (0, 0.2 + k * 0.44, 0), "blue paint"),
+                  _part("cylinder", (0.57, 0.08), (0, 0.42 + k * 0.44, 0), "aluminium"),
+                  _part("sphere", (0.035,), (0.3, 0.2 + k * 0.44, 0.52), "plasma")]
+    return parts
+
+
+def _robot() -> List[dict]:
+    return [_part("box", (0.62, 0.66, 0.4), (0, 1.0, 0), "white plastic"), _part("box", (0.3, 0.2, 0.03), (0, 1.06, 0.2), "plasma"),
+            _part("box", (0.48, 0.36, 0.38), (0, 1.58, 0), "white plastic"), _part("box", (0.4, 0.2, 0.03), (0, 1.58, 0.19), "black plastic"),
+            _part("sphere", (0.045,), (-0.1, 1.58, 0.21), "plasma"), _part("sphere", (0.045,), (0.1, 1.58, 0.21), "plasma"),
+            _part("cylinder", (0.08, 0.14), (0, 1.37, 0), "steel"), _part("cylinder", (0.015, 0.2), (0, 1.85, 0), "steel"),
+            _part("sphere", (0.04,), (0, 1.97, 0), "fire")] + [
+        _part("capsule", (0.07, 0.5), (s * 0.41, 0.98, 0), "steel") for s in (-1, 1)] + [
+        _part("capsule", (0.09, 0.42), (s * 0.17, 0.4, 0), "steel") for s in (-1, 1)] + [
+        _part("box", (0.2, 0.1, 0.34), (s * 0.17, 0.05, 0.04), "black plastic") for s in (-1, 1)]
+
+
+def _magnet() -> List[dict]:
+    arc = [v for k in range(9) for v in (0.4 * math.cos(math.pi * k / 8), 0.6 + 0.4 * math.sin(math.pi * k / 8), 0)]
+    return [_part("tube", (0.14,), material="red paint", path=arc)] + [
+        p for s, m in ((-0.4, "red paint"), (0.4, "red paint")) for p in (
+            _part("cylinder", (0.14, 0.34), (s, 0.44, 0), m), _part("cylinder", (0.142, 0.24), (s, 0.15, 0), "chrome"))]
+
+
+def _car() -> List[dict]:
+    return [_part("box", (3.9, 0.55, 1.65), (0, 0.62, 0), "red paint"), _part("box", (2.1, 0.55, 1.45), (-0.2, 1.12, 0), "red paint"),
+            _part("box", (1.8, 0.38, 1.49), (-0.2, 1.14, 0), "black plastic"), _part("box", (2.14, 0.34, 1.2), (-0.2, 1.14, 0), "black plastic"),
+            _part("box", (0.05, 0.12, 1.3), (1.95, 0.7, 0), "light"), _part("box", (0.05, 0.12, 1.3), (-1.95, 0.7, 0), "fire")] + _wheels((-1.2, 1.2), 0.75, 0.32)
+
+
+def _table() -> List[dict]:
+    return [_part("box", (1.6, 0.06, 0.8), (0, 0.77, 0), "wood")] + [
+        _part("box", (0.07, 0.74, 0.07), (x, 0.37, z), "wood") for x in (-0.72, 0.72) for z in (-0.33, 0.33)]
+
+
+def _house() -> List[dict]:
+    return [_part("box", (4, 2.4, 3), (0, 1.2, 0), "white paint"), _part("extrude", (3.4,), (0, 2.4, 0), "red paint", path=[-2.3, 0, 2.3, 0, 0, 1.5]),
+            _part("box", (0.8, 1.6, 0.08), (0, 0.8, 1.5), "wood")] + [
+        _part("box", (0.8, 0.8, 0.08), (x, 1.4, 1.5), "blue paint") for x in (-1.3, 1.3)]
+
+
+def _rocket() -> List[dict]:
+    return [_part("lathe", (3.0,), (0, 1.9, 0), "white paint", path=[0.34, 0.42, 0.45, 0.45, 0.45, 0.42, 0.34, 0.2, 0.02]),
+            _part("cylinder", (0.455, 0.2), (0, 2.1, 0), "red paint"), _part("sphere", (0.15,), (0, 2.5, 0.35), "glass"),
+            _part("lathe", (0.4,), (0, 0.24, 0), "steel", path=[0.34, 0.24, 0.2])] + [
+        _part("extrude", (0.05,), (0, 0.5, 0), "red paint", path=[0.3, 0.9, 0.95, -0.2, 0.95, -0.45, 0.3, 0.1], rot=[0, a, 0]) for a in (0, 120, 240)]
+
+
+def _balance() -> List[dict]:
+    return [_part("cylinder", (0.4, 0.08), (0, 0.04, 0), "brass"), _part("cylinder", (0.04, 1.3), (0, 0.7, 0), "brass"),
+            _part("box", (1.5, 0.05, 0.05), (0, 1.32, 0), "brass")] + [
+        p for s in (-0.7, 0.7) for p in (_part("cylinder", (0.008, 0.6), (s, 1.0, 0), "steel"), _part("lathe", (0.1,), (s, 0.68, 0), "brass", path=[0.05, 0.2, 0.27, 0.28]))]
+
+
+def _prop(parts, tall: float, mass: float, bounce: float = 0.25, grip: float = 0.35, air: float = 0.0, **kw) -> dict:
+    """parts: a function giving the parts; tall: metres; mass: kg; bounce 0-1; grip: friction; air: how much air slows it."""
+    return {"parts": parts, "tall": tall, "mass": mass, "bounce": bounce, "grip": grip, "air": air, **kw}
+
+
+_ball = lambda m: lambda: [_part("sphere", (1,), material=m), _part("torus", (1.0, 0.02), material="black plastic"),       # noqa: E731
+                           _part("torus", (1.0, 0.02), material="black plastic", rot=[90, 0, 0])]
+_one = lambda *a, **k: lambda: [_part(*a, **k)]                                                                          # noqa: E731
+PROPS: Dict[str, dict] = {
+    "ball": _prop(_ball("yellow paint"), 0.26, 0.5, 0.75, 0.03, 0.01, round=True),
+    "bowling ball": _prop(_ball("blue paint"), 0.3, 6, 0.3, 0.015, 0, round=True),
+    "red ball": _prop(_ball("red paint"), 0.4, 1, 0.8, 0.01, 0, round=True), "blue ball": _prop(_ball("blue paint"), 0.4, 1, 0.8, 0.01, 0, round=True),
+    "feather": _prop(lambda: [_part("extrude", (0.02,), material="white paint", path=[0, 0, 0.1, 0.3, 0.13, 0.7, 0, 1.2, -0.13, 0.7, -0.1, 0.3], rot=[0, 0, 60]),
+                              _part("tube", (0.012,), material="bone", path=[0.12, -0.1, 0, -0.5, 0.3, 0.02, -1.05, 0.6, 0])], 0.2, 0.01, 0, 0.6, 5),
+    "hammer": _prop(lambda: [_part("cylinder", (0.05, 1.1), (0, 0.55, 0), "wood"), _part("box", (0.5, 0.18, 0.18), (0, 1.15, 0), "steel")], 0.34, 1.3, 0.1, 0.5),
+    "box": _prop(lambda: [_part("box", (1, 0.9, 1), (0, 0.45, 0), "wood"), _part("box", (0.16, 0.92, 1.02), (0, 0.45, 0), "fat")], 0.6, 20, 0.1, 0.06),
+    "heavy box": _prop(lambda: [_part("box", (1, 1, 1), (0, 0.5, 0), "cast iron"), _part("box", (1.03, 0.12, 1.03), (0, 0.15, 0), "yellow paint"),
+                                _part("box", (1.03, 0.12, 1.03), (0, 0.85, 0), "yellow paint")], 0.8, 90, 0.1, 0.06),
+    "cart": _prop(lambda: [_part("box", (1.1, 0.35, 0.7), (0, 0.45, 0), "blue paint")] + _wheels((-0.38, 0.38), 0.32, 0.16), 0.55, 25, 0.5, 0.01),
+    "car": _prop(_car, 1.4, 900, 0.2, 0.02), "house": _prop(_house, 3.6, 9000), "table": _prop(_table, 0.8, 1200, flat=True),
+    "laptop": _prop(lambda: [_part("box", (1.2, 0.05, 0.8), (0, 0.03, 0), "aluminium"), _part("box", (1.05, 0.02, 0.4), (0, 0.06, -0.1), "black plastic"),
+                             _part("box", (1.2, 0.8, 0.04), (0, 0.44, -0.44), "aluminium", rot=[-12, 0, 0]),
+                             _part("box", (1.1, 0.68, 0.03), (0, 0.45, -0.415), "plasma", rot=[-12, 0, 0])], 0.45, 2),
+    "phone": _prop(lambda: [_part("box", (0.5, 1.0, 0.06), (0, 0.5, 0), "black plastic"), _part("box", (0.45, 0.88, 0.02), (0, 0.5, 0.03), "plasma")], 0.5, 0.2),
+    "server": _prop(_server, 1.9, 1500), "database": _prop(_database, 1.3, 1500), "robot": _prop(_robot, 1.5, 60),
+    "cloud": _prop(lambda: [_part("sphere", (r,), p, "white paint") for r, p in ((0.5, (0, 0.5, 0)), (0.38, (-0.5, 0.38, 0)), (0.4, (0.5, 0.4, 0)),
+                                                                                (0.3, (-0.85, 0.3, 0)), (0.3, (0.88, 0.3, 0)))], 0.9, 5, air=2),
+    "magnet": _prop(_magnet, 0.6, 2), "gear": _prop(_one("gear", (0.5, 0.18), (0, 0.55, 0), "steel", count=16), 0.7, 8),
+    "battery": _prop(lambda: [_part("cylinder", (0.3, 0.9), (0, 0.45, 0), "black plastic"), _part("cylinder", (0.302, 0.3), (0, 0.78, 0), "copper"),
+                              _part("cylinder", (0.1, 0.08), (0, 0.97, 0), "chrome")], 0.5, 1),
+    "book": _prop(lambda: [_part("box", (0.8, 0.05, 1.05), (0, 0.025, 0), "green paint"), _part("box", (0.76, 0.16, 1.0), (0.01, 0.13, 0), "white paint"),
+                           _part("box", (0.8, 0.05, 1.05), (0, 0.235, 0), "green paint")], 0.1, 1),
+    "coin": _prop(_one("cylinder", (0.5, 0.08), material="gold", rot=[90, 0, 0]), 0.2, 0.05, 0.3, 0.3),
+    "apple": _prop(lambda: [_part("lathe", (1.0,), (0, 0.5, 0), "red paint", path=[0.08, 0.33, 0.46, 0.52, 0.5, 0.4, 0.1]), _part("tube", (0.025,), material="wood", path=[0, 0.9, 0, 0.02, 1.05, 0, 0.08, 1.2, 0])],
+                   0.16, 0.2, 0.2, 0.1, round=True),
+    "bottle": _prop(lambda: [_part("lathe", (1.2,), (0, 0.6, 0), "glass", path=[0.2, 0.22, 0.22, 0.22, 0.2, 0.1, 0.07, 0.07]), _part("cylinder", (0.19, 0.6), (0, 0.33, 0), "water"),
+                             _part("cylinder", (0.08, 0.1), (0, 1.22, 0), "red paint")], 0.35, 1),
+    "flask": _prop(lambda: [_part("lathe", (1.2,), (0, 0.6, 0), "glass", path=[0.5, 0.48, 0.36, 0.22, 0.12, 0.12, 0.13]), _part("lathe", (0.45,), (0, 0.24, 0), "plasma", path=[0.46, 0.4, 0.3])], 0.5, 0.5),
+    "rocket": _prop(_rocket, 3.2, 1500), "scales": _prop(_balance, 1.2, 10), "lamp": _prop(bulb, 0.5, 0.2),
+    "earth": _prop(lambda: [_part("sphere", (1,), material="water"), _part("sphere", (0.985,), material="blue paint")] + [
+        _part("sphere", (0.42,), (0.62 * math.cos(a) * math.cos(b), 0.62 * math.sin(b), 0.62 * math.sin(a) * math.cos(b)), "green paint")
+        for a, b in ((0.3, 0.4), (1.7, 0.1), (3.2, 0.5), (4.3, -0.4), (5.3, 0.2), (2.4, -0.6))], 1.3, 6000, round=True),
+    "moon": _prop(_one("sphere", (1,), material="stone"), 0.5, 800, round=True),
+    "sun": _prop(_one("sphere", (1,), material="fire"), 1.9, 99999, round=True),
+    "atom": _prop(atom, 1.2, 1), "dna": _prop(dna, 1.9, 1), "telescope": _prop(telescope, 1.5, 20), "hourglass": _prop(hourglass, 0.8, 3),
+    "salt crystal": _prop(crystal, 1.0, 5), "temple": _prop(temple, 3.4, 99999),
+}

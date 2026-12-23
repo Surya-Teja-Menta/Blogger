@@ -981,7 +981,7 @@ def remotion(args: List[str], log: Callable[[str], None], timeout: int = 3600) -
         raise RuntimeError("Node.js (npx) is not installed")
     extra = [] if args[0] == "ffmpeg" else ["--log=error"]
     if args[0] in ("render", "still"):
-        extra += ["--timeout=120000", "--gl=swangle"]          # software WebGL: the shader backdrops draw on a machine without a graphics card
+        extra += ["--timeout=240000", "--gl=swangle"]          # software WebGL: the shader backdrops draw on a machine without a graphics card
     for attempt in range(2):             # the headless browser occasionally fails to start; once more then
         r = subprocess.run([npx, "remotion", *args, *extra], cwd=VIDEO_APP, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=timeout)
@@ -1269,7 +1269,7 @@ def render_parts(total: int) -> List[tuple]:
 def part_args(first: int, last: int, dest: str) -> List[str]:
     """The Remotion command for one part, run in the video app with the job folder in public/job."""
     return ["render", "src/index.jsx", "Long", dest, "--props=public/job/long.json", f"--frames={first}-{last}",
-            *QUALITY, f"--scale={LONG_SCALE}", "--log=error", "--timeout=120000", "--gl=swangle"]      # software WebGL: the shader backdrops
+            *QUALITY, f"--scale={LONG_SCALE}", "--log=error", "--timeout=240000", "--gl=swangle"]      # software WebGL: the shader backdrops
 
 
 def join_parts(parts: List[str], soundtrack: str, dest: str, log: Callable[[str], None] = print) -> None:

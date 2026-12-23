@@ -6,7 +6,7 @@ import {RGBELoader} from "three/examples/jsm/loaders/RGBELoader.js";
 import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {staticFile} from "remotion";
 
-const seeded = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+export const seeded = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 const mats = new Map();
 export const mat = (color, more = {}) => {
   const key = color + JSON.stringify(more);
@@ -21,14 +21,14 @@ export const mesh = (geo, m, x = 0, y = 0, z = 0) => {
   o.castShadow = o.receiveShadow = !(m && m.transparent);
   return o;
 };
-const box = (w, h, d, m, x, y, z, r = 0) => mesh(r ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d), m, x, y, z);
-const rod = (r, len, m, x, y, z, along = "y") => {
+export const box = (w, h, d, m, x, y, z, r = 0) => mesh(r ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d), m, x, y, z);
+export const rod = (r, len, m, x, y, z, along = "y") => {
   const o = mesh(new THREE.CylinderGeometry(r, r, len, 16), m, x, y, z);
   if (along === "x") o.rotation.z = Math.PI / 2;
   if (along === "z") o.rotation.x = Math.PI / 2;
   return o;
 };
-const group = (...kids) => {
+export const group = (...kids) => {
   const g = new THREE.Group();
   if (kids.length) g.add(...kids);
   return g;
@@ -76,7 +76,7 @@ const leaves = () => {
   return leafTex;
 };
 
-const tree = (rnd, x, z) => {
+export const tree = (rnd, x, z) => {
   const h = 2.4 + rnd() * 1.6, r = 1.3 + rnd() * 0.8;
   const g = group(mesh(new THREE.CylinderGeometry(0.1, 0.2, h, 9), "#5a4332", 0, h / 2, 0));
   const cards = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1),

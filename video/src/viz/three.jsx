@@ -174,7 +174,7 @@ const material = (p, shell, view) => {
 };
 
 // ---- the model: built once per picture -----------------------------------------------------------------------------
-const build = (e) => {
+export const build = (e) => {
   const scene = new THREE.Scene(), root = new THREE.Group(), parts = [];
   scene.add(root);
   e.parts.forEach((p, k) => {
@@ -237,7 +237,7 @@ const build = (e) => {
 };
 
 // ---- the pose at one frame -----------------------------------------------------------------------------------------
-const pose = (m, e, t) => {
+export const pose = (m, e, t) => {
   const {parts} = m;
   parts.forEach((q) => {                          // own motions first (cranks and drive gears)
     const {p} = q, w = 2 * Math.PI * p.speed, ph = p.phase * DEG, axis = AXES[turnAxis(p)];
