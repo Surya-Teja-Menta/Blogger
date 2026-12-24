@@ -33,7 +33,7 @@ from .footage import CLIP_SECONDS, encoders as footage_encoders, ffmpeg_exe, fin
 from .llm import LLMClient, LLMError, checker
 from .mailer import send_email
 from .pricing import label
-from . import composer, cover, design, diagram, director, email_page, graphics, layout, looks, mathexpr, camera, notes, palettes, trending, plainwords, samplecode, sfx, skeleton, truth, variety, vizlib, voicefarm
+from . import composer, cover, design, diagram, director, email_page, graphics, layout, looks, mathexpr, camera, notes, palettes, trending, plainwords, samplecode, sfx, skeleton, truth, variety, watch, vizlib, voicefarm
 from .research import domain
 from .storage import keep_latest_runs, link_for, put_text, upload_run
 from .web import UA
@@ -2465,6 +2465,13 @@ class VideoMaker:
             n = graphics.no_stock_photos(scenes)
             if n:
                 self.log(f"[graphics] {n} picture shot(s) shown as animated type, not stock photos")
+        fact_check = {}
+        if brief["style"] in LESSONS:                # the check before the voice: charts and formulas are there now, and nothing is spoken yet
+            fact_check = truth.before(self.design_json, self.second_json, scenes, beats, plan["title"], self.log, typeset_errors,
+                                      brief.get("problems") or [])
+            where = fact_check.pop("map")
+            for b in beats:                          # a Short's shot that was left out: the one before it stands behind the words
+                b["scene"] = next((where[k] for k in range(b["scene"], -1, -1) if where[k] is not None), 0)
 
         out = os.path.abspath(os.path.join(run_dir, "video"))
         job = os.path.join(VIDEO_APP, "public", "job")
@@ -2735,7 +2742,8 @@ class VideoMaker:
         state = {"run_dir": os.path.abspath(run_dir), "files": files, "plan": plan, "texts": texts, "credits": credits,
                  "n_lines": n_long + n_short + sum(per_beat), "product": (meta.get("gumroad") or {}).get("url", ""),
                  "meta": {k: v for k, v in meta.items() if k != "stored"},      # no signed links in a public artifact
-                 "notes_key": notes_key(run_dir, meta), "sources": sources, "email": email, "total": total, "t0": t0, "lesson": lesson}
+                 "notes_key": notes_key(run_dir, meta), "sources": sources, "email": email, "total": total, "t0": t0, "lesson": lesson, "fact_check": fact_check,
+                 "shots": [{"at": round(starts[i] / FPS, 2), "seconds": round(frames[i] / FPS, 2), "say": scenes[i]["narration"]} for i in range(n_long)]}
         with open(os.path.join(out, "finish.json"), "w", encoding="utf-8") as f:
             json.dump(state, f, ensure_ascii=False)
         with open(os.path.join(job, "patch.json"), "w", encoding="utf-8") as f:       # what patch.py needs to fix this video later
@@ -2782,8 +2790,14 @@ class VideoMaker:
         if os.path.exists(os.path.join(out, "contact_sheet.jpg")):
             files["contact_sheet.jpg"] = "review"
         self.log("[video] " + summary(verdict).replace("\n", "\n[video] "))
+        try:                              # the check after the render: what a viewer really sees and hears
+            facts = watch.check(self.s, dest, st["shots"], plan["title"], st["fact_check"], self.log) if st.get("fact_check") else None
+        except Exception as exc:
+            facts = {}
+            self.log(f"[watch] the finished video could not be checked: {type(exc).__name__}: {str(exc)[:120]}")
+        fact_text = "" if facts is None else watch.text(facts)         # None: not a lesson
         with open(os.path.join(out, "posting_guide.txt"), "w", encoding="utf-8") as f:
-            f.write(summary(verdict) + "\n\n" + posting_guide(plan, texts, st["n_lines"], st["credits"], st["product"],
+            f.write((fact_text + "\n\n" if fact_text else "") + summary(verdict) + "\n\n" + posting_guide(plan, texts, st["n_lines"], st["credits"], st["product"],
                                                                 st["meta"], st["sources"], st.get("lesson"),
                                                                 linked=self.s.description_report))
         # exactly what the email shows and the upload button sends to YouTube (stored with the videos, no secrets)
@@ -2797,7 +2811,7 @@ class VideoMaker:
             json.dump(yt, f, ensure_ascii=False, indent=1)
         files["youtube.json"] = "youtube"
         with open(os.path.join(out, "video_script.json"), "w", encoding="utf-8") as f:
-            json.dump({"plan": plan, "texts": texts, "credits": st["credits"], "review": verdict}, f, indent=2,
+            json.dump({"plan": plan, "texts": texts, "credits": st["credits"], "review": verdict, "facts": facts}, f, indent=2,
                       ensure_ascii=False)
         for leftover in [SOUNDTRACK, "finish.json"]:
             if os.path.exists(os.path.join(out, leftover)):
@@ -2805,7 +2819,8 @@ class VideoMaker:
         shutil.rmtree(os.path.join(out, "parts"), ignore_errors=True)
         shutil.rmtree(os.path.join(VIDEO_APP, "public", "job"), ignore_errors=True)
         self.log(f"[video] done in {time.time() - st['t0']:.0f}s: {', '.join(files)}")
-        self.deliver(st["run_dir"], out, files, plan, st["email"], verdict, st["meta"], st.get("notes_key", ""))
+        self.deliver(st["run_dir"], out, files, plan, st["email"], verdict, st["meta"], st.get("notes_key", ""),
+                     fact_text)
         return {name: os.path.join(out, name) for name in files}
 
     def design_json(self, prompt: str, temperature: float = 0.8, **kw):
@@ -2828,8 +2843,7 @@ class VideoMaker:
                 if d and d["elements"][0]["type"] == "play":
                     b["diagram"] = d
             new.append(was)
-        plan["short"], plan["more_shorts"] = new[0]["beats"], new[1:]
-        truth.correct(self.design_json, self.second_json, [], [b for s in new for b in s["beats"]], plan["title"], self.log)
+        plan["short"], plan["more_shorts"] = new[0]["beats"], new[1:]          # their words are checked with the rest (truth.before)
 
     def second_json(self, prompt: str, **kw):
         """The second opinion: another AI model than the one that wrote it (llm.CHECKERS), the usual ones only when none of those answers."""
@@ -3282,7 +3296,7 @@ class VideoMaker:
         return got
 
     def deliver(self, run_dir: str, out: str, files: Dict[str, str], plan: dict, email: bool,
-                verdict: Optional[dict] = None, meta: Optional[dict] = None, notes_at: str = "") -> None:
+                verdict: Optional[dict] = None, meta: Optional[dict] = None, notes_at: str = "", facts: str = "") -> None:
         """Store the videos, then empty every video folder but the KEEP_VIDEOS newest (this one included), and email the
         links plus the small files. Never posts."""
         names = list(files) + ["posting_guide.txt"]
@@ -3315,12 +3329,12 @@ class VideoMaker:
         notes = [line.strip() for line in notes_section(meta or {}).strip().splitlines()[1:] if line.strip()]
         page, body = email_page.build(plan["title"], shown, yt, summary(verdict or {}), notes,
                                       email_page.repository(), os.path.basename(os.path.normpath(run_dir)),
-                                      KEEP_VIDEOS, upload_key)
+                                      KEEP_VIDEOS, upload_key, facts)
         small = [os.path.join(out, n) for n in names if n.endswith((".txt", ".srt", ".png", ".jpg"))]
         pdf = fetch_notes(self.s, notes_at, os.path.join(out, "study_notes.pdf"), self.log)
         if pdf:
             small.append(pdf)
-        send_email(self.s, f"[Video] {plan['title'][:120]}", body, small, self.log, html=page)
+        send_email(self.s, f"[Video{': FIX FIRST' if 'FAULT(S)' in facts else ''}] {plan['title'][:120]}", body, small, self.log, html=page)
 
 
 SR_SILENCE = sound.SR // 2

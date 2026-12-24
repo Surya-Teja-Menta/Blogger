@@ -59,8 +59,16 @@ def _section(title: str, inner: str) -> str:
             f'border:1px solid {LINE};border-radius:6px">{inner}</table>')
 
 
+def _facts(text: str) -> str:
+    """The fact check above the upload buttons: green only when everything was checked and nothing is false."""
+    if not text:
+        return ""
+    edge = "#2e7d32" if text.startswith("FACT CHECK: passed") else "#c62828"
+    return f'<div style="border-left:4px solid {edge};padding:8px 12px;margin:0 0 16px;white-space:pre-wrap">{html.escape(text)}</div>'
+
+
 def build(title: str, links: Dict[str, str], yt: Optional[dict], quality: str, notes: List[str], repo: str,
-          run: str, keep: int, upload_key: str = "") -> Tuple[str, str]:
+          run: str, keep: int, upload_key: str = "", facts: str = "") -> Tuple[str, str]:
     """(html, text) of the video email. links: file name -> download URL. yt: youtube.json (title, description,
     tags, short title). Upload buttons appear only when the repository is known and the video was stored. With the
     relay set up and the video's key stored (upload_key), one click uploads; otherwise a button opens a ready-filled
@@ -91,7 +99,7 @@ def build(title: str, links: Dict[str, str], yt: Optional[dict], quality: str, n
             f'color:{INK};max-width:680px;margin:0 auto;padding:8px">',
             f'<div style="color:{MUTED};font-size:12px;letter-spacing:.06em;text-transform:uppercase">Adyora &middot; ready to review</div>',
             f'<h2 style="margin:4px 0 16px;font-size:22px">{html.escape(title)}</h2>',
-            buttons]
+            _facts(facts), buttons]
     if files:
         page.append(_section("Downloads", files))
     if yt:
@@ -115,7 +123,7 @@ def build(title: str, links: Dict[str, str], yt: Optional[dict], quality: str, n
     if yt:
         text += ["", f"Title: {yt.get('title', '')}", "Description:", yt.get("description", ""),
                  f"Tags: {', '.join(yt.get('tags', []))}", f"Short title: {yt.get('short_title', '')}"]
-    text += ["", quality.strip()] + ([""] + notes if notes else [])
+    text += ["", facts, "", quality.strip()] if facts else ["", quality.strip()] + ([""] + notes if notes else [])
     return "".join(page), "\n".join(text) + "\n"
 
 

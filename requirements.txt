@@ -14,3 +14,5 @@ Pillow        # contact sheet for the video quality check
 # optional: PDF output (needs GTK/Pango; HTML report is always written)
 # weasyprint
 rdkit         # molecules drawn from their real structures (the chemistry pictures)
+sympy         # works out the formulas of a lesson before they are spoken (algebra.py)
+lark          # reads them (sympy's LaTeX parser)
