@@ -62,7 +62,7 @@ def narration_pace() -> float:
         return PACE
 MP3_BYTES_PER_SECOND = 6000   # edge-tts speaks 24 kHz, 48 kbit/s mono MP3
 WAV_BYTES_PER_SECOND = 48000  # 24 kHz, 16 bit, mono
-SHORT_MAX_SECONDS = 38     # a Short is a thirty second explanation of the whole thing
+SHORT_MAX_SECONDS = 58     # a Short is 35 to 55 seconds (the owner: always more than 30), under a minute for every app
 MAX_TEMPO = 1.3           # a dubbed track may be sped up this much (pitch kept) to fit the English picture
 # the hook of a title opens a curiosity gap, in one of these forms, chosen by the topic, so the titles of a channel do not all ask "Why ..."
 HOOK_FORMS = ("a question the viewer has asked themselves (not starting with Why)", "a surprising true claim from the facts",
@@ -362,7 +362,7 @@ Return JSON:
               "subjects": [], "footage": "", "act": "", "facts": []}}],
   "outro": "...", "short": [{{"scene": scene index, "narration": "..."}}]}}
 
-"short": 4 beats for a vertical Short of 30 seconds that explains the WHOLE story or defines the idea on its own
+"short": 4 beats, about 90 words, for a vertical Short of 40 seconds that explains the WHOLE story or defines the idea on its own
 (not a few parts of it, not a trailer), reusing scenes' visuals by index. Beat 1 stops the scroll in at most 12
 words; beat 2 says what it is; beat 3 the one thing that makes it work or matter; beat 4 the takeaway; about 65 words
 in all."""
@@ -404,15 +404,15 @@ about [words] spoken words in all. [first]
 [prev]
 Reply with JSON: {"scenes": [{"kind": "...", "narration": "...", "headline": "...", "kicker": "...",
  "highlight": "...", "act": "", "facts": [], plus every field that shot's kind needs, exactly as described above}]}"""
-SHORT_PICK = """These are the shots of a video (index | kind | narration). Write a vertical Short of 30 seconds that
+SHORT_PICK = """These are the shots of a video (index | kind | narration). Write a vertical Short of 40 seconds that
 EXPLAINS THE WHOLE TOPIC on its own: a viewer who knows nothing must finish it understanding what the thing is and
 why it works or matters. It is not a trailer and not a few parts of the video: it is the entire idea in miniature.
 Use exactly 4 beats, each reusing the picture of the shot that shows it best:
 1. a hook that stops the scroll, at most 12 words (a question or a surprising claim about the topic itself);
-2. what it is: a plain definition in one sentence, at most 18 words;
-3. the one thing that makes it work, or how it works, at most 22 words (the picture of the mechanism);
-4. why it matters or what to remember, at most 14 words.
-About 65 words in all, plain words, no names and no dates. Say only what the shots say.
+2. what it is: a plain definition with an example, at most 28 words;
+3. the one thing that makes it work, or how it works, at most 36 words (the picture of the mechanism);
+4. why it matters or what to remember, at most 24 words.
+90 to 100 words in all, plain words, no names and no dates. Say only what the shots say.
 [rows]
 Reply with JSON: {"short": [{"scene": index, "narration": "..."}]}"""
 
@@ -422,8 +422,8 @@ answers ONE different question that a curious person would type into YouTube sea
 own: a viewer who has seen nothing else understands it. Each uses 3 beats, every beat reusing the picture of the shot
 that shows it best:
 1. the question itself, at most 12 words;
-2. the answer, at most 25 words;
-3. why it is so, or what to remember, at most 18 words.
+2. the answer, seen in an example, 35 to 45 words;
+3. why it is so, or what to remember, 30 to 40 words.
 Plain words, no names and no dates. Say only what the shots say.
 [rows]
 Reply with JSON: {"shorts": [{"question": "...", "beats": [{"scene": index, "narration": "..."}]}]}"""
@@ -1280,6 +1280,11 @@ def part_args(first: int, last: int, dest: str) -> List[str]:
     """The Remotion command for one part, run in the video app with the job folder in public/job."""
     return ["render", "src/index.jsx", "Long", dest, "--props=public/job/long.json", f"--frames={first}-{last}",
             *QUALITY, f"--scale={LONG_SCALE}", "--log=error", "--timeout=240000", "--gl=swangle"]      # software WebGL: the shader backdrops
+
+
+def short_args(name: str) -> List[str]:
+    """The Remotion command for one whole Short on a render machine."""
+    return ["render", "src/index.jsx", "Short", f"parts/{name}.silent.mp4", f"--props=public/job/{name}.json", *QUALITY, "--log=error", "--timeout=240000", "--gl=swangle"]
 
 
 def join_parts(parts: List[str], soundtrack: str, dest: str, log: Callable[[str], None] = print) -> None:
@@ -2428,8 +2433,8 @@ class VideoMaker:
             for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]:
                 for b in part:
                     b["scene"] = where.get(b["scene"], b["scene"])
-            truth.correct(self.design_json, self.second_json, scenes, [b for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []] for b in part],
-                          plan["title"], self.log)               # the last word on the script: what is false is put right
+            truth.correct(self.design_json, self.second_json, scenes, [], plan["title"], self.log)      # the last word on the script: what is false is put right
+            self.story_shorts(plan, _verified)
         sets = [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]      # one list of beats per Short
         beats = [b for part in sets for b in part]                        # spoken together, then cut back into Shorts
         edges = [sum(len(part) for part in sets[:n]) for n in range(len(sets) + 1)]
@@ -2669,6 +2674,7 @@ class VideoMaker:
                   "--jpeg-quality=100"], self.log)
         files["thumbnail.png"] = "thumbnail"
 
+        farmed: List[str] = []
         # one Short per language: its own timing, on-screen text and karaoke captions in that language
         per_beat = [len(x) for x in shown]
         for lang, lines in texts.items():
@@ -2696,6 +2702,9 @@ class VideoMaker:
                                                                    fr[j], FPS, LEAD),
                                             parts=graphics.timed_parts(visual.get("parts", []), words, fr[j], FPS, LEAD),
                                             steps=graphics.timed_steps(visual.get("steps", []), words, fr[j], FPS, LEAD))
+                    if beats[b].get("diagram"):       # a 3D scene of the lesson, played to the Short's own words
+                        short_scenes[-1].update(kind="diagram", graphic=None, images=[], video=None, headline="",
+                                                diagram=diagram.timed(beats[b]["diagram"], words, fr[j], FPS, LEAD))
                     if visual["kind"] == "check":     # the Short's own voice decides when its answer shows
                         short_scenes[-1].update(check_cues(texts[lang][n_long + b], words, visual, fr[j]))
                     for ca, cz, line in word_lines(words, 0, 30):
@@ -2713,9 +2722,13 @@ class VideoMaker:
                             sections=[(a / FPS, (a + f) / FPS, k) for a, f, k in zip(st, fr, sk)])
                 master([clip(lang, "short", b) for b in order], st, sk, tot, {**assets, "music": short_music}, track, self.log,
                        sfx_cues=sfx.cues(short_scenes, st, FPS), root_hz=root_hz)
+                files[f"short_{lang}{suffix}.mp4"] = "short"
+                if os.environ.get("RENDER_FARM") and len(render_parts(total)) > 1:       # drawn by a render machine of its own; its sound waits in the output folder
+                    shutil.copy(track, os.path.join(out, f"short_{lang}{suffix}.sound.mp3"))
+                    farmed.append(f"short_{lang}{suffix}")
+                    continue
                 self.log(f"[video] rendering {LANGS[lang]} Short {n + 1} of {len(groups)} ({tot / FPS:.0f}s)")
                 render("Short", path, track, os.path.join(out, f"short_{lang}{suffix}.mp4"), self.log)
-                files[f"short_{lang}{suffix}.mp4"] = "short"
 
         # everything the last stage needs, so it can run here or on another machine after a farmed render
         shutil.copy(os.path.join(job, "long_en.mp3"), os.path.join(out, SOUNDTRACK))
@@ -2732,7 +2745,7 @@ class VideoMaker:
         parts = render_parts(total)
         if os.environ.get("RENDER_FARM") and len(parts) > 1:
             plan_file = {"total": total, "parts": [{"frames": f"{a}-{b}", "args": part_args(a, b, f"parts/part{k:02d}.mp4")}
-                                                   for k, (a, b) in enumerate(parts)]}
+                                                   for k, (a, b) in enumerate(parts)] + [{"frames": name, "args": short_args(name)} for name in farmed]}
             with open(os.path.join(job, "render_plan.json"), "w", encoding="utf-8") as f:
                 json.dump(plan_file, f)
             self.log(f"[video] the long video ({total / FPS:.0f}s) renders on {len(parts)} machines in parallel; "
@@ -2754,6 +2767,11 @@ class VideoMaker:
             join_parts(parts, os.path.join(out, SOUNDTRACK), dest, self.log)
         if not os.path.exists(dest):
             raise RuntimeError("the long video was not rendered")
+        for silent in sorted(glob.glob(os.path.join(out, "parts", "short_*.silent.mp4"))):        # the Shorts drawn by the render machines get their sound
+            name = os.path.basename(silent)[:-len(".silent.mp4")]
+            sound_file = os.path.join(out, f"{name}.sound.mp3")
+            final_encode(silent, sound_file, os.path.join(out, f"{name}.mp4"), 1080 * 1920, self.log)
+            os.remove(sound_file)
         files, plan, texts = st["files"], st["plan"], st["texts"]
         self.log("[video] quality check (contact sheet + stillness)")
         try:
@@ -2794,6 +2812,24 @@ class VideoMaker:
         """Diagrams need the strongest model: Gemini Flash first, then the usual providers."""
         reply = gemini_json(self.s, prompt, effort="medium", temperature=temperature, log=self.log)
         return reply if reply is not None else self.llm.complete_json(prompt, max_tokens=8000, temperature=temperature)
+
+    def story_shorts(self, plan: dict, verified: Callable) -> None:
+        """A lesson's Shorts as 3D stories (director.shorts), in place of the ones made of text cards. One that could not be written keeps its
+        words and gets the 3D scenes behind them. The channel's closing line is said over the last scene, never over a text card."""
+        old = [{"title": plan["title"], "beats": plan["short"]}] + (plan.get("more_shorts") or [])
+        new = director.shorts(self.design_json, plan["scenes"], plan["title"], verified, self.log, len(old))
+        for k, was in enumerate(old):
+            end = was["beats"][-1]["narration"]
+            if k < len(new):
+                new[k]["beats"][-1]["narration"] += " " + end
+                continue
+            for b in was["beats"]:
+                d = plan["scenes"][b["scene"]].get("diagram")
+                if d and d["elements"][0]["type"] == "play":
+                    b["diagram"] = d
+            new.append(was)
+        plan["short"], plan["more_shorts"] = new[0]["beats"], new[1:]
+        truth.correct(self.design_json, self.second_json, [], [b for s in new for b in s["beats"]], plan["title"], self.log)
 
     def second_json(self, prompt: str, **kw):
         """The second opinion: another AI model than the one that wrote it (llm.CHECKERS), the usual ones only when none of those answers."""
@@ -3169,7 +3205,7 @@ class VideoMaker:
         targets = [{"name": f"Short beat {j}", "view": v, "scene": v, "frames": v["frames"],
                     "captions": layout.shot_captions(captions, starts[j], v["frames"]),
                     "retime": lambda g, v=v, w=spoken[j]: graphics.timed(g, v.get("headline", ""), w, v["frames"], FPS, LEAD)}
-                   for j, v in enumerate(short_scenes)]
+                   for j, v in enumerate(short_scenes) if not is_story(v)]
         self.audit_shots(targets, "Short", theme, job, f"_short_{lang}", rounds)
 
     def audit_shots(self, targets: List[dict], composition: str, theme: dict, job: str, tag: str, rounds: int) -> None:

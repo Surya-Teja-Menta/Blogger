@@ -14,6 +14,7 @@ LINES = 4                              # narration lines one scene may cover
 LOW, HIGH = 25, 65                     # words spoken over one scene (10 to 27 seconds)
 SAME_PLACE = 3                         # scenes per place for every 60 lines of script, unless nothing else works
 LOOKS = 3                              # judgements of each scene by another model: two corrections, then a false one is left out
+NARROW = 0.6                           # a Short is tall: its cast stands this much closer together
 ROUNDS = 4                             # requests per stretch of script until its share is reached
 ORDER = re.compile(r"(show|demonstrate|illustrate|depict|explain|visuali[sz]e|combine)\b", re.I)
 STRETCH = 13                           # script lines per request: a few scenes at a time are written with care
@@ -299,3 +300,77 @@ def direct(complete_json: Callable, second: Callable, scenes: List[dict], title:
     log(f"[3d] {len(found)} 3D scene(s) directed, {round(100 * part)}% of the spoken words: " + "; ".join(f"{s['idea'] or 'scene'} ({s['diagram']['elements'][0]['place']})"
                                                                  for s in sorted(found, key=lambda s: s["from"])))
     return where
+
+
+SHORT_WORDS = (100, 145)              # a Short of 40 to 55 seconds: always more than 30, always under a minute
+SHORT = """These are the finished 3D scenes of the lesson "{title}": number | what is said | what happens, action by action.
+{scenes}
+
+Write ONE vertical Short of 40 to 50 seconds that {job}. It is a 3D story from the first second to the last: 3 or 4 beats, and each beat replays one of these
+scenes, all of its actions in their order, with NEW words. A viewer who has seen nothing else understands it, and wants to see the end:
+- the first words stop the scroll: a question or a surprising result, at most 12 words, about what is seen at that moment; no greeting, no "in this video";
+- then the idea itself, seen happening, in plain words; then why it works; the last beat answers the opening and says what to remember.
+- "narration": 28 to 40 words per beat, 110 to 130 in all, simple spoken words, short sentences. It says what the action MEANS, in the order of the
+  actions, as a storyteller would ("the note is gone, the ledger still knows"), never as stage directions: nobody "points", "glows", "thinks to" or "appears" in the
+  words. It only mentions things that ARE in that scene. Only facts and numbers the scenes state; nothing false.
+- "when": for each action of that scene, in order, the one word of your narration at which it happens, copied exactly.
+- The beats make one story: the same people where possible, each beat follows from the one before. Never the same scene twice.{used}
+Reply with JSON: {{"question": "the Short's title: a question people type into YouTube about this, at most 80 characters", "beats": [{{"scene": number, "narration": "...", "when": ["word", "..."]}}]}}"""
+JOBS = ("explains the WHOLE topic in miniature: what it is, how it works and why it matters", "answers ONE question a curious person would type into YouTube search about this topic",
+        "answers ONE question about the mistake or surprise most people meet in this topic")
+
+
+def _short_beat(item, scenes: List[dict], verified: Callable, why: List[str]) -> Optional[dict]:
+    """One beat of a Short: a scene of the lesson played again to other words, brought closer together for the tall frame."""
+    try:
+        i, text = int(item["scene"]), plainwords.plainer(strip_site_credits(" ".join(str(item["narration"]).split()), []))
+        el = scenes[i]["diagram"]["elements"][0]
+        play, when = json.loads(json.dumps(el["raw"])), [str(w) for w in item.get("when") or []]
+    except (TypeError, KeyError, ValueError, IndexError):
+        why.append("each beat needs the number of a 3D scene, its narration and its when words")
+        return None
+    if not 20 <= len(text.split()) <= 50 or not verified(text, str(scenes[i].get("narration", ""))):
+        why.append(f"scene {i}: 28 to 40 words, and only numbers that scene states")
+        return None
+    if len(el["beats"]) == len(play["beats"]):                    # captions corrected since (truth.py) are taken over
+        for b, now in zip(play["beats"], el["beats"]):
+            b["say"] = now.get("say", b.get("say", ""))
+    play["rule"] = ""                                             # the words are short enough: one caption at a time
+    for b, w in zip(play["beats"], when + [""] * len(play["beats"])):
+        b["when"] = w
+    for c in play["cast"]:
+        c["x"] = round(float(c.get("x") or 0) * NARROW, 2)
+    d = diagram.check({"elements": [{**play, "type": "play", "x": 0, "y": 0, "w": 100, "h": 100}]}, {"narration": text, "headline": ""}, verified, lambda t: True, why)
+    return {"scene": i, "narration": text, "diagram": d} if d else None
+
+
+def shorts(complete_json: Callable, scenes: List[dict], title: str, verified: Callable[[str, str], bool], log: Callable[[str], None], n: int = 3) -> List[dict]:
+    """The Shorts of a lesson as 3D stories: [{"title", "beats": [{"scene", "narration", "diagram"}]}]; fewer when the model's replies cannot be used."""
+    told = {i: s["diagram"]["elements"][0] for i, s in enumerate(scenes)
+            if i < len(scenes) - 1 and s.get("diagram") and s["diagram"]["elements"][0]["type"] == "play" and s["diagram"]["elements"][0].get("raw")}
+    out: List[dict] = []
+    if len(told) < 3:
+        return out
+    rows = "\n".join(f"{i} | {scenes[i]['narration']} | " + "; ".join(" ".join(filter(None, (b.get("who"), b["do"], b.get("what"), b.get("to") and "to " + b["to"]))) for b in el["raw"]["beats"])
+                     for i, el in told.items())
+    for job in JOBS[:n]:
+        used = sorted({b["scene"] for s in out for b in s["beats"]})
+        ask = SHORT.format(title=title, scenes=rows, job=job, used=f" Other Shorts of this lesson use the scenes {used} and answer: {'; '.join(s['title'] for s in out)}. Take another question, and other scenes where you can."
+                           if out else "")
+        note = ""
+        for _ in range(3):
+            why: List[str] = []
+            try:
+                reply = complete_json(ask + note, max_tokens=3000, temperature=0.7)
+                beats = [b for b in (_short_beat(x, scenes, verified, why) for x in reply["beats"][:4]) if b]
+                question = " ".join(str(reply.get("question") or title).split())[:90]
+            except Exception as exc:
+                log(f"[short] no usable reply: {str(exc)[:100]}")
+                continue
+            total = sum(len(b["narration"].split()) for b in beats)
+            if len(beats) > 2 and len({b["scene"] for b in beats}) == len(beats) and SHORT_WORDS[0] <= total <= SHORT_WORDS[1]:
+                out.append({"title": question, "beats": beats})
+                log(f"[short] {question}: {len(beats)} 3D scenes, {total} words")
+                break
+            note = f"\n\nYour last version had {len(beats)} usable beats and {total} words ({'; '.join(why[:3]) or 'wrong length'}): write 3 or 4 beats, 110 to 130 words in all."
+    return out

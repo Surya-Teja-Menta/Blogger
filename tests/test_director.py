@@ -141,3 +141,33 @@ def test_a_false_scene_is_corrected_or_left_out_and_a_scene_where_nothing_happen
     idle = {**STORY, "beats": [{"do": "point", "who": "Asha", "to": "scales", "when": "scales"}, {"do": "glow", "who": "weight", "when": "answer"}]}
     why = []
     assert director._scene({"from": 1, "to": 2, "narration": SAID, "play": idle}, script(), set(), [], lambda a, b: True, why, strict=True) is None and "nothing happens" in why[0]
+
+
+def test_shorts_are_3d_stories_of_their_own_words_and_long_enough():
+    scenes = [{"kind": "diagram", "headline": "h", "narration": SAID, "diagram": diagram.check({"elements": [{**STORY, "type": "play", "x": 0, "y": 0, "w": 100, "h": 100}]},
+               {"narration": SAID, "headline": "h"}, lambda a, b: True, lambda t: True)} for _ in range(4)] + [{"kind": "outro", "narration": "Bye."}]
+    line = "Asha lifts the weight off the ground and it feels heavy, but how heavy is it really? She sets it down on the scales, the needle swings, and now a guess becomes a number."
+    asked = []
+
+    def reply(prompt, **kw):
+        asked.append(prompt)
+        beats = [{"scene": i, "narration": line, "when": ["lifts", "scales"]} for i in (0, 1, 2, 3)]
+        return {"question": "How heavy is it?", "beats": beats[:2] if len(asked) == 1 else beats + [{"scene": 4, "narration": line}]}
+    got = director.shorts(reply, scenes, "Weight", lambda a, b: True, lambda m: None, 2)
+    assert len(got) == 2 and "2 usable beats" in asked[1] and "Take another question" in asked[2]
+    el = got[0]["beats"][0]["diagram"]["elements"][0]
+    assert el["type"] == "play" and [b["when"] for b in el["beats"]] == ["lifts", "scales"] and el["cast"][0]["x"] == -1.2      # closer together
+    assert scenes[0]["diagram"]["elements"][0]["cast"][0]["x"] == -2                                   # the lesson's own scene is untouched
+    assert director.shorts(reply, scenes[3:], "Weight", lambda a, b: True, lambda m: None) == []
+
+
+def test_a_short_that_could_not_be_written_still_shows_the_3d_scenes(monkeypatch):
+    from blogwriter import video
+    d = {"elements": [{"type": "play", "beats": []}]}
+    plan = {"title": "T", "scenes": [{"diagram": d}, {}], "short": [{"scene": 0, "narration": "a"}, {"scene": 1, "narration": "end"}], "more_shorts": [{"title": "q", "beats": [{"scene": 0, "narration": "b"}, {"scene": 1, "narration": "end"}]}]}
+    maker = video.VideoMaker.__new__(video.VideoMaker)
+    maker.log = lambda m: None
+    monkeypatch.setattr(director, "shorts", lambda *a: [{"title": "new", "beats": [{"scene": 0, "narration": "c", "diagram": d}]}])
+    monkeypatch.setattr(video.truth, "correct", lambda *a: 0)
+    maker.story_shorts(plan, None)
+    assert plan["short"][-1]["narration"] == "c end" and plan["more_shorts"][0]["beats"][0]["diagram"] is d

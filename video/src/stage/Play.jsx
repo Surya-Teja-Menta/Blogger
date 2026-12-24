@@ -357,7 +357,7 @@ export const Play = ({e, w, h, frame, end}) => {
     const drift = 0.05 * (tb / Math.max(1, len) - 0.5), A = front + drift, D = dist * (1.05 - 0.07 * ease(clamp(tb / len)));
     cam.position.set(c.x + Math.sin(A) * Math.cos(pitch) * D, Math.max(0.35, c.y + Math.sin(pitch) * D), c.z + Math.cos(A) * Math.cos(pitch) * D);
     if (!place.outdoor && !place.black) cam.position.x = Math.max(-8.8, Math.min(8.8, cam.position.x));
-    cam.lookAt(c.x, c.y + size.y * 0.04, c.z);
+    cam.lookAt(c.x, c.y + size.y * 0.04 - (h > w ? 0.1 * D * half : 0), c.z);       // in a Short the picture sits a little higher: its captions are large
     cam.updateMatrixWorld();
     // name tags over whoever is in this beat
     inIt.filter((i, j) => inIt.indexOf(i) === j && s[i].scale > 0.3 && cast[i].is !== "card").forEach((i) => tags.push({text: cast[i].name, at: mid(s[i], i, 1).add(V(0, 0.2, 0)), c: C.text}));
@@ -373,7 +373,7 @@ export const Play = ({e, w, h, frame, end}) => {
     if (v.z > 1 || Math.abs(v.x) > 0.96 || Math.abs(v.y) > 1.1) return;
     const size = g.small ? fs * 0.62 : fs * 0.74, wide = g.text.length * size * 0.58 + 36, tall = size * 1.7;
     const x = Math.max(wide / 2 + 20, Math.min(w - wide / 2 - 20, (v.x * 0.5 + 0.5) * w));
-    let y = Math.max(h * 0.24, Math.min(h * 0.8, (0.5 - v.y * 0.5) * h));
+    let y = Math.max(h * 0.24, Math.min(h * (h > w ? 0.7 : 0.8), (0.5 - v.y * 0.5) * h));
     for (let n = 0; n < 6; n++) {
       const hit = shown.find((o) => Math.abs(o.x - x) < (o.wide + wide) / 2 && Math.abs(o.y - y) < (o.tall + tall) / 2 + 4);
       if (!hit) break;
@@ -391,7 +391,7 @@ export const Play = ({e, w, h, frame, end}) => {
                              borderRadius: 100, background: g.small ? g.c : alpha(C.bg, 0.8), color: g.small ? "#101216" : g.c, border: g.small ? "none" : `2px solid ${alpha(C.accent, 0.8)}`,
                              fontFamily: FONT.body, fontWeight: 700, fontSize: g.size}}>{g.text}</div>
       ))}
-      <div style={{position: "absolute", left: 60, top: 92, display: "flex", flexDirection: "column", gap: 14, maxWidth: w * 0.66}}>
+      <div style={{position: "absolute", left: 60, top: h > w ? 230 : 92, display: "flex", flexDirection: "column", gap: 14, maxWidth: w * 0.66}}>
         {b && b.say ? <div style={{...pill, padding: "10px 28px", fontWeight: 800, fontSize: fs * 1.15, color: C.accent, opacity: p}}>{b.say}</div> : null}
         {e.rule && !board ? <div style={{...pill, padding: "6px 22px", fontWeight: 600, fontSize: fs * 0.68, color: C.text}}>{e.rule}</div> : null}
         {board ? <div key={board.at} style={{...pill, padding: "14px 34px", border: `2px solid ${alpha(C.accent, 0.8)}`, opacity: since}}><FitTex tex={board.tex} color={C.text} size={fs * 1.4} max={w * 0.29}/></div> : null}

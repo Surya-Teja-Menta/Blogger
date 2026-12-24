@@ -2673,8 +2673,8 @@ def test_the_narration_is_slower_a_part_change_waits_half_a_second_and_the_short
     assert "rubberband=tempo=0.9100:pitch=1.0" in seen[0] and seen[0][-2:] == ["pcm_s16le", str(tmp_path / "a.mp3")]
     assert abs(out[0][1][1] - 2.0 / 0.91) < 1e-6                      # the words move with the slowed voice
     assert isinstance(out[0], video.Cloned)                           # and it is marked as already cut and verified
-    assert "WHOLE" in video.SHORT_PICK and "30 seconds" in video.SHORT_PICK and "exactly 4 beats" in video.SHORT_PICK
-    assert video.SHORT_MAX_SECONDS <= 40
+    assert "WHOLE" in video.SHORT_PICK and "40 seconds" in video.SHORT_PICK and "exactly 4 beats" in video.SHORT_PICK
+    assert 45 < video.SHORT_MAX_SECONDS < 60
 
 
 def test_the_transition_whoosh_is_back_and_can_be_switched_off(monkeypatch):
