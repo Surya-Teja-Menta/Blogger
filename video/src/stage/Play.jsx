@@ -7,10 +7,11 @@ import {useEffect, useMemo, useState} from "react";
 import {continueRender, delayRender, useVideoConfig} from "remotion";
 import {FitTex} from "../math";
 import {React, C, FONT, alpha, clamp, ease} from "../viz/kit";
-import {build as model, pose} from "../viz/three";
+import {pose} from "../viz/three";
 import {act, moment, spread} from "./acts.mjs";
 import {breath, expression, headTurn} from "./acting";
 import {useCanvas} from "./canvas";
+import {fit} from "./fit";
 import {loadPeople, person} from "./people";
 import {PLACES} from "./places";
 import {schedule} from "./physics.mjs";
@@ -48,10 +49,7 @@ const thing = (c) => {
     root.add(pivot);
     return {root, pivot, skins: [], wide: 0.5, deep: 0.5, tick: () => {}};
   }
-  const m = model({parts: c.parts, view: "still"});
-  pose(m, null, 0);
-  m.root.updateMatrixWorld(true);
-  const b = new THREE.Box3().setFromObject(m.root), size = b.getSize(V(0, 0, 0)), mid = b.getCenter(V(0, 0, 0)), k = c.tall / Math.max(0.01, size.y);
+  const {m, k, mid, deep, wide} = fit(c);
   if (c.is === "card") {
     const face = new THREE.MeshStandardMaterial({map: printed(c.name), roughness: 0.5});
     [1, -1].forEach((s) => {
@@ -73,8 +71,30 @@ const thing = (c) => {
   root.add(pivot);
   const skins = [];
   m.root.traverse((o) => { if (o.isMesh && o.material.emissive) skins.push([o.material, o.material.emissive.clone(), o.material.emissiveIntensity]); });
-  return {root, pivot, skins, deep: (size.z * k) / 2, wide: (Math.max(size.x, size.z) * k) / 2, tick: (t, q) => {
+  // broken in two: the same model twice, each cut at the middle; the halves tip over and come to rest beside each other
+  let halves = null;
+  const snap = (since) => {
+    if (since > 0 && !halves) halves = [-1, 1].map((s) => {
+      const g = new THREE.Group(), local = new THREE.Plane(), plane = new THREE.Plane();
+      g.add(hold.clone(true));
+      g.traverse((o) => { if (o.isMesh) o.material = [].concat(o.material).map((x) => Object.assign(x.clone(), {clippingPlanes: [plane], side: THREE.DoubleSide})); if (o.isMesh && o.material.length === 1) o.material = o.material[0]; });
+      root.add(g);
+      return {s, g, local, plane};
+    });
+    pivot.visible = !(since > 0);
+    if (halves) halves.forEach(({s, g, local, plane}) => {
+      g.visible = since > 0;
+      const u = ease(clamp(since / 0.55)), long = c.tall > 1.4 * wide, H = c.tall, at = long ? V(0, (s * H) / 4, 0) : V((s * wide) / 2, 0, 0);
+      g.rotation.z = long ? (u * Math.PI) / 2 : -s * u * 0.16;      // both tip the same way, so a curved thing (a bow) lies on its straight side
+      local.set(long ? V(0, s, 0) : V(s, 0, 0), 0);
+      g.position.set(long ? -s * H * 0.3 * u : s * (wide / 2 + 0.16 * u), long ? H / 2 + ((s * H) / 4) * (1 - u) - (H / 2 - wide) * u : H / 2, long ? 0.12 * s * u : 0).sub(at.applyEuler(g.rotation));
+      g.updateWorldMatrix(true, true);
+      plane.copy(local).applyMatrix4(g.matrixWorld);
+    });
+  };
+  return {root, pivot, skins, deep, wide, tick: (t, q) => {
     pose(m, null, t);
+    snap(q.broken);
     if (crowd) {                                                  // straight lines from wall to wall, each at its own speed
       const go = (n, k) => { const u = (n * 0.618 * (k + 1) + q.turn * (0.16 + 0.05 * ((n * (k + 3)) % 7))) % 2; return 0.9 * (2 * (u < 1 ? u : 2 - u) - 1); };
       for (let n = 0; n < 40; n++) crowd.setMatrixAt(n, at.makeTranslation(go(n, 0), 1 + go(n, 1), go(n, 2)));
@@ -142,7 +162,7 @@ const build = (e, assets) => {
   rim.position.set(-6, 6, -7);
   scene.add(place.root, sun, rim, new THREE.HemisphereLight("#eaf2ff", "#6f675a", place.black ? 0.12 : 0.5));
   const cast = e.cast.map((c) => {
-    const o = c.person ? person(assets.people[c.person]) : thing(c);
+    const o = c.person ? person(assets.people[c.person], c.wear) : thing(c);
     scene.add(o.root);
     if (!c.person) { o.halo = halo(); scene.add(o.halo); }
     return {...o, wide: c.person ? 0.25 : o.wide, c};
@@ -183,7 +203,7 @@ const act1 = (p, s, film, t, i, idea) => {
   p.tip.position.y = 0;
   p.stand();
   const feet = {L: p.where("L_Foot"), R: p.where("R_Foot")}, shoulder = () => ({L: p.where("L_UpperArm"), R: p.where("R_UpperArm")});
-  const going = clamp(v / 0.5), run = clamp((v - 2) / 1.5), stride = 1.25 + 0.75 * run, gait = o.went / stride, hard = task === "push" && o.pushing ? 1 : 0;
+  const going = clamp(v / 0.5), run = clamp((v - 2) / 1.5), stride = 1.25 + 0.75 * run, gait = o.went / stride, hard = (task === "push" && o.pushing) || o.strain ? 1 : 0;
   const low = hard ? clamp((1.15 - p.talls[o.on]) / 0.6) : 0;              // a low thing is pushed from a crouch
   // each foot stands still on the ground for the first part of its step, then swings forward: no skating
   if (going > 0.02) {
@@ -197,6 +217,7 @@ const act1 = (p, s, film, t, i, idea) => {
     p.tip.position.y = -0.012 - 0.03 * hard - 0.2 * low;
     ["L", "R"].forEach((side) => p.step(side, feet[side].clone().addScaledVector(fwd, hard ? (side === "L" ? 0.2 : -0.28) : 0)));
   }
+  if (p.worn) p.worn.wrap.scale.x = 1 + 0.5 * Math.max(going, 0.6 * hard);      // the cloth gives way to the stride
   const swing = Math.cos(gait * 2 * Math.PI) * going, lean = 0.05 * going + 0.14 * run + 0.3 * hard + 0.5 * low;
   p.bend("Spine", 0, -lean * 0.5);
   p.bend("Spine1", 0.05 * swing, -lean * 0.5 + breath(t, i) + (task === "worry" ? -0.12 : task === "cheer" ? 0.06 : 0));
@@ -207,7 +228,12 @@ const act1 = (p, s, film, t, i, idea) => {
   const both = (f, u, r) => { p.reach("L", from("L", f, u, r)); p.reach("R", from("R", f, u, r)); };
   const rest = (side) => from(side, 0.08, -0.54, 0.05);
   const to = (side, goal, k = g) => p.reach(side, rest(side).lerp(goal, k));
-  if (what) {
+  const both2 = s.map((q, j) => (q.by === i ? j : -1)).filter((j) => j >= 0);
+  if (both2.length > 1) both2.slice(0, 2).forEach((j) => {          // one thing in each hand
+    const q = s[j], left = (q.x - o.x) * right.x + (q.z - o.z) * right.z < 0;
+    p.reach(left ? "L" : "R", V(q.x, q.y + p.talls[j] * 0.5, q.z).addScaledVector(right, (left ? -1 : 1) * p.sizes[j] * 0.7).addScaledVector(fwd, -0.04));
+  });
+  else if (what) {
     const w = Math.min(0.3, p.sizes[held] * 0.8), y = what.y + p.talls[held] * 0.42;
     ["L", "R"].forEach((side) => p.reach(side, V(what.x, y, what.z).addScaledVector(right, (side === "R" ? 1 : -1) * w).addScaledVector(fwd, -0.06)));
   } else if (hard) {                                                // palms flat on its near side
@@ -269,7 +295,7 @@ export const Play = ({e, w, h, frame, end}) => {
     const {film, starts, body, place, packets, trail, speed, force, cables, lamp} = set, s = moment(film, t);
     k = Math.max(0, starts.filter((x) => t >= x).length - 1);
     const b = beats[k], from = starts[k], len = (starts[k + 1] ?? total) - from, tb = t - from;
-    const inIt = [b.who, b.what, b.to].filter((i) => i >= 0), mid = (o, i, q = 0.5) => V(o.x, o.y + body[i].tall * q * Math.max(0.2, o.scale), o.z);
+    const inIt = [b.who, b.what, b.to, b.with ?? -1].filter((i) => i >= 0), mid = (o, i, q = 0.5) => V(o.x, o.y + body[i].tall * q * Math.max(0.2, o.scale), o.z);
     if (place.tick) place.tick(t);
     const lookAt = b.what >= 0 ? b.what : b.who, L = mid(s[lookAt], lookAt, body[lookAt].person ? 0.92 : 0.6);
     lamp.intensity = 0;
@@ -334,7 +360,7 @@ export const Play = ({e, w, h, frame, end}) => {
     }
     // the shot: wide for the first part of a beat, closer on the one who acts for the rest of a long one
     const near = len > 3.2 && tb > len * 0.55 && k < beats.length, who = b.who, crowded = body.some((x, i) => x.person && i !== b.who && !body[lookAt].person && Math.hypot(s[i].x - s[lookAt].x, s[i].z - s[lookAt].z) < 1.7);
-    const close = near && !crowded && !sends && !["orbit", "push", "walk", "run", "give"].includes(b.do);
+    const close = near && !crowded && !sends && !["orbit", "push", "walk", "run", "give", "drop", "break"].includes(b.do);
     const pts = [];
     let facing = null;
     if (close) {

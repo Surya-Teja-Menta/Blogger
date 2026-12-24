@@ -14,6 +14,7 @@ export const useCanvas = ({scene, cam, hdr, w, h, light = 0.75, exposure = 0.9})
     if (!gl.current) {
       const r = new THREE.WebGLRenderer({canvas, antialias: true, preserveDrawingBuffer: true});
       r.toneMapping = THREE.ACESFilmicToneMapping;
+      r.localClippingEnabled = true;                               // a broken thing is its model cut in two
       r.shadowMap.enabled = true;
       r.shadowMap.type = THREE.PCFSoftShadowMap;
       r.outputColorSpace = THREE.SRGBColorSpace;

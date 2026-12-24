@@ -15,6 +15,13 @@ AI writes it (fields: `_t("play", ...)` in `blogwriter/vizlib.py`), the physics 
 | an action | its physics in `video/src/stage/acts.mjs`, its body language in `act1` in `Play.jsx`, its name in `PLAY_ACTS` |
 | an expression | `video/src/stage/acting.js` |
 | a person | `video/public/stage/people/<id>` (note its licence in CREDITS.md) + `PEOPLE` in vizlib |
+| a costume (old stories) | `WEAR` in `video/src/stage/people.js` + `WEAR` and `PEOPLE` in vizlib |
+
+## The rehearsal
+
+Every story is acted out in numbers before it is spoken and again with the real voice (`blogwriter/rehearse.py` ->
+`video/rehearse.mjs` -> `stage/rehearse.mjs`): late, out of the picture, through each other, too heavy = a fault. Distances
+are put right by themselves, the rest goes back to the writer. A new action needs its fact (and its fault) there too.
 
 ## Preview
 

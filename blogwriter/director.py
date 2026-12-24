@@ -21,7 +21,8 @@ STRETCH = 13                           # script lines per request: a few scenes 
 BOXES = re.compile(r"\bset\b|cache|contain|storage|drawer|basket|\bbin\b|\btray|box|pizza|crate|parcel|packag|packet|carton|gift|load|luggage|block|cargo|goods|deliver|order")
 # objects that may carry another name: machines stand for parts of a system, a ball for any body, a card for any word
 STANDS_FOR = {"beaker", "box", "heavy box", "card", "ball", "red ball", "blue ball", "bowling ball", "server", "database", "laptop", "phone", "robot", "cloud", "meter", "particles",
-              "weight", "earth", "moon", "sun", "galaxy", "atom", "cell", "germ", "sack", "flask", "letter", "money", "motor", "wire", "salt crystal", "jar of marbles", "cup", "pot", "pill"}
+              "weight", "earth", "moon", "sun", "galaxy", "atom", "cell", "germ", "sack", "flask", "letter", "money", "motor", "wire", "salt crystal", "jar of marbles", "cup", "pot", "pill",
+              "bow", "sword", "throne", "crown", "chariot", "arrow", "chest"}
 IDLE = {"point", "talk", "think", "cheer", "worry", "glow", "appear"}      # a scene of nothing but these shows labels, not an idea
 SKIP = {"hook", "derive", "graph", "surface", "check", "plot"}       # shots that must stay what they are
 
@@ -67,6 +68,9 @@ the viewer through the example WHILE it happens. The viewer meets this for the f
 - Use the true object for each thing (a clock for time, scales for weighing, a thermometer for temperature). An abstract
   thing (a unit, a symbol, a variable, a class, a message) is a "card": its name is printed on it in 3D. Cards "join" to show
   things combining (a "m" card joins a "s" card to make speed), and "appear" for a result.
+- A myth, an epic or history is told as it is told in its best-known traditional text, event by event: the people of that time (prince, princess, king, queen, warrior,
+  sage), their things (bow, sword, arrow, crown, throne, chariot) and places (palace, forest, battlefield), nothing modern beside them. What the text calls a wonder is
+  said to be told so ("the poem says..."); hands, weights and falls still behave as in life. It is told with respect, never as a joke about a faith.
 - Different scenes: never the same place twice in a row, no place more than {same} times in the whole video (so far: {places}); change the actions and what is at stake too.
 - "say" is a full short sentence, max 9 words; numbers only when the narration says them.
 
@@ -81,9 +85,13 @@ the name shown on it and the object it "is"), and beats (who does what, and the 
 {scenes}
 
 For each scene:
-- "false": is a statement in "narration", "say" or "rule" false by standard textbooks? Work out every number yourself, and every set, list or count in full
+- "false": is a statement in "narration", "say" or "rule" false by standard textbooks (a myth or an epic: against its best-known traditional text)? Work out every number yourself, and every set, list or count in full
   ("odd numbers under ten" shown as only 3, 5 and 7 is false: 1 and 9 are missing). Is a thing in the cast not what its name says, or does it do the opposite of the words?
   Do the words say something is there or happens that no thing in the cast and no beat shows ("he puts three items in the cart", and no item is in the cast)?
+  "measured" is what the computed physics really does in the scene (masses, distances, speeds, times): words that say something else happens, or that it
+  happens faster, slower, further or together when it does not, are false. The order of two falls, speeds or distances must be the measured one.
+  The measured values themselves are computed and right for that place, and the viewer never sees them: never call a measured value wrong or missing.
+  A myth or an epic: a wonder of the traditional telling (a hero lifts what no man can) is not false when the words say that the story tells it so.
   Say what is false, in one sentence; "" when nothing is.
 - "proves": with the sound off, does what HAPPENS show the idea? false when people only point, talk or walk beside labels, or when the things
   could be swapped for any others and nothing would change.
@@ -138,10 +146,10 @@ def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Ca
         a, b = int(item["from"]), int(item["to"])
         play = json.loads(json.dumps(item["play"]))
         cards = {str(c.get("name")) for c in play["cast"] if c.get("is") == "card"}
-        for d, k in [(c, "name") for c in play["cast"]] + [(b, k) for b in play["beats"] for k in ("who", "what", "to")]:      # "apple 2": a number nobody says
+        for d, k in [(c, "name") for c in play["cast"]] + [(b, k) for b in play["beats"] for k in ("who", "what", "to", "with")]:      # "apple 2": a number nobody says
             if d.get(k) and str(d[k]) not in cards:
                 d[k] = re.sub(r"(?<=[a-z])[ _]?([1-9])$", lambda m: " " + "ABCDEFGHI"[int(m[1]) - 1], str(d[k]))
-        used = {str(b.get(k, "")).lower() for b in play["beats"] for k in ("who", "what", "to")}      # a thing nobody touches only puzzles
+        used = {str(b.get(k, "")).lower() for b in play["beats"] for k in ("who", "what", "to", "with")}      # a thing nobody touches only puzzles
         play["cast"] = [c for c in play["cast"] if c.get("is") in vizlib.PEOPLE or c.get("is") in ("table", "scales") or str(c.get("name", "")).lower() in used]
         cast = [(str(c.get("name", "")).lower(), str(c.get("is", "")).lower()) for c in play["cast"]]
     except (TypeError, KeyError, ValueError, AttributeError):
@@ -195,7 +203,8 @@ def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Ca
 def _judged(second: Callable, found: List[dict], ks: List[int], title: str, log: Callable[[str], None]) -> Dict[int, dict]:
     """What another AI model finds wrong with the scenes `ks`: {index: {"false": text, "note": text}}, the good ones left out."""
     try:
-        shown = [{"scene": k, "idea": found[k]["idea"], "narration": found[k]["text"], "play": found[k]["item"]["play"]} for k in ks]
+        shown = [{"scene": k, "idea": found[k]["idea"], "narration": found[k]["text"], "play": found[k]["diagram"]["elements"][0].get("raw") or found[k]["item"]["play"],
+                  "measured": found[k]["diagram"]["elements"][0].get("facts") or []} for k in ks]
         reply = second(JUDGE.format(title=title, scenes=json.dumps(shown, ensure_ascii=False)), max_tokens=2500, temperature=0.1)
         bad = {}
         for v in reply["scenes"]:

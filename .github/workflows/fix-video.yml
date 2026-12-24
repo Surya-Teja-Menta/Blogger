@@ -31,7 +31,7 @@ concurrency:
 jobs:
   fix:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 340          # a 3D shot takes its time on one machine
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -1,14 +1,14 @@
 """THE CHECK AFTER THE RENDER: the finished video is watched and listened to, the way a viewer gets it. The script was checked before the
 voice (truth.py), but pictures are drawn, corrected and cut in after that. So one frame of every shot is read by a vision model beside
 the words spoken over it, and the sound is written down by a speech model and compared with the script. A fault counts only when a second look at the same
-frame, told only the claim, agrees. Nothing is changed here: the email says what to fix, before anything is uploaded."""
+frame, told only the claim, agrees. Nothing is changed here: the email says what is wrong, and repairs() sends it to the "Fix a video" job (patch.py) once, which reads its new shots again."""
 import json
 import os
 import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from difflib import SequenceMatcher
-from typing import Callable, Dict, List
+from typing import Callable, Dict, List, Optional
 
 import requests
 
@@ -26,6 +26,8 @@ The words around them, for context:
 For every frame read ALL that is on screen (titles, labels, values, formulas, axes, charts) and look at what the picture shows. Report only what is plainly wrong:
 - a number, formula, label, unit or result that is false by standard textbooks, worked out by yourself;
 - a picture that contradicts the words spoken over it (a chart whose tallest bar is not the one named, a curve of another shape, arrows the wrong way);
+- something that cannot be in the real world and is no joke or symbol: a body or a hand inside another thing, a thing hanging in the air with nothing
+  holding or throwing it, a thing standing in the ground, a limb bent the wrong way (labels, cards and things in space may float);
 - text that is cut off, garbled or raw code (backslashes, "undefined", "NaN").
 Not faults: style, simple drawings, comic scenes, a formula still being written, captions along the bottom that show part of a sentence, anything you are not sure of.
 Reply with JSON: {{"faults": [{{"shot": the shot's number, "on_screen": "what exactly is there", "wrong": "why it is false, with the right value, one sentence"}}]}} (an empty list when all is right)"""
@@ -44,13 +46,14 @@ def _words(text: str) -> List[str]:
     return re.findall(r"[a-z]+", text.lower())
 
 
-def look(s: Settings, video: str, shots: List[dict], title: str, log: Callable[[str], None]) -> dict:
-    """{"faults": [{"shot", "at", "what"}], "seen": how many shots were read}."""
+def look(s: Settings, video: str, shots: List[dict], title: str, log: Callable[[str], None], only: Optional[List[int]] = None) -> dict:
+    """{"faults": [{"shot", "at", "what"}], "seen": how many shots were read}. only: just these shots (from 0)."""
     def grab(k):                 # late in the shot, when all of it has been drawn
         return frame_jpeg(video, shots[k]["at"] + 0.85 * shots[k]["seconds"], 1280)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        frames = dict(enumerate(pool.map(grab, range(len(shots)))))
+        wanted = range(len(shots)) if only is None else only
+        frames = dict(zip(wanted, pool.map(grab, wanted)))
     ready = [k for k in frames if frames[k]]
 
     def ask(group):
@@ -127,7 +130,7 @@ def compare(shots: List[dict], text: str) -> dict:
     for k, sh in enumerate(shots):
         n = len(_words(sh["say"]))
         if n >= 6 and got.get(k, 0) < MISSING * n:
-            faults.append({"shot": k + 1, "at": clock(sh["at"]), "what": f"the voice does not say its line (heard {got.get(k, 0)} of {n} words): {sh['say'][:120]}"})
+            faults.append({"shot": k + 1, "at": clock(sh["at"]), "sound": True, "what": f"the voice does not say its line (heard {got.get(k, 0)} of {n} words): {sh['say'][:120]}"})
     return {"faults": faults, "heard": round(sum(got.values()) / max(1, len(want)), 3)}
 
 
@@ -139,6 +142,32 @@ def check(s: Settings, video: str, shots: List[dict], title: str, before: dict, 
     report = {"faults": faults, "seen": seen["seen"], "shots": len(shots), "heard": heard["heard"], "before": before}
     log("[watch] " + text(report).replace("\n", "\n[watch] "))
     return report
+
+
+def repairs(report: dict, n: int) -> List[dict]:
+    """The faults as edits for patch.py: a line that is not heard is spoken again; for a false picture patch.py decides with the shot in hand."""
+    out: Dict[int, dict] = {}
+    for f in report.get("faults", []):
+        if 0 < f["shot"] <= n:
+            e = out.setdefault(f["shot"], {"shot": f["shot"]})
+            if f.get("sound"):
+                e["respeak"] = True
+            else:
+                e["fault"] = f"{e['fault']} Also: {f['what']}" if e.get("fault") else f["what"]
+    return list(out.values())
+
+
+def send_repairs(edits: List[dict], folder: str, log: Callable[[str], None]) -> bool:
+    """Start the "Fix a video" workflow for this video, once (that job never starts another)."""
+    try:
+        r = requests.post(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/fix-video.yml/dispatches", timeout=60,
+                          headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json"},
+                          json={"ref": os.environ.get("GITHUB_REF_NAME") or "main", "inputs": {"edits": json.dumps(edits, ensure_ascii=False), "video": folder}})
+        log(f"[watch] {len(edits)} repair(s) sent to the Fix a video job: {'started' if r.ok else f'REFUSED ({r.status_code})'}")
+        return r.ok
+    except (KeyError, requests.RequestException) as exc:
+        log(f"[watch] the repairs could not be sent: {type(exc).__name__}")
+        return False
 
 
 def complete(report: dict) -> bool:

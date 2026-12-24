@@ -33,7 +33,7 @@ from .footage import CLIP_SECONDS, encoders as footage_encoders, ffmpeg_exe, fin
 from .llm import LLMClient, LLMError, checker
 from .mailer import send_email
 from .pricing import label
-from . import composer, cover, design, diagram, director, email_page, graphics, layout, looks, mathexpr, camera, notes, palettes, trending, plainwords, samplecode, sfx, skeleton, truth, variety, watch, vizlib, voicefarm
+from . import composer, cover, design, diagram, director, email_page, graphics, layout, looks, mathexpr, camera, notes, palettes, rehearse, trending, plainwords, samplecode, sfx, skeleton, truth, variety, watch, vizlib, voicefarm
 from .research import domain
 from .storage import keep_latest_runs, link_for, put_text, upload_run
 from .web import UA
@@ -1841,6 +1841,7 @@ PRACTICE = {
 
 
 AUDIENCE = "Someone who needs this subject for an exam, an interview or real work."
+TOLD = ("education", "concept", "story")      # the styles whose ideas or events are acted out in 3D and whose facts are checked before and after
 LESSONS = ("education", "concept")      # the styles that teach: deep, practised and told mostly in 3D
 KEEP_DEPTH = """
 THIS LESSON IS FOR SERIOUS LEARNERS. Simple words, full depth: never drop or water down a reason, a step, a condition, a value, a
@@ -2428,7 +2429,7 @@ class VideoMaker:
         plan = self.script(title, facts, sources, brief["style"], brief,
                            report=bool((meta.get("gumroad") or {}).get("url")), lesson=lesson)
         scenes = plan["scenes"]
-        if brief["style"] in ("education", "concept"):         # the core ideas are acted out in 3D (director.py)
+        if brief["style"] in TOLD:         # the core ideas are acted out in 3D (director.py)
             where = director.direct(self.design_json, self.second_json, scenes, plan["title"], _verified, self.log, brief.get("examples", ""))
             for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]:
                 for b in part:
@@ -2466,7 +2467,7 @@ class VideoMaker:
             if n:
                 self.log(f"[graphics] {n} picture shot(s) shown as animated type, not stock photos")
         fact_check = {}
-        if brief["style"] in LESSONS:                # the check before the voice: charts and formulas are there now, and nothing is spoken yet
+        if brief["style"] in TOLD:                # the check before the voice: charts and formulas are there now, and nothing is spoken yet
             fact_check = truth.before(self.design_json, self.second_json, scenes, beats, plan["title"], self.log, typeset_errors,
                                       brief.get("problems") or [])
             where = fact_check.pop("map")
@@ -2628,7 +2629,10 @@ class VideoMaker:
         reactions = punchlines(long_scenes, scenes, spoken, starts)          # the comedian's beat on the jokes
         # every shot is measured as drawn, captions included: nothing may run into anything else
         self.audit_layout(scenes, long_scenes, spoken, theme, job, long_captions, starts)
-        if brief["style"] in LESSONS:
+        broken = self.rehearse(long_scenes, "shot")          # the 3D stories once more, now to the real voice
+        if fact_check:
+            fact_check["doubts"] += broken
+        if brief["style"] in TOLD:
             self.log(f"[3d] {round(100 * sum(s['frames'] for s in long_scenes if is_story(s)) / max(1, sum(s['frames'] for s in long_scenes)))}% of the finished "
                      "video's time is 3D stories")
         self.log(variety.report(long_scenes))        # how samey is the finished plan? (it changes nothing)
@@ -2718,6 +2722,9 @@ class VideoMaker:
                         captions.append({"from": st[j] + LEAD + round(ca * FPS), "to": st[j] + LEAD + round(cz * FPS),
                                          "text": line})
                 camera.plan(short_scenes, plan["title"] + "short" + suffix)
+                broken = self.rehearse(short_scenes, f"Short {suffix or '1'} beat")
+                if fact_check:
+                    fact_check["doubts"] += broken
                 self.audit_short(short_scenes, captions, st, [spoken[(lang, "short", b)] for b in order], theme, job, lang + suffix)
                 path = os.path.join(job, f"short_{lang}{suffix}.json")
                 with open(path, "w", encoding="utf-8") as f:
@@ -2795,7 +2802,11 @@ class VideoMaker:
         except Exception as exc:
             facts = {}
             self.log(f"[watch] the finished video could not be checked: {type(exc).__name__}: {str(exc)[:120]}")
-        fact_text = "" if facts is None else watch.text(facts)         # None: not a lesson
+        fact_text = "" if facts is None else watch.text(facts)         # None: not checked before the voice either
+        edits = watch.repairs(facts or {}, len(st["shots"])) if os.environ.get("GH_TOKEN") else []
+        if edits:
+            fact_text += (f"\n  {len(edits)} of these are being put right by themselves now: WAIT for the \"[Video fixed]\" email before you upload."
+                          " If it has not come after 6 hours, the repair failed: run \"Fix a video\" yourself.")
         with open(os.path.join(out, "posting_guide.txt"), "w", encoding="utf-8") as f:
             f.write((fact_text + "\n\n" if fact_text else "") + summary(verdict) + "\n\n" + posting_guide(plan, texts, st["n_lines"], st["credits"], st["product"],
                                                                 st["meta"], st["sources"], st.get("lesson"),
@@ -2821,6 +2832,8 @@ class VideoMaker:
         self.log(f"[video] done in {time.time() - st['t0']:.0f}s: {', '.join(files)}")
         self.deliver(st["run_dir"], out, files, plan, st["email"], verdict, st["meta"], st.get("notes_key", ""),
                      fact_text)
+        if edits:                         # after the delivery: the repair starts from the stored video
+            watch.send_repairs(edits, os.path.basename(os.path.normpath(st["run_dir"])), self.log)
         return {name: os.path.join(out, name) for name in files}
 
     def design_json(self, prompt: str, temperature: float = 0.8, **kw):
@@ -3212,6 +3225,15 @@ class VideoMaker:
                                                                     ls["frames"], FPS, LEAD)}
                    for i, ls in enumerate(long_scenes) if not is_story(scenes[i])]        # a 3D story keeps its own tags apart
         self.audit_shots(targets, "Long", theme, job, "", rounds)
+
+    def rehearse(self, views: List[dict], name: str) -> List[str]:
+        """Every 3D story acted out in numbers with its real timing (rehearse.py): distances are put right in place, what stays wrong is returned."""
+        plays = [(k, v, el) for k, v in enumerate(views, 1) for el in (v.get("diagram") or {}).get("elements", []) if el["type"] == "play"]
+        left = [f"{name} {k}: {f['what']}" for k, v, el in plays for f in rehearse.spoken(el, v["frames"], FPS)["faults"]]
+        if plays:
+            self.log(f"[rehearsal] {name}: {len(plays)} 3D stories acted out to the real voice, {len(left)} fault(s) left" + (f": {'; '.join(left)[:600]}" if left else "")
+                     + (f" (NOT RUN: {rehearse.off})" if rehearse.off else ""))
+        return left
 
     def audit_short(self, short_scenes: List[dict], captions: List[dict], starts: List[int], spoken: List[list],
                     theme: dict, job: str, lang: str = "en", rounds: int = 4) -> None:

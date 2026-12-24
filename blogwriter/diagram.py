@@ -9,7 +9,7 @@ and a weak one is dropped (the shot falls back to its library graphic)."""
 import re
 from typing import Callable, Dict, List, Optional
 
-from . import graphics, vizlib
+from . import graphics, rehearse, vizlib
 from .mathexpr import compile_expr, finite_share
 
 TYPES = ("dot", "dots", "circle", "box", "label", "arrow", "line", "curve", "bar", "icon", "tex",
@@ -867,6 +867,12 @@ def check(raw, scene: dict, verified: Callable[[str, str], bool], tex_ok: Callab
     for el in out:                        # the formulas a 3D story shows belong to the shot, not to one version of it
         if el["type"] == "play" and scene.get("board"):
             el["board"] = scene["board"]
+        if el["type"] == "play":          # acted out in numbers first: what cannot happen is not drawn (rehearse.py)
+            seen = rehearse.story(el, narration)
+            el["facts"] = seen["facts"]
+            if seen["faults"]:
+                why.extend("play: " + f["what"] for f in seen["faults"][:4])
+                return None
     return {"elements": out}
 
 

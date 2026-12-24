@@ -12,6 +12,7 @@ Find statements that are plainly FALSE by standard textbooks: a wrong number, fo
 direction. Lines in LaTeX are the working of a problem, step by step: work each one out again from the given values. Check every number, every formula said in words, every "is called" and every "comes from".
 A list, a set, a count or an example is checked by working it out in full yourself: "the odd numbers under ten are three, five and seven" is FALSE
 (one and nine are missing), and so is an example that breaks the rule it is given for. Lines about the same thing must agree with each other.
+A myth, an epic or a legend is checked against its best-known traditional text: who did what to whom, names, order of events; its wonders are no errors.
 Not errors: jokes, exaggeration that is clearly a joke, simplifications a good teacher would use, style.
 {rows}
 
@@ -28,7 +29,7 @@ sentence reads well; numbers written the way the line writes them (words stay wo
 Reply with JSON: {{"numbers": [{{"line": n, "said": "...", "textbook": "..."}}],
 "lists": [{{"line": n, "said": "...", "complete": "..."}}], "errors": [{{"wrong": "what is false, in a few words",
 "edits": [{{"line": n, "old": "...", "new": "..."}}]}}]}} (an empty "errors" list when all is true)"""
-JUDGE = """For each pair: the same passage of a lesson in two versions; the lines that differ start with ">>". Which version is true by standard textbooks and
+JUDGE = """For each pair: the same passage of a lesson in two versions; the lines that differ start with ">>". Which version is true by standard textbooks (a myth or an epic: by its best-known traditional text) and
 agrees with itself? Work every number and formula out yourself from the given values before you answer; "neither" if both or none are.
 {pairs}
 Reply with JSON: {{"answers": [{{"pair": n, "working": "short", "true": "A" or "B" or "neither"}}]}}"""

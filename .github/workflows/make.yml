@@ -344,6 +344,7 @@ jobs:
       - name: Join, check and deliver
         env:
           KEY: ${{ needs.make.outputs.key }}
+          GH_TOKEN: ${{ github.token }}          # what the last check finds wrong starts the "Fix a video" job
         run: python -u -m blogwriter.video finish "output/$KEY/video"
       - name: Delete the hand-over files
         if: always()

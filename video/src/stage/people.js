@@ -24,6 +24,7 @@ export const loadPeople = async (ids) => {
     const skin = (map, normalMap) => new THREE.MeshStandardMaterial({map, normalMap, roughness: 0.72, metalness: 0});
     const mats = {helmet: new THREE.MeshStandardMaterial({color: "#f2f2ee", roughness: 0.4}), body: skin(bc, bn), head: skin(hc, hn),
                   opacity: new THREE.MeshStandardMaterial({map: op, transparent: true, alphaTest: 0.12, roughness: 0.8, side: THREE.DoubleSide, visible: !!op})};
+    mats.body.name = "body";
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
@@ -35,7 +36,91 @@ export const loadPeople = async (ids) => {
   return out;
 };
 
-export const person = (source) => {
+// clothes of an old story over the same bodies: the cloth of the body picture takes one colour (skin stays skin), a long wrap from the waist, a sash, and what
+// is worn on the head. Fixed to the bones, so it moves with them.
+const WEAR = {
+  prince: {cloth: "#e2a133", wrap: "#f0dfb4", sash: "#a3243b", crown: 0.1},
+  king: {cloth: "#8e1f35", wrap: "#d9a441", sash: "#e8c46a", crown: 0.15},
+  warrior: {cloth: "#4a4038", wrap: "#7c2b22", sash: "#b08d57", helmet: true},
+  sage: {cloth: "#d9762b", wrap: "#d9762b", sash: "#f1e3c6", beard: true},
+  princess: {cloth: "#b8234f", wrap: "#b8234f", sash: "#e8c46a", crown: 0.08, wide: 0.4},
+  queen: {cloth: "#5b2a6e", wrap: "#5b2a6e", sash: "#e8c46a", crown: 0.1, wide: 0.4},
+};
+const dyed = new Map();
+const dye = (map, color) => {
+  const key = map.uuid + color;
+  if (dyed.has(key)) return dyed.get(key);
+  const cv = document.createElement("canvas"), g = cv.getContext("2d"), to = new THREE.Color(color).convertLinearToSRGB();
+  cv.width = map.image.width;
+  cv.height = map.image.height;
+  g.drawImage(map.image, 0, 0);
+  const d = g.getImageData(0, 0, cv.width, cv.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const [r, gr, b] = [p[i], p[i + 1], p[i + 2]], sat = (r - b) / Math.max(1, r);
+    if (r > 105 && r > gr && gr >= b * 0.97 && sat > 0.2 && sat < 0.68 && (r - gr) / Math.max(1, r) > 0.13) continue;      // skin
+    const l = 0.62 + 0.55 * ((0.3 * r + 0.59 * gr + 0.11 * b) / 255);
+    p[i] = Math.min(255, 255 * to.r * l); p[i + 1] = Math.min(255, 255 * to.g * l); p[i + 2] = Math.min(255, 255 * to.b * l);
+  }
+  g.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.flipY = map.flipY;
+  t.anisotropy = 8;
+  dyed.set(key, t);
+  return t;
+};
+const dress = (w, model, bones, root, tip) => {
+  model.traverse((o) => {
+    if (o.isSkinnedMesh || o.isMesh) o.material = [].concat(o.material).map((m) => (m.map && m.normalMap && m.name === "body" ? Object.assign(m.clone(), {map: dye(m.map, w.cloth)}) : m));
+  });
+  root.updateMatrixWorld(true);
+  const at = (b) => bones[b].getWorldPosition(new THREE.Vector3()), head = at("Head"), hip = at("Pelvis"), chest = at("Spine1"), top = new THREE.Box3().setFromObject(model).max.y;
+  const cloth = (c) => new THREE.MeshStandardMaterial({color: c, roughness: 0.85, side: THREE.DoubleSide}), gold = new THREE.MeshStandardMaterial({color: "#e0b04a", metalness: 0.85, roughness: 0.3, side: THREE.DoubleSide});
+  const put = (geo, m, x, y, z, bone) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; root.add(o); o.updateMatrixWorld(true); if (bone) bones[bone].attach(o); else tip.attach(o); return o; };
+  // the wrap: folds all round, wider at the feet
+  const long = hip.y - 0.1, geo = new THREE.CylinderGeometry(0.185, w.wide || 0.3, long, 72, 10, true), v = geo.attributes.position;
+  for (let i = 0; i < v.count; i++) {
+    const a = Math.atan2(v.getZ(i), v.getX(i)), down = 0.5 - v.getY(i) / long, f = 1 + 0.09 * down * Math.sin(a * 16);
+    v.setX(i, v.getX(i) * f * 0.86);
+    v.setZ(i, v.getZ(i) * f);
+  }
+  geo.computeVertexNormals();
+  const wrap = put(geo, cloth(w.wrap), hip.x, 0.1 + long / 2 + 0.03, hip.z);
+  const belt = put(new THREE.TorusGeometry(0.17, 0.018, 10, 40), cloth(w.sash), hip.x, hip.y + 0.035, hip.z);
+  belt.rotation.x = Math.PI / 2;
+  belt.scale.set(0.96, 1.08, 1.7);
+  // a broad collar over the shoulders, where a shirt would show
+  const neck = at("Neck"), rim = put(new THREE.CylinderGeometry(0.07, 0.185, 0.1, 48, 1, true), cloth(w.sash), neck.x + 0.012, neck.y - 0.012, neck.z, "Neck"), hem = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.008, 8, 48).rotateX(Math.PI / 2), gold);
+  hem.position.y = -0.05;
+  rim.add(hem);
+  rim.scale.x *= 0.82;
+  const by = top - 0.075, front = head.x + 0.02;
+  if (w.crown) {
+    const c = put(new THREE.CylinderGeometry(0.122, 0.105, w.crown * 0.55, 40, 1, true), gold, head.x + 0.012, by + w.crown * 0.2, head.z, "Head");
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * 2 * Math.PI, tall = w.crown * (k === 0 ? 0.8 : 0.45), s = new THREE.Mesh(new THREE.ConeGeometry(0.03, tall, 4), gold);
+      s.position.set(0.114 * Math.cos(a), w.crown * 0.27 + tall / 2, 0.114 * Math.sin(a));
+      c.add(s);
+    }
+    const gem = new THREE.Mesh(new THREE.SphereGeometry(0.016, 14, 10), new THREE.MeshStandardMaterial({color: "#b3123a", roughness: 0.15}));
+    gem.position.set(0.118, 0, 0);
+    c.add(gem);
+  }
+  if (w.helmet) {
+    const c = put(new THREE.SphereGeometry(0.128, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.46), gold, head.x + 0.005, top - 0.105, head.z, "Head"), spike = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.12, 12), gold);
+    spike.position.y = 0.18;
+    c.add(spike);
+  }
+  if (w.beard) {
+    const white = new THREE.MeshStandardMaterial({color: "#4a3626", roughness: 1}), b = put(new THREE.ConeGeometry(0.058, 0.24, 20), white, front + 0.062, top - 0.315, head.z, "Head"), bun = put(new THREE.SphereGeometry(0.052, 20, 14), white, head.x - 0.02, top + 0.02, head.z, "Head");
+    b.rotation.z += Math.PI;
+    b.scale.x *= 0.7;
+    bun.scale.y *= 0.9;
+  }
+  return {wrap, chest};
+};
+
+export const person = (source, wear) => {
   const model = clone(source);
   model.scale.setScalar(0.01);                       // the files are in centimetres and face +z
   model.rotation.y = Math.PI / 2;                    // now facing +x
@@ -44,6 +129,7 @@ export const person = (source) => {
   root.add(tip);
   const bones = {};
   model.traverse((o) => { if (o.isBone) bones[o.name.replace(/^Bip01_?/, "")] = o; });
+  const worn = WEAR[wear] && dress(WEAR[wear], model, bones, root, tip);
   const rest = Object.values(bones).map((b) => [b, b.quaternion.clone()]);
   const relax = () => rest.forEach(([b, q]) => b.quaternion.copy(q));
   // turn `bone` so that the line to its `child` points along (x, y, z) of the person's frame
@@ -146,5 +232,5 @@ export const person = (source) => {
   const curl = (side, amount) => Object.entries(bones).forEach(([name, b]) => {
     if (new RegExp(`^${side}_Finger[1-4]`).test(name)) b.rotateZ(-amount);
   });
-  return {root, tip, bones, aim, arm, leg, stand, sit, where, face, curl, bend, reach, step};
+  return {root, tip, worn, bones, aim, arm, leg, stand, sit, where, face, curl, bend, reach, step};
 };

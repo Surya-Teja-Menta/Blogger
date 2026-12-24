@@ -192,6 +192,38 @@ export const PLACES = {
     }
     return {root: g, sky: w.sky, outdoor: true};
   },
+  forest: (w) => {
+    const rnd = seeded(29), g = group(ground(tiled(w, "grass", 26, "#5f8a45"))), rock = mat("#77736b", {roughness: 1, flatShading: true}), thatch = mat("#a98a4e", {roughness: 1});
+    for (let k = 0; k < 30; k++) { const o = tree(rnd, -22 + (k % 15) * 3.1 + rnd() * 1.6, -5.6 - Math.floor(k / 15) * 5 - rnd() * 3.5); o.scale.setScalar(1.25 + rnd() * 0.6); g.add(o); }
+    for (let k = 0; k < 9; k++) { const s = 0.18 + rnd() * 0.4, o = mesh(new THREE.DodecahedronGeometry(s, 0), rock, -9 + k * 2.3 + rnd(), s * 0.35, -4.4 - rnd()); o.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(o); }
+    g.add(rod(1.3, 1.7, mat("#8f6a43", {roughness: 1}), 6.4, 0.85, -5.4), mesh(new THREE.ConeGeometry(1.9, 1.5, 28), thatch, 6.4, 2.4, -5.4), box(0.7, 1.3, 0.1, "#3a2817", 6.2, 0.65, -4.08));      // a hermit's hut
+    return {root: g, sky: w.sky, outdoor: true};
+  },
+  palace: () => {
+    const g = group(ground(floorOf("#e9dcc3", "#c9a77a"), 40), box(24, 6, 0.2, mat("#c98f5a", {roughness: 0.9}), 0, 3, -4.9)), stone = mat("#f0dfc0", {roughness: 0.6}), gold = mat("#d9a441", {metalness: 0.8, roughness: 0.3}), red = mat("#8e1f35", {roughness: 0.95}), flame = mat("#ffb347", {emissive: "#ff9a2e", emissiveIntensity: 2.2});
+    g.add(box(3, 0.02, 14, red, 0, 0.012, 1.5), box(0.1, 0.025, 14, gold, -1.42, 0.014, 1.5), box(0.1, 0.025, 14, gold, 1.42, 0.014, 1.5), box(24, 0.35, 0.5, gold, 0, 4.7, -4.6));
+    [-8.4, -5, -1.9, 1.9, 5, 8.4].forEach((x, k) => {
+      g.add(rod(0.3, 4.2, stone, x, 2.3, -4.1), box(0.9, 0.3, 0.9, stone, x, 0.15, -4.1), box(0.9, 0.3, 0.9, gold, x, 4.4, -4.1), mesh(new THREE.TorusGeometry(0.32, 0.05, 10, 32).rotateX(Math.PI / 2), gold, x, 0.6, -4.1), mesh(new THREE.TorusGeometry(0.32, 0.05, 10, 32).rotateX(Math.PI / 2), gold, x, 3.9, -4.1));
+      if (k < 5) { const m = (x + [-8.4, -5, -1.9, 1.9, 5, 8.4][k + 1]) / 2; g.add(box(1.3, 2.5, 0.05, k % 2 ? red : mat("#d98a2b", {roughness: 0.95}), m, 2.9, -4.75), box(1.4, 0.08, 0.08, gold, m, 4.16, -4.72), mesh(new THREE.SphereGeometry(0.13, 16, 8, 0, 6.3, 1.57, 1.57), gold, m, 1.35, -4.3), mesh(new THREE.ConeGeometry(0.05, 0.18, 12), flame, m, 1.46, -4.3), rod(0.03, 1.25, gold, m, 0.62, -4.3)); }
+    });
+    return {root: g, sky: new THREE.Color("#d8b489")};
+  },
+  battlefield: (w) => {
+    const rnd = seeded(63), g = group(ground(mat("#b08a5c", {roughness: 1}))), hill = mat("#94734f", {roughness: 1}), hues = ["#a3243b", "#d98a2b", "#2f5d8a", "#e8dcc0"], flags = [];
+    for (let k = 0; k < 7; k++) { const o = mesh(new THREE.SphereGeometry(9 + rnd() * 6, 24, 12), hill, -45 + k * 15 + rnd() * 5, -4.5, -42 - rnd() * 10); o.scale.y = 0.75; g.add(o); }
+    for (let k = 0; k < 12; k++) {
+      const x = -13 + k * 2.4 + rnd(), z = -6 - rnd() * 7, h = 3 + rnd() * 1.4, cloth = mesh(new THREE.PlaneGeometry(1.2, 0.7, 8, 1).translate(0.6, 0, 0), new THREE.MeshStandardMaterial({color: hues[k % 4], side: THREE.DoubleSide, roughness: 0.9}), x, h - 0.4, z);
+      g.add(rod(0.035, h, mat("#5a4332"), x, h / 2, z), cloth);
+      flags.push(cloth);
+    }
+    [-9, 9.5].forEach((x, k) => g.add(mesh(new THREE.ConeGeometry(2, 2.6, 8), mat(["#e8dcc0", "#a3243b"][k], {roughness: 1, flatShading: true}), x, 1.3, -10), box(0.8, 1.3, 0.1, "#3a2817", x, 0.6, -8.55)));
+    for (let k = 0; k < 10; k++) { const s = 0.12 + rnd() * 0.3; g.add(mesh(new THREE.DodecahedronGeometry(s, 0), hill, -11 + k * 2.4 + rnd(), s * 0.3, -4.2 - rnd() * 1.5)); }
+    return {root: g, sky: w.sky, outdoor: true, tick: (t) => flags.forEach((f, k) => {      // cloth in a steady wind, held at the pole
+      const p = f.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setZ(i, 0.13 * p.getX(i) * Math.sin(p.getX(i) * 5 - t * 6 + k));
+      p.needsUpdate = true;
+    })};
+  },
   "server room": () => {
     const g = group(ground(floorOf("#262b33", "#2e343d"), 40), box(24, 5, 0.2, "#1b2027", 0, 2.5, -4.8)), rnd = seeded(8);
     const led = ["#4fd1c5", "#7bd389", "#ffb454"].map((c) => mat(c, {emissive: c, emissiveIntensity: 1.6}));

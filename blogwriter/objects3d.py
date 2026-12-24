@@ -382,7 +382,42 @@ def _benzene() -> List[dict]:
         _part("torus", (0.4, 0.04), (0, 1, z), "yellow paint") for z in (-0.22, 0.22)]
 
 
+def _bow() -> List[dict]:
+    """A war bow, strung: the wood bends away from the string."""
+    limb = [(1.3 * (1 - y ** 2), 3 + 3 * y) for y in (-1, -0.8, -0.5, -0.2, 0, 0.2, 0.5, 0.8, 1)]
+    return [_part("tube", (0.09,), material="wood", path=[v for x, y in limb for v in (round(x, 3), round(y, 3), 0)]), _rod((0, 0, 0), (0, 6, 0), 0.01, "bone"),
+            _part("cylinder", (0.13, 0.7), (1.3, 3, 0), "brass")]
+
+
+def _sword() -> List[dict]:
+    return [_part("extrude", (0.03,), (0, 0.5, 0), "chrome", path=[-0.07, 0, 0.07, 0, 0.06, 1.4, 0, 1.6, -0.06, 1.4]), _part("box", (0.5, 0.07, 0.1), (0, 0.48, 0), "brass"),
+            _part("cylinder", (0.04, 0.4), (0, 0.27, 0), "wood"), _part("sphere", (0.075,), (0, 0.06, 0), "brass")]
+
+
+def _throne() -> List[dict]:
+    return [_part("box", (1.3, 0.5, 1.1), (0, 0.25, 0), "brass"), _part("box", (1.1, 0.14, 0.95), (0, 0.56, 0.05), "red paint"), _part("box", (1.3, 1.7, 0.16), (0, 1.3, -0.5), "brass"),
+            _part("box", (0.95, 1.1, 0.06), (0, 1.25, -0.4), "red paint"), _part("cone", (0.3, 0.4), (0, 2.3, -0.5), "brass")] + [
+        _part("box", (0.16, 0.5, 1.0), (s * 0.6, 0.8, 0), "brass") for s in (-1, 1)] + [_part("sphere", (0.14,), (s * 0.6, 2.25, -0.5), "brass") for s in (-1, 1)]
+
+
+def _chariot() -> List[dict]:
+    """Two wheels, a railed car and a canopy with its flag."""
+    return [_part("torus", (0.56, 0.05), (0, 0.6, z), "wood") for z in (-0.85, 0.85)] + [_part("box", (0.05, 1.1, 0.05), (0, 0.6, z), "wood", rot=[0, 0, a]) for z in (-0.85, 0.85) for a in (0, 60, 120)] + [
+        _part("cylinder", (0.05, 1.9), (0, 0.6, 0), "brass", rot=[90, 0, 0]),_part("box", (1.7, 0.1, 1.3), (0, 0.72, 0), "wood"), _part("box", (0.08, 0.8, 1.3), (0.8, 1.15, 0), "brass"), _part("box", (1.6, 0.6, 0.06), (0, 1.05, 0.63), "red paint"),
+                                       _part("box", (1.6, 0.6, 0.06), (0, 1.05, -0.63), "red paint"), _rod((0.8, 0.7, 0), (2.4, 0.6, 0), 0.05, "wood"), _part("cone", (1.05, 0.5), (0, 2.75, 0), "brass")] + [
+        _part("cylinder", (0.035, 1.8), (x, 1.65, z), "brass") for x in (-0.7, 0.7) for z in (-0.55, 0.55)]
+
+
 PROPS: Dict[str, dict] = {
+    # old stories: epics, myths, history
+    "bow": _prop(_bow, 1.5, 2), "sword": _prop(_sword, 1.0, 1.5), "throne": _prop(_throne, 1.7, 150), "chariot": _prop(_chariot, 2.6, 300, 0.1, 0.05),
+    "arrow": _prop(lambda: [_part("cylinder", (0.03, 3), (0, 0.1, 0), "wood", rot=[0, 0, 90]), _part("cone", (0.08, 0.3), (1.6, 0.1, 0), "steel", rot=[0, 0, -90]),
+                            _part("box", (0.45, 0.2, 0.02), (-1.35, 0.1, 0), "red paint"), _part("box", (0.45, 0.02, 0.2), (-1.35, 0.1, 0), "red paint")], 0.06, 0.05, 0, 0.6, 0.02),
+    "shield": _prop(lambda: [_part("cylinder", (0.5, 0.06), (0, 0.5, 0), "wood", rot=[90, 0, 0]), _part("torus", (0.5, 0.04), (0, 0.5, 0), "brass"), _part("sphere", (0.13,), (0, 0.5, 0.05), "brass")], 0.75, 5),
+    "crown": _prop(lambda: [_part("lathe", (0.3,), (0, 0.15, 0), "brass", path=[0.4, 0.42, 0.42])] + [_part("cone", (0.09, 0.32), (0.4 * math.cos(k * math.pi / 4), 0.45, 0.4 * math.sin(k * math.pi / 4)), "brass") for k in range(8)] + [
+        _part("sphere", (0.07,), (0, 0.2, 0.42), "red paint")], 0.2, 1),
+    "chest": _prop(lambda: [_part("box", (1.2, 0.55, 0.7), (0, 0.28, 0), "wood"), _part("cylinder", (0.35, 1.2), (0, 0.55, 0), "wood", rot=[0, 0, 90])] + [
+        _part("box", (0.08, 0.6, 0.74), (x, 0.3, 0), "brass") for x in (-0.45, 0, 0.45)], 0.6, 40),
     "die": _prop(_die, 0.3, 0.1, 0.4, 0.3), "benzene ring": _prop(_benzene, 1.2, 1, floats=True),
     "p orbital": _prop(lambda: [_part("lathe", (0.95,), (0, y, 0), m, path=[0.02, 0.14, 0.25, 0.34, 0.39, 0.4, 0.36, 0.26, 0.12, 0.01], rot=[r, 0, 0]) for y, r, m in ((1.5, 0, "red paint"), (0.5, 180, "blue paint"))] + [
         _part("sphere", (0.07,), (0, 1, 0), "brass")], 1.2, 1, floats=True),

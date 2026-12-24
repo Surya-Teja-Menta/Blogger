@@ -27,7 +27,7 @@ import tempfile
 import zipfile
 from typing import List, Optional, Tuple
 
-from . import sfx, storage, video
+from . import sfx, storage, video, watch
 from .config import Settings
 from .llm import LLMClient, LLMError
 
@@ -52,6 +52,15 @@ Rules:
 - Keep the narrator's voice and every fact; invent no new numbers.
 - Instead of (or as well as) narration you may set "headline", "kicker" or "label" (a shot's on-screen words), or
   "replace": {"old wording": "new wording"} to change a word everywhere in a shot."""
+FAULT_PROMPT = """One shot of a finished lesson has a mistake that two examiners saw: "{fault}"
+The words spoken over it: "{say}"
+Everything written in the shot, as data: {scene}
+
+Say how to put it right with the smallest change, as JSON, one of:
+{{"replace": {{"wrong text exactly as in the data": "right text"}}}}    the mistake is in written words, numbers or a formula (up to 4 pairs; each "old" long enough to hit only what is wrong)
+{{"narration": "..."}}    the spoken words are false and the picture is right: the whole new line, at most {n} words, no new numbers
+{{"cut": true}}    the picture itself is wrong (its shape, a body, things in the wrong place), or you are not sure
+A shot fewer is better than a false one."""
 # no note given: the reviewer looks for what a viewer would mind most, repeats above all
 AUTO_NOTE = ("No note was given: review it yourself as a demanding viewer who hears it once, start to end, and fix only "
              "clear problems of these kinds (repeats first):\n" + video.STORY_PROBLEMS)
@@ -281,6 +290,36 @@ def feedback_edits(scenes: List[dict], feedback: str, s: Settings, log) -> list:
     return [e for e in raw if isinstance(e, dict) and (e.get("shot") is not None or e.get("at") is not None)][:40]
 
 
+def cure(scene: dict, edit: dict, ask, log) -> dict:
+    """The edit for a shot the last check found wrong (watch.repairs): corrected words where that is enough, else the shot goes."""
+    say, kept = str(scene.get("narration", "")), {k: v for k, v in edit.items() if k != "fault"}
+    seen = {k: v for k, v in scene.items() if k not in ("narration", "images", "src", "frames", "cam", "video")}
+    n = max(6, len(say.split()))
+    try:
+        reply = ask(FAULT_PROMPT.format(fault=edit["fault"], say=say, scene=json.dumps(seen, ensure_ascii=False)[:9000], n=n), max_tokens=1500, temperature=0.1)
+    except LLMError as exc:
+        log(f"no answer on how to repair shot {edit['shot']}: {str(exc)[:80]}")
+        reply = {}
+    reply = reply if isinstance(reply, dict) else {}
+    pairs = {str(a): str(b) for a, b in (reply.get("replace") or {}).items() if len(str(a).strip()) > 1} if isinstance(reply.get("replace"), dict) else {}
+    line = " ".join(str(reply.get("narration") or "").split())
+    if pairs and len(pairs) <= 4 and apply_text_edit(json.loads(json.dumps(scene)), {"replace": pairs}):
+        return {**kept, "replace": pairs}
+    if line and line != say and len(line.split()) <= n and video._verified(line, say):
+        return {**kept, "narration": line}
+    return {"shot": edit["shot"], "cut": True}
+
+
+def look_again(s: Settings, path: str, scenes: List[dict], starts: List[int], shots: List[int], title: str, log) -> str:
+    """The new shots of the fixed video, read again and heard: one line for the email."""
+    rows = [{"at": a / FPS, "seconds": sc["frames"] / FPS, "say": str(sc.get("narration", ""))} for a, sc in zip(starts, scenes)]
+    seen, heard = watch.look(s, path, rows, title, log, only=shots), watch.listen(s, path, rows, log)
+    faults = seen["faults"] + heard["faults"]
+    if faults:
+        return "CHECKED AGAIN, STILL WRONG: " + "; ".join(f"at {f['at']}: {f['what']}" for f in faults)
+    return "Checked again: nothing wrong found." if seen["seen"] >= len(shots) and heard["heard"] is not None else "The second check did not run completely: watch the changed places yourself."
+
+
 def main() -> int:
     log = print
     s = Settings.from_env()
@@ -310,15 +349,22 @@ def main() -> int:
             log("the review found nothing to change" if feedback == AUTO_NOTE else "the feedback did not map to any shot change")
             return 1
         log(f"feedback -> {len(edits)} edit(s): " + json.dumps(edits, ensure_ascii=False)[:600])
-    resolved = []
+    resolved, unfixed, checked = [], [], any(e.get("fault") or e.get("respeak") for e in edits)
     for e in edits:
         try:
-            resolved.append((locate(starts, frames, e), e))
+            k = locate(starts, frames, e)
+            if e.get("fault"):
+                e = cure(scenes[k], e, LLMClient(s, log).complete_json, log)
+                log(f"shot {k + 1}: {json.dumps(e, ensure_ascii=False)[:300]}")
+                if e.get("cut") and k in (0, len(scenes) - 1):
+                    unfixed.append(k)
+            resolved.append((k, e))
         except (ValueError, TypeError) as exc:     # a shot number the model made up is skipped, not fatal
             log(f"edit skipped ({exc}): {json.dumps(e, ensure_ascii=False)[:120]}")
     cuts = sorted({k for k, e in resolved if e.get("cut")} - {0, len(scenes) - 1})
     if len(cuts) > len(scenes) // 4:
         log(f"{len(cuts)} cuts asked; only the first {len(scenes) // 4} are made (at most a quarter of the shots)")
+        unfixed += cuts[len(scenes) // 4:]
         cuts = cuts[:len(scenes) // 4]
     edited, spoken_new = [], {}
     for k, e in resolved:
@@ -327,13 +373,23 @@ def main() -> int:
         changed = apply_text_edit(scenes[k], e)
         if e.get("narration") or e.get("respeak"):
             text = " ".join(str(e["narration"] if e.get("narration") else scenes[k]["narration"]).split())
-            path = os.path.join(JOB, f"en_long{k}.wav")
-            got = video.speak_cloned([(video.speakable(text), video.VOICES["en"], path)], s, JOB, log)[0]
-            if not got:
-                raise RuntimeError(f"shot {k + 1}: the new narration could not be spoken")
-            words = video.tighten(path, got)
-            # a shot just before a cut loses its last TRANSITION frames: its line must end before them
-            words = fit(words, path, frames[k] - (video.TRANSITION if k + 1 in cuts else 0))
+            path = os.path.join(JOB, f"en_long{k}.new.wav")      # the old clip stays until the new one is good
+            try:
+                got = video.speak_cloned([(video.speakable(text), video.VOICES["en"], path)], s, JOB, log)[0]
+                if not got:
+                    raise RuntimeError(f"shot {k + 1}: the new narration could not be spoken")
+                words = video.tighten(path, got)
+                # a shot just before a cut loses its last TRANSITION frames: its line must end before them
+                words = fit(words, path, frames[k] - (video.TRANSITION if k + 1 in cuts else 0))
+            except (RuntimeError, ValueError) as exc:
+                if not checked:
+                    raise
+                log(f"not repaired: {exc}")          # nobody is there to shorten it: the other repairs still go ahead
+                unfixed.append(k)
+                if changed:
+                    edited.append(k)
+                continue
+            os.replace(path, os.path.join(JOB, f"en_long{k}.wav"))
             scenes[k]["narration"] = text
             props["captions"] = recaption(props["captions"], starts[k], frames[k], words)
             spoken_new[k] = words
@@ -430,13 +486,20 @@ def main() -> int:
     video.upload_state(s, JOB, folder, log)
     link = storage.link_for(s, key, c)
     from .mailer import send_email
-    what = []
+    what, again = [], ""
+    if checked:
+        try:
+            again = "\n\n" + look_again(s, new, kept, new_starts, [kept_idx.index(k) for k in edited], folder.split("/")[-1], log)
+        except Exception as exc:       # the check must never cost the fixed video
+            again = f"\n\nThe second check failed ({type(exc).__name__}): watch the changed places yourself."
+        if unfixed:
+            again += f"\nNOT FIXED: shot {', '.join(str(k + 1) for k in unfixed)}."
     if edited:
         what.append(f"rewritten in shots {', '.join(str(k + 1) for k in edited)}")
     if cuts:
-        what.append(f"{len(cuts)} repeated shot(s) cut ({', '.join(str(k + 1) for k in cuts)}), "
+        what.append(f"{len(cuts)} shot(s) cut ({', '.join(str(k + 1) for k in cuts)}), "
                     f"{(total - new_total) / FPS:.0f} s shorter")
-    send_email(s, "[Video fixed] " + folder.split("/")[-1][:80], f"The video was fixed: {'; '.join(what)}.\n\n{link}\n\n"
+    send_email(s, "[Video fixed] " + folder.split("/")[-1][:80], f"The video was fixed: {'; '.join(what)}.{again}\n\n{link}\n\n"
                "The Short and the thumbnail are as they were. The upload button of the first email now uploads the fixed video.", [], log)
     log(f"done: {link}")
     return 0
