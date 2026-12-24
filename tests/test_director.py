@@ -10,6 +10,10 @@ SAID = ("Asha lifts the apples off the table and holds them for a moment. Heavy,
         "needle swings round to the answer.")
 
 
+def FINE(prompt, **kw):                                   # the other model has nothing against any scene
+    return {"scenes": []}
+
+
 def script():
     line = "She lifts the apples and puts them down on the scales to weigh them"
     out = [{"kind": "diagram", "headline": f"h{i}", "narration": f"{line} {'again ' * (i % 3)}".strip()} for i in range(12)]
@@ -33,7 +37,7 @@ def test_lines_become_one_scene_and_shot_numbers_are_mapped():
                 {"from": 9, "to": 10, "idea": "better", "narration": SAID + " Done.", "play": {**STORY, "place": "park"}}]
     scenes, logs = script(), []
     before = [s["narration"] for s in scenes]
-    where = director.direct(reply, scenes, "Units", lambda a, b: True, logs.append)
+    where = director.direct(reply, FINE, scenes, "Units", lambda a, b: True, logs.append)
     assert len(scenes) == 9 and where[1] == where[2] == where[3] == 1 and where[4] == 2 and where[11] == 8
     assert scenes[1]["narration"] == SAID and scenes[1]["diagram"]["elements"][0]["rule"] == "" and scenes[1]["diagram"]["elements"][0]["type"] == "play"
     assert [s["narration"] for s in scenes] == [before[0], SAID, *before[4:9], SAID + " Done.", before[11]]      # other lines untouched
@@ -71,7 +75,7 @@ def test_stories_carry_most_of_the_words():
         rows = [int(r.split(" | ")[0]) for r in prompt.split("part starts here | line):")[1].split("Almost the whole")[0].splitlines() if r[:1].isdigit() and "(keep)" not in r]
         return [{"from": a, "to": a + 1, "idea": "x", "narration": SAID, "play": {**STORY, "place": spots[a // 2 % 7]}} for a in rows[::3] if a + 1 in rows]
     logs = []
-    director.direct(reply, lines, "Units", lambda a, b: True, logs.append)
+    director.direct(reply, FINE, lines, "Units", lambda a, b: True, logs.append)
     told = sum(len(s["narration"].split()) for s in lines if s.get("diagram"))
     assert told / sum(len(s["narration"].split()) for s in lines) > 0.6, logs
 
@@ -80,7 +84,7 @@ def test_a_failed_request_leaves_the_script_alone():
     def broken(*a, **k):
         raise RuntimeError("no model")
     scenes = script()
-    assert director.direct(broken, scenes, "Units", lambda a, b: True, lambda m: None) == {i: i for i in range(12)} and scenes == script()
+    assert director.direct(broken, FINE, scenes, "Units", lambda a, b: True, lambda m: None) == {i: i for i in range(12)} and scenes == script()
 
 
 def test_the_reviewer_reads_and_returns_a_story_in_the_words_it_was_written_in():
@@ -100,7 +104,7 @@ def test_a_formula_line_becomes_part_of_the_scene_and_stays_when_the_scene_is_co
     scenes = script()[:4]
     scenes[2].update(kind="equation", parts=[{"tex": "W", "label": ""}, {"tex": "= mg", "label": "weight"}])
     s = {"from": 1, "to": 2, "idea": "weight", "narration": SAID, "formulas": {"2": "needle"}, "play": STORY}
-    director.direct(lambda *a, **k: [s], scenes, "Weight", lambda a, b: True, lambda m: None)
+    director.direct(lambda *a, **k: [s], FINE, scenes, "Weight", lambda a, b: True, lambda m: None)
     el = scenes[1]["diagram"]["elements"][0]
     assert el["board"] == [{"tex": "W = mg", "when": "needle"}] and "parts" not in scenes[1]
     again = diagram.check({"elements": [{**STORY, "type": "play", "x": 0, "y": 0, "w": 100, "h": 100}]}, scenes[1], lambda a, b: True, lambda t: True)
@@ -116,3 +120,24 @@ def test_numbered_objects_get_letters_so_no_unsaid_number_is_shown():
            "beats": [{**STORY["beats"][0], "what": "weight1"}, {**STORY["beats"][1], "what": "weight 2"}]}
     s = director._scene({"from": 1, "to": 2, "narration": SAID, "play": two}, script(), set(), [], lambda a, b: not any(c.isdigit() for c in a), [], strict=True)
     assert [c["name"] for c in s["diagram"]["elements"][0]["cast"]][2:] == ["weight A", "weight B"]
+
+
+def test_a_false_scene_is_corrected_or_left_out_and_a_scene_where_nothing_happens_is_refused():
+    s = {"from": 1, "to": 2, "idea": "odd numbers", "narration": SAID, "play": STORY}
+    asked = []
+
+    def judge(says):
+        return lambda prompt, **kw: {"scenes": [{"scene": 0, "false": "one and nine are missing", "proves": True, "fix": "show all five"}] if says(prompt) else []}
+
+    def reply(prompt, **kw):
+        asked.append(prompt)
+        return [{**s, "narration": SAID + " All five."} if "one and nine are missing" in prompt else s]
+    scenes, logs = script()[:4], []
+    director.direct(reply, judge(lambda p: "All five" not in p), scenes, "Sets", lambda a, b: True, logs.append, "Asha at the shop")
+    assert scenes[1]["narration"].endswith("All five.") and "Asha at the shop" in asked[0]
+    scenes = script()[:4]
+    director.direct(reply, judge(lambda p: True), scenes, "Sets", lambda a, b: True, logs.append)
+    assert scenes == script()[:4] and any("left out, still false" in x for x in logs)
+    idle = {**STORY, "beats": [{"do": "point", "who": "Asha", "to": "scales", "when": "scales"}, {"do": "glow", "who": "weight", "when": "answer"}]}
+    why = []
+    assert director._scene({"from": 1, "to": 2, "narration": SAID, "play": idle}, script(), set(), [], lambda a, b: True, why, strict=True) is None and "nothing happens" in why[0]

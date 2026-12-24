@@ -27,15 +27,15 @@ def script():
 def test_a_false_line_is_corrected_only_when_both_looks_agree():
     for _ in range(6):                                           # whichever side the correction is shown on
         scenes, beats = script()
-        assert truth.correct(model(RIGHT), scenes, beats, "Speed", lambda m: None) == 1 and beats[0]["narration"] == RIGHT
+        assert truth.correct(model(RIGHT), model(RIGHT), scenes, beats, "Speed", lambda m: None) == 1 and beats[0]["narration"] == RIGHT
         scenes, beats = script()
-        assert truth.correct(model(WRONG), scenes, beats, "Speed", lambda m: None) == 0 and beats[0]["narration"] == WRONG
+        assert truth.correct(model(WRONG), model(WRONG), scenes, beats, "Speed", lambda m: None) == 0 and beats[0]["narration"] == WRONG
 
 
 def test_a_broken_reply_changes_nothing():
     for bad in (None, [], {"errors": [{"line": "x"}]}, {"errors": "no"}):
         scenes, beats = script()
-        assert truth.correct(lambda *a, **k: bad, scenes, beats, "Speed", lambda m: None) == 0 and (scenes, beats) == script()
+        assert truth.correct(lambda *a, **k: bad, lambda *a, **k: bad, scenes, beats, "Speed", lambda m: None) == 0 and (scenes, beats) == script()
 
 
 def test_a_wrong_step_in_a_worked_problem_is_corrected_but_its_formula_must_still_typeset():
@@ -48,5 +48,12 @@ def test_a_wrong_step_in_a_worked_problem_is_corrected_but_its_formula_must_stil
             pairs = json.loads(prompt[prompt.index("["):prompt.rindex("]\nReply") + 1])
             return {"answers": [{"pair": 0, "true": "A" if pairs[0]["A"] != step else "B"}]}
         scenes = [{"headline": "", "narration": "", "steps": [{"tex": step, "note": ""}]}]
-        truth.correct(reply, scenes, [], "Speed", lambda m: None)
+        truth.correct(reply, reply, scenes, [], "Speed", lambda m: None)
         assert scenes[0]["steps"][0]["tex"] == want
+
+
+def test_what_one_model_misses_the_other_one_finds():
+    blind = lambda prompt, **kw: {"errors": []} if "strict university examiner" in prompt else model(RIGHT)(prompt)      # noqa: E731
+    scenes, beats = script()
+    assert truth.correct(blind, model(RIGHT), scenes, beats, "Speed", lambda m: None) == 1 and beats[0]["narration"] == RIGHT
+    assert "three, five and seven" in truth.FIND                 # lists are worked out in full

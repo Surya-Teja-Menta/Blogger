@@ -13,14 +13,15 @@ GOAL, MOST = 0.8, 0.9                  # share of the spoken words that 3D stori
 LINES = 4                              # narration lines one scene may cover
 LOW, HIGH = 25, 65                     # words spoken over one scene (10 to 27 seconds)
 SAME_PLACE = 3                         # scenes per place for every 60 lines of script, unless nothing else works
+LOOKS = 3                              # judgements of each scene by another model: two corrections, then a false one is left out
 ROUNDS = 4                             # requests per stretch of script until its share is reached
 ORDER = re.compile(r"(show|demonstrate|illustrate|depict|explain|visuali[sz]e|combine)\b", re.I)
 STRETCH = 13                           # script lines per request: a few scenes at a time are written with care
 BOXES = re.compile(r"\bset\b|cache|contain|storage|drawer|basket|\bbin\b|\btray|box|pizza|crate|parcel|packag|packet|carton|gift|load|luggage|block|cargo|goods|deliver|order")
 # objects that may carry another name: machines stand for parts of a system, a ball for any body, a card for any word
-STANDS_FOR = {"box", "heavy box", "card", "ball", "red ball", "blue ball", "bowling ball", "server", "database", "laptop", "phone", "robot", "cloud", "meter", "particles",
-              "weight", "lamp", "cart", "car", "house", "temple", "earth", "moon", "sun", "galaxy", "atom", "cell", "germ", "sack", "flask", "table", "book", "letter", "money",
-              "gear", "motor", "wire", "salt crystal", "scales", "balance", "jar of marbles", "clock", "cup", "pot", "bucket", "basket", "plant", "tree", "pill"}
+STANDS_FOR = {"beaker", "box", "heavy box", "card", "ball", "red ball", "blue ball", "bowling ball", "server", "database", "laptop", "phone", "robot", "cloud", "meter", "particles",
+              "weight", "earth", "moon", "sun", "galaxy", "atom", "cell", "germ", "sack", "flask", "letter", "money", "motor", "wire", "salt crystal", "jar of marbles", "cup", "pot", "pill"}
+IDLE = {"point", "talk", "think", "cheer", "worry", "glow", "appear"}      # a scene of nothing but these shows labels, not an idea
 SKIP = {"hook", "derive", "graph", "surface", "check", "plot"}       # shots that must stay what they are
 
 PROMPT = """You direct the 3D scenes of an animated lesson: "{title}". Viewers complain when a lesson only talks and shows labels:
@@ -28,6 +29,10 @@ they want to SEE each idea happen, with real objects and people, in an example t
 
 The script, line by line (number | part starts here | line):
 {lines}
+
+The lesson's running example: {example}
+Come back to it in every scene where it can truly PROVE the idea, with the same people (same name, same kind of person) and things, so that the viewer follows
+one story and not a new comparison each time; only an idea it cannot prove gets another example.
 
 Almost the whole lesson is told as short 3D stories: act out these lines in {n} "play" scenes that together cover about {share}% of them, main
 ideas first. You also rewrite the words of those lines, because a narrator who only describes gives nothing to show: "narration" walks
@@ -51,16 +56,17 @@ the viewer through the example WHILE it happens. The viewer meets this for the f
 - One idea per scene. A line about something else stays out of "from" and "to".
 - 3 to 5 beats, in the order the narration says things; every beat's "when" is a word copied from your narration, at the moment
   it is said. Something moves in every beat, and it is what the words say.
+- A set, a list or a count is shown COMPLETE and right: all its members are in the cast (the odd numbers under ten are 1, 3, 5, 7 and 9), else choose a smaller one.
 - In most scenes a PERSON does it with their hands: lifts, gives, drops, throws, pushes, walks the distance, reacts to the result.
 - Things behave as in life: scales never shrink, a clock never flies, a thing is only what it is called (no moon named Mars, no box named
   "mountain"). Whatever the narration mentions as being there IS in the cast, from the list; what is not on the list is not mentioned.
 - The place is where this really happens: cooking in the kitchen, a race on the sports track, shopping in the shop, repairs in the workshop,
-  a patient in the hospital. The studio only for what has no place of its own.
+  a patient with a doctor in the hospital, a chef in the kitchen. The studio only for what has no place of its own.
 - "rule" is the lesson in one short plain sentence for the viewer ("Same mass everywhere, different weight"), never an instruction.
 - Use the true object for each thing (a clock for time, scales for weighing, a thermometer for temperature). An abstract
   thing (a unit, a symbol, a variable, a class, a message) is a "card": its name is printed on it in 3D. Cards "join" to show
   things combining (a "m" card joins a "s" card to make speed), and "appear" for a result.
-- Different scenes: never the same place twice in a row, no place more than {same} times in the whole video (so far: {places}); change the people and the actions too.
+- Different scenes: never the same place twice in a row, no place more than {same} times in the whole video (so far: {places}); change the actions and what is at stake too.
 - "say" is a full short sentence, max 9 words; numbers only when the narration says them.
 
 The "play" and its fields:
@@ -69,10 +75,25 @@ The "play" and its fields:
 Reply with JSON: [{{"from": line number, "to": line number, "idea": "the concept in 3 to 6 words", "narration": "...", "formulas": {{}}, "play": {{"place": ..., "rule": ..., "cast": [...],
 "beats": [...]}}}}]"""
 
+JUDGE = """You are a strict examiner and film critic. These 3D scenes were written by someone else for the lesson "{title}", as data: a place, a cast (each thing with
+the name shown on it and the object it "is"), and beats (who does what, and the caption "say"):
+{scenes}
+
+For each scene:
+- "false": is a statement in "narration", "say" or "rule" false by standard textbooks? Work out every number yourself, and every set, list or count in full
+  ("odd numbers under ten" shown as only 3, 5 and 7 is false: 1 and 9 are missing). Is a thing in the cast not what its name says, or does it do the opposite of the words?
+  Do the words say something is there or happens that no thing in the cast and no beat shows ("he puts three items in the cart", and no item is in the cast)?
+  Say what is false, in one sentence; "" when nothing is.
+- "proves": with the sound off, does what HAPPENS show the idea? false when people only point, talk or walk beside labels, or when the things
+  could be swapped for any others and nothing would change.
+- "fix": one sentence on what should happen instead, "" when the scene is right and proves its idea.
+Reply with JSON: {{"scenes": [{{"scene": number, "false": "...", "proves": true or false, "fix": "..."}}]}}"""
+
 CHECK = """
 
 You wrote these scenes for it:
 {scenes}
+{notes}
 
 Now read them as a strict teacher and film director who has to put their name on them. For each scene ask: with the sound off, would a viewer
 still see the idea proven? Is every statement (narration, say, rule) true? Is every object the true one, used as in real life? Is every thing
@@ -152,6 +173,9 @@ def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Ca
         el = d["elements"][0] if d else {}
         said = set(re.findall(r"[\w-]+", text.lower()))
         lost = [b["when"] for b in el.get("beats", []) if not set(re.findall(r"[\w-]+", str(b.get("when", "")).lower())) & said]
+        if strict and d and all(b["do"] in IDLE for b in el["beats"]):
+            why.append(f"lines {a}-{b}: nothing happens, people only point and talk; let someone DO the thing (put in, take out, drop, weigh, push, send) and show the result")
+            return None
         if d and all(c.get("person") or c["is"] == "card" for c in el["cast"]):
             why.append(f"lines {a}-{b}: only people and cards; show the real thing it is about, or choose another idea")
             return None
@@ -167,10 +191,27 @@ def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Ca
     return None
 
 
-def direct(complete_json: Callable, scenes: List[dict], title: str, verified: Callable[[str, str], bool],
-           log: Callable[[str], None]) -> Dict[int, int]:
+def _judged(second: Callable, found: List[dict], ks: List[int], title: str, log: Callable[[str], None]) -> Dict[int, dict]:
+    """What another AI model finds wrong with the scenes `ks`: {index: {"false": text, "note": text}}, the good ones left out."""
+    try:
+        shown = [{"scene": k, "idea": found[k]["idea"], "narration": found[k]["text"], "play": found[k]["item"]["play"]} for k in ks]
+        reply = second(JUDGE.format(title=title, scenes=json.dumps(shown, ensure_ascii=False)), max_tokens=2500, temperature=0.1)
+        bad = {}
+        for v in reply["scenes"]:
+            false = " ".join(str(v.get("false") or "").split())
+            if int(v["scene"]) in ks and (false or v.get("proves") is False):
+                bad[int(v["scene"])] = {"false": false, "note": f"{'FALSE: ' + false + '. ' if false else 'It only decorates the idea. '}{v.get('fix') or ''}"[:400]}
+        return bad
+    except Exception as exc:
+        log(f"[3d] the scenes were not judged: {str(exc)[:100]}")
+        return {}
+
+
+def direct(complete_json: Callable, second: Callable, scenes: List[dict], title: str, verified: Callable[[str, str], bool],
+           log: Callable[[str], None], example: str = "") -> Dict[int, int]:
     """Turn the core ideas of `scenes` into 3D stories, in place: the lines of one story become one longer shot. Returns
-    where each old shot went (old index -> new index), for whatever points at shots by number."""
+    where each old shot went (old index -> new index), for whatever points at shots by number.
+    second: another AI model, which judges the scenes; example: the situation that runs through the lesson."""
     words = lambda t: len(str(t).split())                                          # noqa: E731
     halves = [range(a, min(len(scenes), a + STRETCH)) for a in range(0, len(scenes), STRETCH)]
     if len(halves) > 1 and len(halves[-1]) < STRETCH // 2:
@@ -195,7 +236,7 @@ def direct(complete_json: Callable, scenes: List[dict], title: str, verified: Ca
             if share(rows) >= GOAL or not left:
                 break
             want = max(1, round(len(left) / 2.6))
-            ask = PROMPT.format(title=title, lines=_lines(scenes, rows), n=want, share=round(100 * MOST), most=LINES, low=LOW, high=HIGH,
+            ask = PROMPT.format(title=title, example=example or "choose one everyday situation and keep it", lines=_lines(scenes, rows), n=want, share=round(100 * MOST), most=LINES, low=LOW, high=HIGH,
                                 same=_most(scenes), places=", ".join(places()) or "none", play=vizlib.catalogue(["play"]))
             try:
                 reply = complete_json(ask + note, max_tokens=8000, temperature=0.7)
@@ -212,15 +253,28 @@ def direct(complete_json: Callable, scenes: List[dict], title: str, verified: Ca
                 log(f"[3d] refused: {' | '.join(why[:4])[:400]}")
             note = (f"\n\nStill needed: more scenes for the other lines. Lines already used: {sorted(taken & set(rows))}. Your earlier scenes had these "
                     f"problems, avoid them:\n" + "\n".join(why[:6]))
-        if len(found) > first:                   # a second look: weak examples are replaced, a worse answer is not taken
+        ks = list(range(first, len(found)))      # a second look: weak examples are replaced, a worse answer is not taken
+        for look in range(LOOKS):
+            bad = _judged(second, found, ks, title, log) if ks else {}
+            for k, v in bad.items():
+                log(f"[3d] {found[k]['idea'] or 'scene'}: {v['note'][:200]}")
+            if look == LOOKS - 1:                # still false after its corrections: the lines get an ordinary picture
+                for k in sorted((k for k, v in bad.items() if v["false"]), reverse=True):
+                    log(f"[3d] left out, still false: {found[k]['idea']}")
+                    taken.difference_update(range(found[k]["from"], found[k]["to"] + 1))
+                    del found[k]
+            ks = list(bad) if look else ks       # the first look goes over all of them, the next ones over what was refused
+            if not ks or look == LOOKS - 1:
+                break
             try:
-                reply = complete_json(ask + CHECK.format(scenes=json.dumps([s["item"] for s in found[first:]], ensure_ascii=False)),
+                reply = complete_json(ask + CHECK.format(scenes=json.dumps([found[k]["item"] for k in ks], ensure_ascii=False), notes="".join(
+                    f"\nA reviewer refused the scene from line {found[k]['from']}: {v['note']}" for k, v in bad.items())),
                                       max_tokens=8000, temperature=0.4)
             except Exception as exc:
                 log(f"[3d] the second look failed: {str(exc)[:100]}")
-                continue
+                break
             for item in reply if isinstance(reply, list) else []:
-                k = next((k for k in range(first, len(found)) if isinstance(item, dict)
+                k = next((k for k in ks if isinstance(item, dict)
                           and (item.get("from"), item.get("to")) == (found[k]["from"], found[k]["to"])), None)
                 if k is not None:
                     others = [s["place"] for n_, s in enumerate(found) if n_ != k]

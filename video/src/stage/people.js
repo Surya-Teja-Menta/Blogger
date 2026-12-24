@@ -20,15 +20,15 @@ export const loadPeople = async (ids) => {
   await Promise.all(ids.map(async (id) => {
     const model = await new FBXLoader(manager).loadAsync(staticFile(`stage/people/${id}/body.fbx`));
     const [bc, bn, hc, hn, op] = await Promise.all([load(id, "body_color.jpg"), load(id, "body_normal.jpg", false),
-      load(id, "head_color.jpg"), load(id, "head_normal.jpg", false), id === "m3" ? null : load(id, "opacity_color.png")]);
+      load(id, "head_color.jpg"), load(id, "head_normal.jpg", false), ["m3", "f3", "f4", "m5", "m6"].includes(id) ? null : load(id, "opacity_color.png")]);
     const skin = (map, normalMap) => new THREE.MeshStandardMaterial({map, normalMap, roughness: 0.72, metalness: 0});
-    const mats = {body: skin(bc, bn), head: skin(hc, hn),
+    const mats = {helmet: new THREE.MeshStandardMaterial({color: "#f2f2ee", roughness: 0.4}), body: skin(bc, bn), head: skin(hc, hn),
                   opacity: new THREE.MeshStandardMaterial({map: op, transparent: true, alphaTest: 0.12, roughness: 0.8, side: THREE.DoubleSide, visible: !!op})};
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
       o.frustumCulled = false;
-      o.material = [].concat(o.material).map((m) => mats[(/(body|head|opacity)/.exec(m.name) || [])[1]] || mats.body);
+      o.material = [].concat(o.material).map((m) => mats[(/(body|head|opacity|helmet)/.exec(m.name) || [])[1]] || mats.body);
     });
     out[id] = model;
   }));

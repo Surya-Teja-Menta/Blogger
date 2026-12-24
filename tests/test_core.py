@@ -1443,13 +1443,15 @@ def test_unfinished_formulas_are_dropped():
 
 def test_narration_is_speakable_and_typed_hats_are_repaired():
     from blogwriter import graphics
-    from blogwriter.video import fix_tex, speakable
+    from blogwriter.video import fix_tex, speakable, word_lines
     assert fix_tex(r"\betâ = (X^{T}X)^{-1}X^{T}y") == r"\hat{\beta} = (X^{T}X)^{-1}X^{T}y"
     assert fix_tex("ŷ = wx + b") == r"\hat{y} = wx + b"
     assert speakable(r"We model the predicted price \hat y as w times x") == "We model the predicted price y hat as w times x"
     assert speakable(r"so \betâ shrinks, and \lambda grows; a rôle") == "so beta hat shrinks, and lambda grows; a rôle"
     assert "\\" not in speakable(r"the cost \frac{1}{n} of it")
     assert speakable("Dengue cases rose") == "den-ghee cases rose"
+    assert speakable("Welcome to Adyora.", voice=False) == "Welcome to Adyora."
+    assert word_lines([(0, 1, "to"), (1, 2, "adhyora.")], 0, 42)[0][2] == "to Adyora."
     g = graphics.timed({"type": "versus", "nodes": [{"icon": "x", "label": "inflated slope"}, {"icon": "y", "label": "true slope"}]},
                        "", [(9.0, 9.5, "inflated"), (9.6, 10.0, "true")], 400, 30, 6)
     assert all(n["at"] <= 6 + 6 + 240 // 2 + 30 for n in g["nodes"]) and g["nodes"][0]["at"] < 200

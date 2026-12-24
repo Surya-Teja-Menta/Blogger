@@ -256,7 +256,7 @@ _t("model3d", "3d", "a REAL 3D MODEL of a physical thing, built from 1-24 parts 
    "word of the narration): the part lights up and is labelled when that word is spoken. \"view\": orbit (circle it) | push "
    "(slow push in) | exploded (parts fly apart: what it is made of) | cutaway (the casing slices open: the inside) | xray "
    "(the casing turns to glass) | still",
-   {"parts": ("list", 1, 24, PART3D), "view": ("choice", ("orbit", "push", "exploded", "cutaway", "xray", "still"), "orbit")},
+   {"parts": ("list", 1, 26, PART3D), "view": ("choice", ("orbit", "push", "exploded", "cutaway", "xray", "still"), "orbit")},
    {"view": "cutaway", "parts": [
        {"kind": "box", "label": "engine block", "size": [2.2, 2.6, 1.6], "pos": [0, 0.9, 0], "material": "cast iron", "shell": True},
        {"kind": "cylinder", "label": "crankshaft", "on": "crankshaft", "size": [0.55, 0.35], "pos": [0, -0.4, 0], "rot": [90, 0, 0],
@@ -1152,7 +1152,8 @@ _t("stage", "3d", "a 3D STORY acted out in a real world: a person standing in a 
    "inertia newton first law motion rest bus passenger brake accelerate coin toss relative motion frame of reference", (80, 80))
 
 # ---------------------------------------------------------------------------------------------------- 3D stories (1)
-PEOPLE = {"man": "m1", "woman": "f1", "man in shirt": "m2", "woman in jacket": "f2", "man in denim": "m3"}
+PEOPLE = {"man": "m1", "woman": "f1", "man in shirt": "m2", "woman in jacket": "f2", "man in denim": "m3", "man in hoodie": "m6", "older man": "m7",
+          "woman in t-shirt": "f5", "doctor": "m4", "chef": "f3", "footballer": "m5", "engineer": "f4"}
 PLAY_PLACES = ["park", "street", "classroom", "lab", "server room", "studio", "moon", "space", "kitchen", "living room", "workshop", "shop", "hospital",
                "mountain", "beach", "sports track"]
 STAND = 0.8               # metres: small things stand on a plinth this high, as high as a table

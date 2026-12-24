@@ -15,10 +15,13 @@ def test_a_problem_two_solutions_disagree_on_is_thrown_away():
             return {"problems": [p("one", "5 m"), p("two", "7 s"), {"statement": "no answer"}]}
         if prompt.startswith("Solve"):
             assert "5 m" not in prompt                              # the second solution is blind
-            return {"answers": [{"problem": 0, "answer": "5 m"}, {"problem": 1, "answer": "9 s"}]}
+            return {"answers": [{"problem": n, "answer": "5 m" if n == 0 else "9 s", "level": 4} for n in range(2) if f"{n}. " in prompt]}
         return {"same": [{"problem": 0, "same": True}, {"problem": 1, "same": False}]}
-    assert [x["statement"] for x in problems.make(model, "Speed", [], BRIEF, lambda m: None)] == ["one"]
-    assert problems.make(lambda *a, **k: None, "Speed", [], BRIEF, lambda m: None) == []
+    solver = lambda prompt, **kw: (seen.append(prompt), model(prompt))[1]                   # noqa: E731
+    seen = []
+    assert [x["statement"] for x in problems.make(model, solver, "Speed", [], BRIEF, lambda m: None)] == ["one"]
+    assert all(q.startswith("Solve") for q in seen) and "one" in seen[0] and "0. one" not in seen[1]      # only what differed is solved again
+    assert problems.make(lambda *a, **k: None, None, "Speed", [], BRIEF, lambda m: None) == []
 
 
 def test_every_problem_gets_its_place_in_the_outline_once():
@@ -30,7 +33,7 @@ def test_every_problem_gets_its_place_in_the_outline_once():
 
 def test_a_subject_without_exact_answers_is_practised_with_cases():
     asked = []
-    problems.make(lambda prompt, **kw: asked.append(prompt), "The fall of Rome", [], {**BRIEF, "practice": "cases"}, lambda m: None)
+    problems.make(lambda prompt, **kw: asked.append(prompt), None, "The fall of Rome", [], {**BRIEF, "practice": "cases"}, lambda m: None)
     assert "which cause" in asked[0] and "KaTeX" not in asked[0]
     assert problems.beats(1, {**p("s", "a"), "steps": ["First, look at trade.", "Then at the army."]})[2].startswith("steps:")
 
@@ -39,3 +42,16 @@ def test_problems_are_numbered_in_the_order_they_are_met():
     parts = [{"beats": ["PROBLEM 2"]}, {"beats": ["PROBLEM 1"]}, {"beats": ["revision"]}]
     problems.place(parts, [p("easy", "5 m"), p("hard", "7 s")])
     assert "problem 1" in parts[0]["beats"][0] and "hard" in parts[0]["beats"][0] and "problem 2" in parts[1]["beats"][0] and "easy" in parts[1]["beats"][0]
+
+
+def test_a_set_without_a_truly_hard_problem_is_tried_again():
+    tries = []
+
+    def model(prompt, **kw):
+        if prompt.startswith("You set"):
+            tries.append(1)
+            return {"problems": [p(f"{len(tries)}{k}", "5 m") for k in "abcd"]}
+        if prompt.startswith("Solve"):
+            return {"answers": [{"problem": n, "answer": "5 m", "level": 5 if n == 3 and len(tries) > 1 else 2} for n in range(4)]}
+        return {"same": [{"problem": n, "same": True} for n in range(4)]}
+    assert [x["statement"] for x in problems.make(model, model, "Speed", [], BRIEF, lambda m: None)] == ["2a", "3c", "2d", "3d"] and len(tries) == 3

@@ -30,10 +30,10 @@ from . import sound
 from .config import Settings
 from .critic import review, summary
 from .footage import CLIP_SECONDS, encoders as footage_encoders, ffmpeg_exe, find_clip, gemini_json, photo_fits
-from .llm import LLMClient, LLMError
+from .llm import LLMClient, LLMError, checker
 from .mailer import send_email
 from .pricing import label
-from . import composer, design, diagram, director, email_page, graphics, layout, looks, mathexpr, camera, notes, palettes, trending, plainwords, samplecode, sfx, skeleton, truth, variety, vizlib, voicefarm
+from . import composer, cover, design, diagram, director, email_page, graphics, layout, looks, mathexpr, camera, notes, palettes, trending, plainwords, samplecode, sfx, skeleton, truth, variety, vizlib, voicefarm
 from .research import domain
 from .storage import keep_latest_runs, link_for, put_text, upload_run
 from .web import UA
@@ -45,6 +45,7 @@ VOICES = {"en": "en-US-BrianMultilingualNeural", "hi": "hi-IN-MadhurNeural", "te
 # words the cloned voice says wrong (heard, not spelled, so this never touches captions/notes): respelled for
 # speech only, inside speakable() below. "dengue" came out as a Telugu slur.
 SPEECH_FIXES = {"dengue": "den-ghee", "adyora": "adhyora"}
+ON_SCREEN = {"den-ghee": "dengue", "adhyora": "Adyora"}      # captions are made from the spoken words: spelled right again there
 _SPEECH_FIX_RE = re.compile(r"\b(" + "|".join(SPEECH_FIXES) + r")\b", re.IGNORECASE)
 FPS = 30
 TRANSITION = 15           # frames two scenes overlap; must equal TRANSITION in video/src/theme.js
@@ -147,15 +148,15 @@ Reply with JSON:
     asking 'but why?'; a deadpan, sarcastic guide who teases the obvious wrong answer (for a lesson: dry, sarcastic
     and warm). It is the channel's narrator, never a character: no invented name, job, place,
     possessions or personal experiences.",
-  "device": "the storytelling device that carries the whole video (e.g. one running example that grows each
-    shot; a question the viewer is asked to guess before each reveal; a wrong answer that gets corrected; a
+  "device": "the storytelling device that carries the whole video (for a lesson: ONE running example that grows each
+    shot; else e.g. a question the viewer is asked to guess before each reveal; a wrong answer that gets corrected; a
     countdown; a letter; a then-and-now contrast)",
   "mood": "4 to 6 words about how the video should look and feel",
   "sound": "3 to 5 words for how the MUSIC under this video should feel, as a composer would say it (e.g. 'slow,
     glassy, quietly hopeful'; 'tense, low, creeping'; 'playful, bouncy, light'): chosen for this subject",
-  "examples": "2 to 4 everyday real-life situations the viewer has lived that make this subject concrete (from food,
-    phones, traffic, sport, exams, shopping, queues, weather...), the first one strong enough to run through the
-    whole video",
+  "examples": "ONE everyday real-life situation the viewer has lived (from food, phones, traffic, sport, exams, shopping,
+    queues, weather...) in which nearly every idea of this subject truly happens, with its place, its two or three named people and its
+    real things: it runs through the whole video. Then, only if some idea cannot happen there, one more situation for that idea",
   "minutes": a number: {minutes} for an education or concept video (as long as teaching every idea of THIS subject
     properly takes, with pictures and worked examples, never padded), 3 to 8 otherwise,
   "maths": true if the subject has formulas worth teaching, else false,
@@ -941,7 +942,7 @@ def word_lines(words: List[tuple], offset: float, limit: int) -> List[tuple]:
     # a caption stays up a little past its last word: the recogniser's word ends come early, and the last words of a
     # shot were seen to vanish while they were still being said
     return [(offset + l[0][0], offset + l[-1][1] + min(0.22, (lines[k + 1][0][0] - l[-1][1]) if k + 1 < len(lines) else 0.22),
-             " ".join(x[2] for x in l)) for k, l in enumerate(lines)]
+             re.sub("|".join(ON_SCREEN), lambda m: ON_SCREEN[m.group(0).lower()], " ".join(x[2] for x in l), flags=re.I)) for k, l in enumerate(lines)]
 
 
 def cue(words: List[tuple], target: str) -> Optional[int]:
@@ -1739,9 +1740,9 @@ def fix_tex(tex: str) -> str:
 GREEK = ("alpha", "beta", "gamma", "delta", "epsilon", "theta", "lambda", "mu", "sigma", "pi", "rho", "omega", "nabla")
 
 
-def speakable(text: str) -> str:
+def speakable(text: str, voice: bool = True) -> str:
     r"""Narration is read aloud: LaTeX a model slipped into it becomes words (\hat{y} -> "y hat", \beta -> "beta"),
-    and any word in SPEECH_FIXES is respelled for the voice (the on-screen spelling is untouched)."""
+    and any word in SPEECH_FIXES is respelled for the voice (voice=False: the script itself, which captions and notes also show, keeps the true spelling)."""
     text = unicodedata.normalize("NFD", text)
     text = re.sub(r"\\hat\s*\{?\\?([A-Za-z]+)\}?|\\?([A-Za-z]+)\u0302(?![A-Za-z])", lambda m: f"{m.group(1) or m.group(2)} hat", text)
     text = re.sub(r"\\(" + "|".join(GREEK) + r")\b", r"\1", text)
@@ -1749,7 +1750,7 @@ def speakable(text: str) -> str:
     text = re.sub(r"\\[A-Za-z]+", "", text)
     text = re.sub(r"[{}\\$]", "", text)
     text = unicodedata.normalize("NFC", re.sub(r"\s+", " ", text)).strip()
-    return _SPEECH_FIX_RE.sub(lambda m: SPEECH_FIXES[m.group(0).lower()], text)
+    return _SPEECH_FIX_RE.sub(lambda m: SPEECH_FIXES[m.group(0).lower()], text) if voice else text
 
 
 WORDS_IN_TEX = re.compile(r"(?<![\\A-Za-z{])([A-Za-z]{3,}(?:[ ]+[A-Za-z]+)+)(?![A-Za-z}])")
@@ -2075,7 +2076,7 @@ class VideoMaker:
         for attempt in range(2):          # an outline in an unexpected shape is read leniently, then asked for again
             try:
                 outline = self.design_json(
-                    rules + fill(OUTLINE, minutes=f"{brief['minutes']:g}", words=words_needed, shots=n_shots, practice=worked.outline(brief.get("problems") or [])).replace(
+                    rules + fill(OUTLINE, minutes=f"{brief['minutes']:g}", words=words_needed, shots=n_shots, practice=cover.text(brief.get("must") or []) + worked.outline(brief.get("problems") or [])).replace(
                         "<<HOOK>>", brief.get("hook_form") or HOOK_FORMS[0]) +
                     ("\n\nYour last reply had no usable \"parts\" list with \"beats\": reply in exactly that format."
                      if attempt else ""), temperature=0.6)
@@ -2090,6 +2091,7 @@ class VideoMaker:
             self.log("[video] writing part by part from the plan's acts")
             parts = [{"title": a["title"], "beats": [a.get("job") or a["title"]]} for a in brief["acts"]]
         outline = outline if isinstance(outline, dict) else {}
+        cover.fill(self.second_json, parts, brief.get("must") or [], brief.get("title", ""), self.log)
         worked.place(parts, brief.get("problems") or [])
         total = sum(len(p["beats"]) for p in parts)
         listing = "\n".join(f"{k + 1}. {p.get('title', '')}: " + " | ".join(str(b) for b in p["beats"])
@@ -2285,7 +2287,7 @@ class VideoMaker:
                 continue
             # a fact's number must be in the research; a worked example's numbers must be on screen in the shot
             narration = plainwords.plainer(uncredit(strip_persona(strip_unsupported_numbers(
-                speakable(str(sc.get("narration", "")).strip()), f"{allowed} {maths_shown(scene)}"))))
+                speakable(str(sc.get("narration", "")).strip(), voice=False), f"{allowed} {maths_shown(scene)}"))))
             if not narration:
                 continue
             used = [int(n) for n in sc.get("facts", []) if str(n).isdigit() and 0 < int(n) <= len(facts)]
@@ -2412,7 +2414,9 @@ class VideoMaker:
         style = "education" if lesson else style
         brief = self.brief(title, facts, style, lesson, meta.get("level") or "intermediate")   # the level: who it is for
         if brief["style"] in LESSONS:
-            brief["problems"] = worked.make(self.design_json, title, facts, brief, self.log)
+            brief["title"] = title
+            brief["must"] = cover.points(self.design_json, self.second_json, title, brief, self.log)
+            brief["problems"] = worked.make(self.design_json, self.second_json, title, facts, brief, self.log)
         brief["channel"] = self.s.channel_name                       # named once, in the welcome
         if meta.get("source") == "topic":                            # a programming topic gets a tested sample program
             brief["code"] = samplecode.for_run(run_dir, self.llm.complete_json, title, facts, self.log)
@@ -2420,11 +2424,11 @@ class VideoMaker:
                            report=bool((meta.get("gumroad") or {}).get("url")), lesson=lesson)
         scenes = plan["scenes"]
         if brief["style"] in ("education", "concept"):         # the core ideas are acted out in 3D (director.py)
-            where = director.direct(self.design_json, scenes, plan["title"], _verified, self.log)
+            where = director.direct(self.design_json, self.second_json, scenes, plan["title"], _verified, self.log, brief.get("examples", ""))
             for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]:
                 for b in part:
                     b["scene"] = where.get(b["scene"], b["scene"])
-            truth.correct(self.design_json, scenes, [b for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []] for b in part],
+            truth.correct(self.design_json, self.second_json, scenes, [b for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []] for b in part],
                           plan["title"], self.log)               # the last word on the script: what is false is put right
         sets = [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]      # one list of beats per Short
         beats = [b for part in sets for b in part]                        # spoken together, then cut back into Shorts
@@ -2612,6 +2616,9 @@ class VideoMaker:
         reactions = punchlines(long_scenes, scenes, spoken, starts)          # the comedian's beat on the jokes
         # every shot is measured as drawn, captions included: nothing may run into anything else
         self.audit_layout(scenes, long_scenes, spoken, theme, job, long_captions, starts)
+        if brief["style"] in LESSONS:
+            self.log(f"[3d] {round(100 * sum(s['frames'] for s in long_scenes if is_story(s)) / max(1, sum(s['frames'] for s in long_scenes)))}% of the finished "
+                     "video's time is 3D stories")
         self.log(variety.report(long_scenes))        # how samey is the finished plan? (it changes nothing)
         self.log(variety.coverage(long_scenes))       # which shots show the inside for real, and which are only words (what to build next)
         props = os.path.join(job, "long.json")
@@ -2787,6 +2794,18 @@ class VideoMaker:
         """Diagrams need the strongest model: Gemini Flash first, then the usual providers."""
         reply = gemini_json(self.s, prompt, effort="medium", temperature=temperature, log=self.log)
         return reply if reply is not None else self.llm.complete_json(prompt, max_tokens=8000, temperature=temperature)
+
+    def second_json(self, prompt: str, **kw):
+        """The second opinion: another AI model than the one that wrote it (llm.CHECKERS), the usual ones only when none of those answers."""
+        self._checker = getattr(self, "_checker", None) or checker(self.s, self.log)
+        kw = {"max_tokens": 8000, **kw}
+        try:
+            reply = self._checker.complete_json(prompt, **kw)
+            self.log(f"[check] second opinion from {self._checker.last_endpoint}")
+            return reply
+        except LLMError as exc:
+            self.log(f"[check] no independent model answered ({str(exc)[:80]}): asking the usual ones")
+            return self.llm.complete_json(prompt, **kw)
 
     def story_pass(self, plan: dict, title: str, deep: bool = False) -> dict:
         """The story editor: the whole narration read the way a viewer hears it, once and in order, before any voice or
@@ -3088,7 +3107,7 @@ class VideoMaker:
                 if score > best.get(i, (-1.0, None))[0]:
                     best[i] = (score, scenes[i]["diagram"])
                     problems[i] = str((reply or {}).get("problem") or "")[:110] if isinstance(reply, dict) else ""
-                if not isinstance(reply, dict) or score >= 9 or rnd == rounds or (is_story(scenes[i]) and (score >= 7 or rnd)):
+                if not isinstance(reply, dict) or score >= 9 or rnd == rounds or (is_story(scenes[i]) and (score >= 7 or (rnd and score >= KEEP_SCORE))):
                     settled.add(i)
                     return
                 why: List[str] = []

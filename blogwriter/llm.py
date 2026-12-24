@@ -3,6 +3,7 @@ NVIDIA -> local Ollama); providers without keys are skipped."""
 import json
 import re
 import time
+from dataclasses import replace
 from typing import Any, Callable, List, Optional, Tuple
 
 import requests
@@ -112,6 +113,16 @@ def extract_json(text: str) -> Any:
     raise ValueError("no JSON found in LLM reply")
 
 
+# the second opinion on facts and problems: models of other families than the ones that plan and write (Gemini, Gemma,
+# DeepSeek, Groq's small model), large enough to work a hard problem out. Groq takes 8,000 tokens a minute per key, the answer's allowance
+# included: callers ask for a small one, and what is still too long goes to the next service
+CHECKERS = ("groq", "requesty", "cloudflare", "ovh", "kilo", "vaaya")
+
+
+def checker(s: Settings, log: Callable[[str], None] = print) -> "LLMClient":
+    return LLMClient(replace(s, providers=list(CHECKERS), effort="medium", groq_model="openai/gpt-oss-120b", ovh_models=s.ovh_models[:2], kilo_models=s.kilo_models[:1]), log)
+
+
 class LLMClient:
     def __init__(self, settings: Settings, log: Callable[[str], None] = print):
         self.s = settings
@@ -214,7 +225,7 @@ class LLMClient:
             if provider == "groq":
                 for i, key in enumerate(self.s.groq_keys):
                     out.append((f"groq#{i + 1}", self._openai_compat(GROQ_URL, key, self.s.groq_model, 120, headroom=1500,
-                        extra={"reasoning_effort": "low"} if "gpt-oss" in self.s.groq_model else None)))
+                        extra={"reasoning_effort": self.s.effort} if "gpt-oss" in self.s.groq_model else None)))
             elif provider == "nvidia":
                 for model in self.s.nvidia_models:       # fast model first, on every key, then the slow one
                     # Mistral Large 4 only answers reliably with reasoning_effort=high (~100 s per call)
@@ -229,7 +240,7 @@ class LLMClient:
                     account, _, token = pair.partition(":")
                     out.append((f"cloudflare#{i + 1}", self._openai_compat(
                         CLOUDFLARE_URL.format(account), token, self.s.cloudflare_model, 180, headroom=1500,
-                        extra={"reasoning_effort": "low"} if "gpt-oss" in self.s.cloudflare_model else None)))
+                        extra={"reasoning_effort": self.s.effort} if "gpt-oss" in self.s.cloudflare_model else None)))
             elif provider in OPENAI_COMPAT:
                 url, timeout, headroom, cap = OPENAI_COMPAT[provider]
                 model = getattr(self.s, f"{provider}_model")
@@ -238,13 +249,13 @@ class LLMClient:
                 for i, key in enumerate(getattr(self.s, f"{provider}_keys")):
                     out.append((f"{provider}#{i + 1}", self._openai_compat(
                         url, key, model, timeout, headroom=headroom, cap=cap,
-                        extra={"reasoning_effort": "low"} if low else
+                        extra={"reasoning_effort": self.s.effort} if low else
                         {"thinking": {"type": "disabled"}} if provider == "zai" else None)))
             elif provider in ("ovh", "kilo"):    # free without any key; limits are per IP, so models are rotated
                 for model in getattr(self.s, f"{provider}_models"):
                     out.append((f"{provider}:{model.split('/')[-1]}", self._openai_compat(
                         ANONYMOUS[provider], "", model, 120, headroom=1500,
-                        extra={"reasoning_effort": "low"} if "gpt-oss" in model else None)))
+                        extra={"reasoning_effort": self.s.effort} if "gpt-oss" in model else None)))
             elif provider == "ollama":
                 out.append(("ollama", self._ollama))
         return out

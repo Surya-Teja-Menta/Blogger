@@ -109,6 +109,9 @@ const arrow = (color) => {
 
 // a soft warm halo round whatever is lit: seen in a bright room as well as in the dark
 let haloTex = null;
+// the table under small things is made of what the room is made of; places not named here have wood
+const TOPS = {lab: "#dfe5ea", hospital: "#e3e8ea", "server room": "#8d969e", studio: "#e6dfd2", moon: "#9aa0a6", space: "#9aa0a6"};
+
 const halo = () => {
   if (!haloTex) {
     const cv = document.createElement("canvas"), g = cv.getContext("2d");
@@ -148,8 +151,9 @@ const build = (e, assets) => {
   body.forEach((c, i) => {                                         // a small table under each small thing, with room for what is put beside it
     if (!c.stand) return;
     const room = Math.max(0, ...e.beats.filter((b) => b.do === "give" && b.to === i && b.what >= 0 && !c.holds).map((b) => 2 * cast[b.what].wide + 0.05));
-    const w = 2 * (c.wide + 0.12 + room), d = 2 * (cast[i].deep + 0.14), white = mat("#efe9dd", {roughness: 0.7});
-    scene.add(box(w, 0.06, d, white, c.x, c.y - 0.03, c.z, 0.02), box(w * 0.82, c.y - 0.06, d * 0.8, mat("#d9cfbd", {roughness: 0.8}), c.x, (c.y - 0.06) / 2, c.z));
+    const w = 2 * (c.wide + 0.12 + room), d = 2 * (cast[i].deep + 0.14), wood = mat(TOPS[e.place] || "#a9764a", {roughness: 0.6}), leg = mat(TOPS[e.place] ? "#4a5058" : "#7d5433", {roughness: 0.6});
+    scene.add(box(w, 0.06, d, wood, c.x, c.y - 0.03, c.z, 0.02), ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) =>
+      box(0.055, c.y - 0.06, 0.055, leg, c.x + a * (w / 2 - 0.06), (c.y - 0.06) / 2, c.z + b * (d / 2 - 0.06), 0.01)));
   });
   const packets = Array.from({length: 7}, () => mesh(new THREE.IcosahedronGeometry(0.085, 1), mat(C.accent, {emissive: C.accent, emissiveIntensity: 1.8})));
   const trail = Array.from({length: 26}, () => mesh(new THREE.SphereGeometry(0.022, 8, 6), mat("#ffffff", {emissive: "#ffffff", emissiveIntensity: 0.9})));

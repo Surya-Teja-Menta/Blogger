@@ -364,7 +364,35 @@ def _prop(parts, tall: float, mass: float, bounce: float = 0.25, grip: float = 0
 _ball = lambda m: lambda: [_part("sphere", (1,), material=m), _part("torus", (1.0, 0.02), material="black plastic"),       # noqa: E731
                            _part("torus", (1.0, 0.02), material="black plastic", rot=[90, 0, 0])]
 _one = lambda *a, **k: lambda: [_part(*a, **k)]                                                                          # noqa: E731
+def _die() -> List[dict]:
+    """Opposite faces add up to seven, as on a real die."""
+    d, spots = 0.27, {1: [(0, 0)], 2: [(-1, -1), (1, 1)], 3: [(-1, -1), (0, 0), (1, 1)], 4: [(-1, -1), (1, 1), (-1, 1), (1, -1)]}
+    spots[5], spots[6] = spots[4] + [(0, 0)], spots[4] + [(-1, 0), (1, 0)]
+    at = {1: lambda u, v: (u, 0.94, v), 6: lambda u, v: (u, 0.06, v), 2: lambda u, v: (u, 0.5 + v, 0.44), 5: lambda u, v: (u, 0.5 + v, -0.44),
+          3: lambda u, v: (0.44, 0.5 + v, u), 4: lambda u, v: (-0.44, 0.5 + v, u)}
+    return [_part("box", (1, 1, 1), (0, 0.5, 0), "white plastic")] + [_part("sphere", (0.085,), at[n](d * u, d * v), "black plastic") for n in at for u, v in spots[n]]
+
+
+def _benzene() -> List[dict]:
+    """The flat ring: six carbons, six hydrogens, and the shared electrons as one ring above and one below."""
+    ring = lambda r: [(r * math.cos(k * math.pi / 3), 1 + r * math.sin(k * math.pi / 3), 0) for k in range(6)]      # noqa: E731
+    c, h = ring(0.62), ring(1.05)
+    return [_part("sphere", (0.17,), p, "black plastic") for p in c] + [_part("sphere", (0.1,), p, "white plastic") for p in h] + [
+        _rod(c[k], c[(k + 1) % 6], 0.05, "steel") for k in range(6)] + [_rod(c[k], h[k], 0.04, "steel") for k in range(6)] + [
+        _part("torus", (0.4, 0.04), (0, 1, z), "yellow paint") for z in (-0.22, 0.22)]
+
+
 PROPS: Dict[str, dict] = {
+    "die": _prop(_die, 0.3, 0.1, 0.4, 0.3), "benzene ring": _prop(_benzene, 1.2, 1, floats=True),
+    "p orbital": _prop(lambda: [_part("lathe", (0.95,), (0, y, 0), m, path=[0.02, 0.14, 0.25, 0.34, 0.39, 0.4, 0.36, 0.26, 0.12, 0.01], rot=[r, 0, 0]) for y, r, m in ((1.5, 0, "red paint"), (0.5, 180, "blue paint"))] + [
+        _part("sphere", (0.07,), (0, 1, 0), "brass")], 1.2, 1, floats=True),
+    "beaker": _prop(lambda: [_part("lathe", (1.1,), (0, 0.55, 0), "glass", path=[0.42, 0.44, 0.44, 0.44, 0.47]), _part("cylinder", (0.41, 0.55), (0, 0.3, 0), "water")], 0.42, 0.4, holds=True),
+    "test tube": _prop(lambda: [_part("lathe", (1.4,), (0, 0.8, 0), "glass", path=[0.02, 0.13, 0.16, 0.16, 0.16, 0.16, 0.18]), _part("cylinder", (0.13, 0.5), (0, 0.5, 0), "plasma"),
+                                _part("box", (0.7, 0.08, 0.4), (0, 0.04, 0), "wood"), _part("torus", (0.2, 0.04), (0, 0.75, 0), "wood", rot=[90, 0, 0])] + [
+        _part("cylinder", (0.035, 0.75), (x, 0.4, 0), "wood") for x in (-0.26, 0.26)], 0.5, 0.3),
+    "burette": _prop(lambda: [_part("box", (0.7, 0.06, 0.5), (0, 0.03, 0), "black plastic"), _part("cylinder", (0.03, 2.4), (-0.25, 1.2, 0), "steel"), _part("cylinder", (0.07, 1.4), (0.1, 1.6, 0), "glass"),
+                              _part("cylinder", (0.055, 0.9), (0.1, 1.4, 0), "water"), _part("cylinder", (0.03, 0.25), (0.1, 0.8, 0), "glass"), _part("box", (0.2, 0.05, 0.05), (0.1, 0.93, 0), "red paint"),
+                              _part("box", (0.4, 0.05, 0.06), (-0.08, 1.9, 0), "steel")], 1.3, 2),
     "ball": _prop(_ball("yellow paint"), 0.26, 0.5, 0.75, 0.03, 0.01, round=True),
     "bowling ball": _prop(_ball("blue paint"), 0.3, 6, 0.3, 0.015, 0, round=True),
     "red ball": _prop(_ball("red paint"), 0.4, 1, 0.8, 0.01, 0, round=True), "blue ball": _prop(_ball("blue paint"), 0.4, 1, 0.8, 0.01, 0, round=True),

@@ -1,0 +1,68 @@
+"""What a lesson must not leave out. A writer covers what comes to mind; an examiner asks about the rest (a lesson on caching without expiry
+times). So the points are listed first, by one AI model and then completed by another, and the outline is checked against them."""
+from typing import Callable, List
+
+LIST = """A lesson is being planned on exactly this subject: "{title}". The viewer: {audience} Level: {level}.
+List the {n} points this viewer must be able to use after it, most important first: the ideas themselves, the conditions under which they hold, the
+standard results, what examiners or interviewers always ask about it, and what goes wrong in practice with its cure (for "caching" that would include
+expiry times, clearing stale data, and many users missing the cache at once). Only points that belong to this very subject, none from its neighbours;
+each one a concrete statement of 6 to 20 words, true by standard textbooks, in plain words without LaTeX.
+Reply with JSON: {{"points": ["..."]}}"""
+MISSED = """You set the exam, or lead the interviews, on exactly this subject: "{title}". The viewer: {audience} Level: {level}.
+A teacher will cover these points:
+{points}
+Which points that you ask about most are missing? At most 4, only from this very subject, never one that is there in other words; an empty list is a good answer.
+Reply with JSON: {{"points": ["a concrete statement of 6 to 20 words, true by standard textbooks"]}}"""
+CHECK = """The outline of a lesson on "{title}", part by part:
+{outline}
+
+The points it must teach:
+{points}
+
+Which points does NO beat teach (naming the word is not teaching)? For each one write the beat that is missing, in the style of the others: its shot
+kind ("diagram", "steps", "equation" or "compare") and what exactly the viewer sees and learns, and the number of the part it fits best (never part {last}, the revision).
+Reply with JSON: {{"missing": [{{"point": number, "part": number, "beat": "kind: what it shows and teaches"}}]}} (an empty list when all are taught)"""
+
+
+def _points(reply) -> List[str]:
+    return [" ".join(p.split()[:28]) for p in (reply.get("points") if isinstance(reply, dict) else None) or [] if isinstance(p, str) and len(p.split()) > 3]
+
+
+def points(complete_json: Callable, second: Callable, title: str, brief: dict, log: Callable[[str], None]) -> List[str]:
+    """The must-cover list of a lesson, [] when none could be made (the lesson goes on without)."""
+    who = {"title": title, "audience": brief["audience"], "level": brief["level"]}
+    found: List[str] = []
+    try:
+        found = _points(complete_json(LIST.format(n="10 to 14" if brief["level"] == "advanced" else "8 to 10", **who), temperature=0.4))[:14]
+        more = _points(second(MISSED.format(points="\n".join(f"- {p}" for p in found), **who), max_tokens=2500, temperature=0.2))[:4] if found else []
+        log(f"[cover] {len(found)} points this lesson must teach" + (", added by the second examiner: " + "; ".join(more) if more else ""))
+        found += more
+    except Exception as exc:
+        log(f"[cover] the list was not completed: {str(exc)[:100]}")
+    return found
+
+
+def text(found: List[str]) -> str:
+    return "" if not found else "\n\nTHIS LESSON MUST TEACH every one of these points, each in the part where it fits, in at least one beat of its own:" + "".join(f"\n- {p}" for p in found)
+
+
+def fill(second: Callable, parts: List[dict], found: List[str], title: str, log: Callable[[str], None]) -> int:
+    """Add a beat for every point the outline forgot, before the practice of its part; returns how many."""
+    if not found or len(parts) < 2:
+        return 0
+    done = 0
+    try:
+        rows = "\n".join(f"PART {k}: {p.get('title', '')}: " + " | ".join(str(b) for b in p["beats"]) for k, p in enumerate(parts, 1))
+        reply = second(CHECK.format(title=title, outline=rows, last=len(parts), points="\n".join(f"{n}. {p}" for n, p in enumerate(found, 1))), max_tokens=2500, temperature=0.1)
+        for m in reply.get("missing") or []:
+            beat, k = " ".join(str(m.get("beat") or "").split()), min(max(1, int(m.get("part") or 1)), len(parts) - 1) - 1
+            if len(beat.split()) < 5:
+                continue
+            beats = parts[k]["beats"]
+            at = next((i for i, b in enumerate(beats) if "problem" in str(b).lower()), len(beats))
+            beats.insert(at, beat)
+            done += 1
+            log(f"[cover] was missing, now in part {k + 1}: {beat[:140]}")
+    except Exception as exc:
+        log(f"[cover] the outline could not be checked: {str(exc)[:100]}")
+    return done

@@ -39,9 +39,9 @@ export const act = (cast, beats, starts, total, place) => {
   all.forEach((b) => { if (all[b.in] && all[b.in].holds) { b.inside = room(all[b.in]); b.on = all[b.in]; b.hung = true; } });
   all.forEach((b, i) => {
     if (first(i) && first(i).do === "appear") b.scale = b.size = 0;
-    // people start out facing whoever they first deal with, else the nearest one; a thing placed over a table stands on it
+    // people start out facing whoever they first deal with, else whoever acts; a thing placed over a table stands on it
     const met = beats.filter((k) => [k.who, k.what, k.to].includes(i)).flatMap((k) => [k.to, k.who, k.what]).find((k) => k >= 0 && k !== i);
-    const other = all[met] || all.filter((o) => o.i !== i).sort((p, q) => apart(b, p) - apart(b, q))[0];
+    const other = all[met] || all[beats.map((k) => k.who).find((k) => k >= 0 && k !== i)] || all.filter((o) => o.i !== i).sort((p, q) => apart(b, p) - apart(b, q))[0];
     if (b.person && other) b.face = Math.atan2(-(other.z - b.z), other.x - b.x);
     if (!b.person && !b.hung) all.forEach((o) => { if (o.flat && o.i !== i && !b.flat && apart(o, b) < o.wide) b.y = Math.max(b.y, o.y + o.tall); });
   });

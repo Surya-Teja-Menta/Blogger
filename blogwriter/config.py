@@ -68,6 +68,7 @@ class Settings:
     nvidia_models: List[str] = field(default_factory=lambda: [
         "nvidia/nemotron-3.5-lightning-30b-a3b"])
     groq_model: str = "openai/gpt-oss-20b"
+    effort: str = "low"          # how long gpt-oss models think before they answer (the checker thinks longer)
     # more free OpenAI-compatible providers, each with its own quota (used only when its keys are set)
     gemini_keys: List[str] = field(default_factory=list)       # Google AI Studio
     gemini_model: str = "gemini-flash-lite-latest"   # alias that follows the current Flash-Lite

@@ -1,15 +1,16 @@
 """The worked problems (or, for a subject without exact answers, the cases) of a lesson. A script writer asked for "a hard problem" on the way writes a vague one, so the
 problems are made first, on their own. Each one is solved again by a request that sees only its statement, and a problem whose two
-answers differ is thrown away: a wrong solution would cost the students' trust. They go into the outline in full, each once."""
+answers differ is thrown away (another AI service solves them, so that one's blind spot is not agreed on twice): a wrong solution would cost the students' trust. They go into the outline in full, each once."""
 import json
 import re
 from typing import Callable, List
 
-WANT = 4
+WANT, HARD = 4, 4                      # how many; the level (of 5) that the two hardest should have
 WORDS = ("zero", "one", "two", "three", "four")
 MAKE = """You set the practice for a lesson on exactly this subject: "{title}". The viewer: {audience} Level: {level}.
-Write {n} ORIGINAL {kind}, in rising difficulty: 1 direct, 2 with a twist, 3 as hard as what this viewer must face, 4 combining
-several ideas of this subject in one situation. Together they cover the main types of question asked on it. Each one:
+Write {n} ORIGINAL {kind}, in rising difficulty: 1 as a typical exam or interview asks it, 2 the same with a twist, 3 and 4 at the level of
+the HARDEST exam or interview this viewer can sit (JEE Advanced for a JEE student): two or more ideas must be combined, the situation is unfamiliar, no
+single formula gives the answer, and whoever only memorised falls into the trap. Together they cover the main types of question asked on it. Each one:
 - happens to real things a camera could film (objects, people, a place), is complete (everything needed to answer is given), and has ONE {answer};
 - is solvable with this subject and its basics alone; any numbers small and friendly; never "from a past paper".
 Facts of the lesson:
@@ -20,9 +21,10 @@ Solve each one completely before you write it down. Reply with JSON: {{"problems
 "answer": "the final answer", "check": "how to see the answer is sensible",
 "trap": "the tempting wrong step and what it gives"}}]}} (JSON: every backslash in LaTeX is written twice)"""
 SOLVE = """Solve each problem carefully, step by step, on your own. If one is unclear, lacks a value or has no single answer, its answer is "unsound".
+"level": 1 = one formula or definition gives it, 3 = a typical exam question, 5 = as hard as the hardest competitive exam or senior interview on it.
 {rows}
-Reply with JSON: {{"answers": [{{"problem": n, "working": "short", "answer": "the final answer with its unit"}}]}}"""
-SAME = """For each problem two people gave an answer. Do both answers mean the same (same value, unit and choice; the form may differ)?
+Reply with JSON: {{"answers": [{{"problem": n, "working": "short", "answer": "the final answer with its unit", "level": 1 to 5}}]}}"""
+SAME = """For each problem two people gave an answer. Do both answers mean the same (same value and choice for what the problem asks; the form, the rounding, a unit written out or not, and extra values given along the way do not matter)?
 {rows}
 Reply with JSON: {{"same": [{{"problem": n, "same": true or false}}]}}"""
 KINDS = {
@@ -33,29 +35,39 @@ KINDS = {
 FIELDS = ("statement", "idea", "answer", "check", "trap")
 
 
-def make(complete_json: Callable, title: str, facts: List[dict], brief: dict, log: Callable[[str], None]) -> List[dict]:
-    """The problems whose answer two separate solutions agree on; [] when none could be made (the lesson goes on without)."""
+def make(complete_json: Callable, second: Callable, title: str, facts: List[dict], brief: dict, log: Callable[[str], None]) -> List[dict]:
+    """The problems whose answer a blind solution by another model (`second`) agrees on; [] when none could be made (the lesson goes on without)."""
     good: List[dict] = []
-    for _ in range(2):
+    note = ""
+    for _ in range(4):
         try:
-            reply = complete_json(MAKE.format(title=title, audience=brief["audience"], level=brief["level"], n=WANT, **KINDS[brief["practice"]], facts="\n".join(f"- {f['claim'][:200]}" for f in facts[:40])), temperature=0.7)
+            reply = complete_json(MAKE.format(title=title, audience=brief["audience"], level=brief["level"], n=WANT, **KINDS[brief["practice"]], facts="\n".join(f"- {f['claim'][:200]}" for f in facts[:40])) + note, temperature=0.7)
             found = [p for p in reply["problems"] if all(str(p.get(k) or "").strip() for k in FIELDS)
                      and isinstance(p.get("steps"), list) and len(p["steps"]) > 1][:WANT]
-            solved = complete_json(SOLVE.format(rows="\n".join(f"{n}. {p['statement']}" for n, p in enumerate(found))), temperature=0.1)
-            second = {int(a["problem"]): str(a["answer"]) for a in solved["answers"]}
-            rows = json.dumps([{"problem": n, "text": p["statement"], "first": p["answer"], "second": second.get(n, "none")}
-                               for n, p in enumerate(found)], ensure_ascii=False)
-            same = {int(a["problem"]) for a in complete_json(SAME.format(rows=rows), temperature=0.1)["same"] if a.get("same") is True}
+            answers, same = {}, set()
+            for _try in range(2):                      # a slip of the solver must not cost a good hard problem: it solves those once more
+                left = [n for n in range(len(found)) if n not in same]
+                if not left:
+                    break
+                for a in second(SOLVE.format(rows="\n".join(f"{n}. {found[n]['statement']}" for n in left)), max_tokens=5000, temperature=0.2)["answers"]:
+                    answers[int(a["problem"])] = str(a["answer"])
+                    if 0 <= int(a["problem"]) < len(found):
+                        found[int(a["problem"])]["level"] = int(a.get("level") or 3)
+                rows = json.dumps([{"problem": n, "text": found[n]["statement"], "first": found[n]["answer"], "second": answers.get(n, "none")}
+                                   for n in left], ensure_ascii=False)
+                same |= {int(a["problem"]) for a in complete_json(SAME.format(rows=rows), temperature=0.1)["same"] if a.get("same") is True} & set(left)
         except Exception as exc:
             log(f"[problems] none this time: {str(exc)[:100]}")
             continue
         for n, p in enumerate(found):
-            log(f"[problems] {'kept' if n in same else 'thrown away, two solutions differ'}: {p['statement'][:110]} -> {p['answer']} / {second.get(n, 'none')}"[:330])
-        right = [p for n, p in enumerate(found) if n in same]
-        good = right if len(right) > len(good) else good
-        if len(good) >= 3:
+            log(f"[problems] {'kept' if n in same else 'thrown away, two solutions differ'} (level {p.get('level', '?')} of 5): {p['statement'][:110]} -> {p['answer']} / {answers.get(n, 'none')}"[:340])
+        good = sorted(good + [{"level": 3, **p} for n, p in enumerate(found) if n in same and p["statement"] not in [g["statement"] for g in good]], key=lambda p: p["level"])
+        if len(good) >= WANT and good[-2]["level"] >= HARD:
             break
-    return good
+        note = ("\n\nThese are there already; make none like them:" + "".join(f"\n- level {p['level']} of 5: {p['statement'][:160]}" for p in good) +
+                "\nAn examiner rated them as shown: not hard enough. Now ALL of yours must be level 4 or 5 of 5: three or more linked steps, an unknown that has to be "
+                "found first, a condition that splits into cases, or two ideas of the subject that only together give the answer. Check every answer twice.")
+    return good if len(good) <= WANT else good[len(good) // 3:][:1] + good[1 - WANT:]      # one to warm up, then the hardest
 
 
 def text(problems: List[dict]) -> str:
