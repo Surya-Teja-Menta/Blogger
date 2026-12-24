@@ -390,7 +390,8 @@ export const Model3D = ({e, w, h, frame, end}) => {
     r.setSize(w, h, false);
     r.render(model.scene, cam);
   });
-  useLayoutEffect(() => () => { if (gl.current && gl.current.r) gl.current.r.dispose(); }, []);
+  // the context is given back at once: left to the browser, three stories in a row used up the graphics memory and the render died
+  useLayoutEffect(() => () => { if (gl.current && gl.current.r) { gl.current.r.dispose(); gl.current.r.forceContextLoss(); } }, []);
 
   // labels in two columns beside the model, each with a line to its part (they never sit on the model or on each other)
   const fs = Math.max(20, Math.min(34, h / 22)), sides = [[], []];

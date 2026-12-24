@@ -29,6 +29,7 @@ export const useCanvas = ({scene, cam, hdr, w, h, light = 0.75, exposure = 0.9})
     r.setSize(w, h, false);
     r.render(scene, cam);
   });
-  useLayoutEffect(() => () => { if (gl.current) gl.current.r.dispose(); }, []);
+  // the context is given back at once: left to the browser, three stories in a row used up the graphics memory and the render died
+  useLayoutEffect(() => () => { if (gl.current) { gl.current.r.dispose(); gl.current.r.forceContextLoss(); } }, []);
   return ref;
 };

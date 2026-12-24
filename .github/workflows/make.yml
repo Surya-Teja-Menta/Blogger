@@ -292,7 +292,7 @@ jobs:
         run: |
           mapfile -t args < <(jq -r ".parts[$PART].args[]" public/job/render_plan.json)
           mkdir -p parts
-          npx remotion "${args[@]}" || npx remotion "${args[@]}"       # once more if the browser stumbled
+          npx remotion "${args[@]}" || npx remotion "${args[@]}" --concurrency=1       # once more with one tab: half the memory
       - uses: actions/upload-artifact@v4
         with:
           name: part-${{ needs.make.outputs.key }}-${{ matrix.part }}
