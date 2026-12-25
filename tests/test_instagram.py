@@ -56,6 +56,7 @@ def test_only_due_reels_are_published_and_a_failing_one_is_retried_then_dropped(
     monkeypatch.setattr(instagram, "access_token", lambda s, log=print: "tok")
     monkeypatch.setattr(instagram, "ig_account", lambda token: {"id": "42", "username": "adyora"})
     monkeypatch.setattr(instagram, "for_reels", lambda src, out: None)
+    monkeypatch.setattr(instagram, "cover", lambda src, out, title: None)
 
     class Client:
         def download_file(self, bucket_name, key, path):
@@ -67,11 +68,12 @@ def test_only_due_reels_are_published_and_a_failing_one_is_retried_then_dropped(
     from blogwriter import storage
     monkeypatch.setattr(storage, "_client", lambda s: Client())
     monkeypatch.setattr(storage, "link_for", lambda s, key: "https://signed/" + key)
-    posted = []
+    posted, covers = [], []
     monkeypatch.setattr(instagram, "publish_reel", lambda token, user, url, text, log=print, **k: (
-        posted.append((user, url, text)), {"id": "m1", "url": "https://instagram.com/reel/m1"})[1])
+        posted.append((user, url, text)), covers.append(k["cover_url"]), {"id": "m1", "url": "https://instagram.com/reel/m1"})[2])
     lines = instagram.publish_due(print, now=50)
     assert posted == [("42", "https://signed/instagram/tmp/r_short.mp4", "A")]
+    assert covers == ["https://signed/instagram/tmp/r_short.jpg"]
     assert "on Instagram" in lines[0] and "gave up after 3 tries" in lines[1]
     assert [q["item"] for q in json.loads(bucket.files[instagram.QUEUE])] == ["short3"]      # not due yet: waits
     assert json.loads(bucket.files["uploads/r/ig-short.json"])["id"] == "m1"
@@ -109,6 +111,7 @@ def test_publish_now_queues_only_shorts_already_on_youtube_and_skips_the_wait(bu
     monkeypatch.setattr(instagram, "access_token", lambda s, log=print: "tok")
     monkeypatch.setattr(instagram, "ig_account", lambda token: {"id": "42", "username": "adyora"})
     monkeypatch.setattr(instagram, "for_reels", lambda src, out: None)
+    monkeypatch.setattr(instagram, "cover", lambda src, out, title: None)
 
     class Client:
         def download_file(self, bucket_name, key, path):
@@ -136,3 +139,33 @@ def test_the_instagram_account_is_found_through_the_linked_facebook_page(monkeyp
     monkeypatch.setattr(instagram, "_call", lambda m, path, token, **k: {"data": [{"id": "p1", "name": "No IG"}]})
     with pytest.raises(RuntimeError, match="No IG"):
         instagram.ig_account("tok")
+
+
+def test_the_cover_shows_the_field_and_the_topic_or_the_whole_question():
+    assert instagram.cover_words("Statistics: Random Variables, PMF - What Nobody Tells You #Shorts") == (
+        "Statistics", "Random Variables, PMF")
+    assert instagram.cover_words("Physics: units and the SI system #Shorts") == ("Physics", "Units and the SI system")
+    assert instagram.cover_words("Why is a one-way door safe? #Shorts") == ("", "Why is a one-way door safe?")
+
+
+def test_a_cover_is_drawn_from_the_short(tmp_path):
+    import subprocess
+    from PIL import Image
+    from blogwriter.footage import ffmpeg_exe
+    src, out = str(tmp_path / "s.mp4"), str(tmp_path / "c.jpg")
+    subprocess.run([ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=270x480:r=5:d=5", src], check=True)
+    instagram.cover(src, out, "Why can't you add up continuous probabilities like dice rolls? #Shorts")
+    im = Image.open(out)
+    assert im.size == (1080, 1920) and im.format == "JPEG"
+    assert im.crop((0, 280, 1080, 800)).convert("L").getextrema()[1] > 200       # the title is there
+
+
+def test_the_cover_goes_to_instagram_with_the_video(monkeypatch):
+    sent = []
+
+    def call(method, path, token, **p):
+        sent.append((path, p))
+        return {"id": "1", "status_code": "FINISHED", "permalink": "u"}
+    monkeypatch.setattr(instagram, "_call", call)
+    instagram.publish_reel("t", "42", "v", "c", print, cover_url="https://x/c.jpg")
+    assert sent[0][0] == "42/media" and sent[0][1]["cover_url"] == "https://x/c.jpg"

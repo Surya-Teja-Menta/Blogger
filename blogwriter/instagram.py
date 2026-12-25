@@ -138,11 +138,69 @@ def for_reels(src: str, dest: str) -> None:
     subprocess.run(cmd, check=True, timeout=1800)
 
 
-def publish_reel(token: str, user: str, video_url: str, text: str, log=print, wait: int = 900, at: float = 0) -> dict:
+def cover_words(title: str) -> tuple:
+    """("Statistics", "Random Variables, PMF, PDF, CDF"): the field above, the words in large type below. A title without
+    a field is all large; what follows a dash is left out (the cover is read at the size of a stamp)."""
+    title = re.sub(r"\s*#\w+", "", title).strip()
+    title = re.split(r"\s+[-\u2013\u2014|]\s+", title)[0].strip()
+    field, _, rest = title.partition(": ")
+    rest = rest.strip()
+    return (field, rest[0].upper() + rest[1:]) if rest and len(field.split()) <= 3 else ("", title)
+
+
+def cover(src: str, dest: str, title: str) -> None:
+    """The Reel's cover, 1080x1920: the title over the liveliest picture of the Short's opening. The profile grid shows only
+    the middle 3:4 (y 240 to 1680), so everything that matters stays inside it. The Short's own headline, badge and captions
+    are cropped away."""
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageStat
+    from .footage import ffmpeg_exe
+    ink, paper, gold = (20, 19, 18), (245, 240, 232), (201, 155, 74)
+    here = os.path.dirname(os.path.abspath(__file__))
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run([ffmpeg_exe(), "-y", "-loglevel", "error", "-t", "20", "-i", src, "-vf",
+                        "fps=1/2,scale=1080:1920,crop=1080:1040:0:360", "-q:v", "2", os.path.join(tmp, "%02d.jpg")],
+                       check=True, timeout=300)
+        shots = [Image.open(os.path.join(tmp, n)).convert("RGB") for n in sorted(os.listdir(tmp))]
+
+    def lively(im):                             # colour and detail: a blank wall, a dark card or a blurred cut loses
+        small = im.resize((270, 260))
+        return (ImageStat.Stat(small.convert("HSV")).mean[1]
+                + 3 * ImageStat.Stat(small.convert("L").filter(ImageFilter.FIND_EDGES)).mean[0])
+    top = 850
+    page = Image.new("RGB", (1080, 1920), ink)
+    page.paste(max(shots, key=lively), (0, top))
+    fade = Image.new("L", (1, 1040), 0)         # the picture grows out of the dark above and sinks into it below
+    for y in range(1040):
+        fade.putpixel((0, y), round(255 * max(0.0, 1 - y / 150, (y - 890) / 150)))
+    page.paste(Image.new("RGB", (1080, 1040), ink), (0, top), fade.resize((1080, 1040)))
+    draw = ImageDraw.Draw(page)
+    face = lambda size: ImageFont.truetype(os.path.join(here, "fonts", "ArchivoBlack-Regular.ttf"), size)
+    field, words = cover_words(title)
+    logo = Image.open(os.path.join(here, "..", "video", "public", "logo.png")).convert("RGBA").resize((100, 100))
+    page.paste(logo, (70, 256), logo)
+    draw.text((192, 306), field.upper(), font=face(46), fill=gold, anchor="lm")
+    y = 376
+    for size in range(128, 43, -4):             # the largest type that fits above the picture
+        font, lines = face(size), [""]
+        for w in words.split():
+            line = (lines[-1] + " " + w).strip()
+            if lines[-1] and font.getlength(line) > 940:
+                lines.append(w)
+            else:
+                lines[-1] = line
+        if y + len(lines) * size * 1.12 <= top + 10 and max(map(font.getlength, lines)) <= 940:
+            break
+    for k, line in enumerate(lines):
+        draw.text((70, y + round(k * size * 1.12)), line, font=font, fill=gold if k == len(lines) - 1 and not field else paper)
+    page.save(dest, "JPEG", quality=92)
+
+
+def publish_reel(token: str, user: str, video_url: str, text: str, log=print, wait: int = 900, at: float = 0,
+                 cover_url: str = "") -> dict:
     """{"id", "url"} of the published Reel: a container from the link, processed by Instagram, then (not before the
     time `at`) published, so a Reel prepared a little early still goes live at its exact moment."""
     box = _call("POST", f"{user}/media", token, media_type="REELS", video_url=video_url, caption=text,
-                share_to_feed="true")["id"]
+                share_to_feed="true", **({"cover_url": cover_url} if cover_url else {}))["id"]
     t0, state = time.time(), ""
     while time.time() - t0 < wait:
         info = _call("GET", box, token, fields="status_code,status")
@@ -180,14 +238,23 @@ def publish_due(log: Callable[[str], None] = print, now: Optional[float] = None)
         key = (q["folder"], q["item"])
         label = f"{q['title'][:80]} ({q['item']})"
         tmp_key = f"instagram/tmp/{q['folder']}_{q['item']}.mp4"
+        cover_key, cover_url = tmp_key[:-4] + ".jpg", ""
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 src, out = os.path.join(tmp, "short.mp4"), os.path.join(tmp, "reel.mp4")
                 _client(s).download_file(s.s3_bucket, f"videos/{q['folder']}/{q['file']}", src)
                 for_reels(src, out)
                 _client(s).upload_file(out, s.s3_bucket, tmp_key, ExtraArgs={"ContentType": "video/mp4"})
+                if q.get("tries", 0) + 1 < TRIES:       # the last try goes without one: a cover never costs the Reel
+                    try:
+                        cover(src, os.path.join(tmp, "cover.jpg"), q["title"])
+                        _client(s).upload_file(os.path.join(tmp, "cover.jpg"), s.s3_bucket, cover_key,
+                                               ExtraArgs={"ContentType": "image/jpeg"})
+                        cover_url = link_for(s, cover_key)
+                    except Exception as exc:
+                        log(f"[instagram] no cover for {q['item']}: {type(exc).__name__}")
             reel = publish_reel(token, user["id"], link_for(s, tmp_key), caption(q["title"], q["description"]), log,
-                                at=q.get("due", 0))
+                                at=q.get("due", 0), cover_url=cover_url)
             put_text(s, f"uploads/{q['folder']}/ig-{q['item']}.json", json.dumps({**reel, "at": int(time.time())}),
                      "application/json; charset=utf-8")
             lines.append(f"- {label}: [on Instagram]({reel['url'] or 'https://www.instagram.com/' + user.get('username', '')})")
@@ -199,6 +266,7 @@ def publish_due(log: Callable[[str], None] = print, now: Optional[float] = None)
             lines.append(f"- {label}: not published ({msg})" + ("; gave up after 3 tries." if last else "; will try again at the next check."))
         finally:
             remove(s, tmp_key)
+            remove(s, cover_key)
     # read the queue again: the upload click may have added Reels meanwhile
     queue = []
     for q in _load(get_text(s, QUEUE), []):
