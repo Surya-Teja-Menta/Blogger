@@ -75,8 +75,8 @@ the viewer through the example WHILE it happens. The viewer meets this for the f
   a patient with a doctor in the hospital, a chef in the kitchen. The studio only for what has no place of its own.
 - "rule" is the lesson in one short plain sentence for the viewer ("Same mass everywhere, different weight"), never an instruction.
 - A chance, a distribution, an average, a share, a count over groups or a curve is PROVED on a "chart": first the thing really happens with real objects (a coin is
-  tossed, letters are sorted, pizzas are timed), then the chart grows and its bars show the true result for every outcome (all of them, heights worked out: two coin
-  flips give 0, 1, 2 heads the heights 1, 2, 1). Without the chart such an idea is only people beside labels.
+  tossed, letters are sorted, pizzas are timed), then the chart grows and its bars show the true result for every outcome (all of them, worked out: two coin
+  flips give 0, 1 and 2 heads the chances 0.25, 0.5, 0.25). A continuous value (a time, a length) gets a "smooth" chart: the curve with its area; a cumulative one climbs to 1. Without the chart such an idea is only people beside labels.
 - Use the true object for each thing (a clock for time, scales for weighing, a thermometer for temperature). An abstract
   thing (a unit, a symbol, a variable, a class, a message) is a "card": its name is printed on it in 3D. Cards "join" to show
   things combining (a "m" card joins a "s" card to make speed), and "appear" for a result.
@@ -103,6 +103,8 @@ For each scene:
   "measured" is what the computed physics really does in the scene (masses, distances, speeds, times): words that say something else happens, or that it
   happens faster, slower, further or together when it does not, are false. The order of two falls, speeds or distances must be the measured one.
   The measured values themselves are computed and right for that place, and the viewer never sees them: never call a measured value wrong or missing.
+  A "chart" shows its "bars" as names and relative heights, no numbers: right when the RATIOS are right, rounding is no error (0.16 or 0.17 for a sixth; counts 1, 2, 1 and chances 0.25, 0.5, 0.25 are the same picture);
+  with "smooth" it is a real continuous curve through these heights with the filled area under it, never call it discrete. A chart that grows after the thing was really done proves the idea.
   A myth or an epic: a wonder of the traditional telling (a hero lifts what no man can) is not false when the words say that the story tells it so.
   Say what is false, in one sentence; "" when nothing is.
 - "proves": with the sound off, does what HAPPENS show the idea? false when people only point, talk or walk beside labels, or when the things

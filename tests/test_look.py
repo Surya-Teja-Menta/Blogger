@@ -9,7 +9,7 @@ from blogwriter.config import Settings
 
 BOX = {"type": "play", "x": 0, "y": 0, "w": 100, "h": 100}
 FLIPS = {"place": "studio", "rule": "", "cast": [{"name": "Asha", "is": "woman"}, {"name": "coin", "is": "coin", "x": 1.2},
-         {"name": "Heads in two flips", "is": "chart", "x": 4, "bars": ["none", "one", "two"], "heights": [1, 2, 1]}],
+         {"name": "Heads in two flips", "is": "chart", "x": 4, "bars": [{"name": "none", "value": 1}, ["one", 2], {"label": "two", "height": 1}]}],
          "beats": [{"do": "toss", "who": "Asha", "what": "coin", "say": "She tosses", "when": "tosses"}, {"do": "grow", "who": "Heads in two flips", "say": "One head is likeliest", "when": "bars"}]}
 SAID = "Asha tosses her coin up and catches it, twice, again and again, and writes down the heads. Now look at the bars: none, one or two heads, and one is the likeliest."
 
@@ -23,17 +23,17 @@ def test_a_chart_keeps_its_values_and_a_corrected_one_is_written_back():
     el, bad, why = filled(FLIPS)
     assert not bad, why
     assert el["cast"][2]["items"] == [{"text": "none", "value": 1}, {"text": "one", "value": 2}, {"text": "two", "value": 1}] and "items" not in el["cast"][0]
-    assert "bars" not in el["raw"]["cast"][0] and el["raw"]["cast"][2]["heights"] == [1, 2, 1]
+    assert "bars" not in el["raw"]["cast"][0] and el["raw"]["cast"][2]["bars"][1] == {"name": "one", "value": 2}
     spot = next(s for s in truth._spots([{"narration": SAID, "diagram": {"elements": [el]}}], []) if s.kind == "chart")
     spot.put("none = 1; one = 3; two = 1")
-    assert vizlib.as_written(el)["cast"][2]["heights"] == [1, 3, 1]
+    assert vizlib.as_written(el)["cast"][2]["bars"][1] == {"name": "one", "value": 3}
 
 
-@pytest.mark.parametrize("bars, heights", [(["a", "b"], [1]), (["a"], [1]), (["a", "b"], [0, 0]), (["a", "b"], [-1, 2])])
-def test_a_chart_without_true_bars_is_refused(bars, heights):
+@pytest.mark.parametrize("bars", [["a", "b"], {"a": 1}, {"a": 0, "b": 0}, {"a": -1, "b": 2}])
+def test_a_chart_without_true_bars_is_refused(bars):
     play = json.loads(json.dumps(FLIPS))
-    play["cast"][2].update(bars=bars, heights=heights)
-    assert filled(play)[1:] [0] and "chart" in filled(play)[2][-1]
+    play["cast"][2].update(bars=bars)
+    assert filled(play)[1] and "chart" in filled(play)[2][-1]
 
 
 def test_the_rehearsal_says_what_the_chart_shows():

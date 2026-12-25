@@ -21,6 +21,7 @@ from . import graphics, objects3d, places
 
 # field kinds: ("text", words) ("texts", words, lo, hi) ("num", lo, hi, default) ("int", lo, hi, default)
 # ("choice", options, default) ("bool", default) ("nums", lo, hi) ("icon",) ("list", lo, hi, {sub}) ("ref", field)
+# ("bars", hi): the bars of a chart, [{"name", "value"}], also understood as pairs or as {name: value}
 TECH: Dict[str, dict] = {}
 
 
@@ -1170,13 +1171,13 @@ _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real pe
    "(to), push (what, to), throw (what, to), toss (what, up), drop (what), lift (what), break (what: it snaps in two in their hands), give (what, to: to a person, or put down on the scales or a table, or into a basket, cart, bucket, pot or cup: things only go INTO those; one that is in it from the start says so with \"in\"), point (to), talk (to), think, "
    "cheer, worry. A THING can roll (to), drop, lift, orbit (to), spin, grow, shrink, appear, vanish, glow, break (snaps in two), join (to: it glides over and stays beside it, or inside a basket, cart, bucket, pot or cup). A \"card\" is a 3D tile with its own name printed large on it: "
    "use it for units, symbols, numbers and words. Measuring tools read by themselves: the needle of the \"scales\" swings when something is put on them, the hands of a \"clock\" "
-   "race when it spins, a \"thermometer\" and the needle of a \"meter\" (speed, current, pressure: you name it) rise when they grow and fall when they shrink, \"particles\" (a glass box of atoms or molecules, for gas, heat, pressure, anything too small to see) fly faster when they grow and slower when they shrink. A \"chart\" is a real bar chart standing in the room, for chances, shares, counts, totals and curves: \"bars\" = the name under each bar, \"heights\" = their true values in the same order (only ratios matter); its bars rise when it grows, so first the thing really happens (coins are tossed, pizzas are timed), then the chart grows. A \"lamp\" lights the room when it glows or when a battery or switch sends to it, along a real cable. Small things stand on a plinth by themselves. Anything can send (to): glowing packets "
+   "race when it spins, a \"thermometer\" and the needle of a \"meter\" (speed, current, pressure: you name it) rise when they grow and fall when they shrink, \"particles\" (a glass box of atoms or molecules, for gas, heat, pressure, anything too small to see) fly faster when they grow and slower when they shrink. A \"chart\" is a real bar chart standing in the room, for chances, shares, counts, totals and curves. Its \"bars\": 2 to 9 of {\"name\": what stands under the bar (\"0\", \"one head\"), \"value\": its true height}; chances are written as chances (0.25, 0.5, 0.25: they add up to 1), a cumulative chart climbs to 1; \"smooth\": true draws the curve through these heights with the area under it filled (a density, a trend: at least 5 points, a bell is low, high, low). It rises when it grows, so first the thing really happens (coins are tossed, pizzas are timed), then the chart grows. A \"lamp\" lights the room when it glows or when a battery or switch sends to it, along a real cable. Small things stand on a plinth by themselves. Anything can send (to): glowing packets "
    "fly from who to it, labelled \"what it sends\" by \"say\". Tell a small story a child could follow, with a cause and its effect: a "
    "queue of customers for a load balancer, two boxes pushed equally hard for mass, a sorting robot for a classifier. It takes the whole "
    "canvas alone; best for a story, an analogy or an experiment",
    {"place": ("choice", PLAY_PLACES, "studio"), "arrows": ("bool", False), "rule": ("text", 12),
     "cast": ("list", 1, 7, {"name": ("text", 3), "is": ("choice", list(PEOPLE) + list(objects3d.PROPS), ""), "x": ("num", -6, 6, 0),
-                            "z": ("num", -2.5, 2.5, 0), "up": ("num", 0, 4, 0), "in": ("text", 3), "kg": ("num", 0, 5000, 0), "bars": ("texts", 2, 0, 9), "heights": ("nums", 0, 9)}),
+                            "z": ("num", -2.5, 2.5, 0), "up": ("num", 0, 4, 0), "in": ("text", 3), "kg": ("num", 0, 5000, 0), "bars": ("bars", 9), "smooth": ("bool", False)}),
     "beats": ("list", 1, 7, {"do": ("choice", [a for v in PLAY_ACTS.values() for a in v], "glow"), "who": ("text", 3), "what": ("text", 3),
                              "to": ("text", 3), "with": ("text", 3), "power": ("num", 0, 10, 0), "say": ("text", 9), "when": ("text", 1)})},
    {"place": "park", "arrows": True, "rule": "The same push moves a heavier thing less",
@@ -1197,7 +1198,7 @@ def as_written(el: dict) -> dict:
     raw["rule"] = el.get("rule", raw.get("rule", ""))
     for c, now in zip(raw["cast"], el["cast"]):
         if now.get("items"):
-            c["heights"] = [x["value"] for x in now["items"]]
+            c["bars"] = [{"name": x["text"], "value": x["value"]} for x in now["items"]]
     return raw
 
 
@@ -1206,16 +1207,18 @@ def _play(el: dict, why: List[str]) -> bool:
     whose actor or action cannot work left out (with the reason)."""
     el["raw"] = json.loads(json.dumps({k: el[k] for k in ("place", "arrows", "rule", "cast", "beats")}))       # as written: what the reviewer reads
     for c, was in zip(el["cast"], el["raw"]["cast"]):
-        c["items"] = [{"text": t, "value": v} for t, v in zip(c["bars"], c["heights"])] if c["is"] == "chart" else []
-        if c["is"] == "chart" and (len(c["bars"]) != len(c["heights"]) or len(c["items"]) < 2 or min(c["heights"]) < 0 or max(c["heights"]) <= 0):
-            why.append(f'play: the chart "{c["name"]}" needs 2 to 9 "bars" (short names; a number in a name must be said in the narration) and as many "heights" (their values, none below 0)')
+        c["items"] = [{"text": b["name"], "value": b["value"]} for b in c["bars"]] if c["is"] == "chart" else []
+        if c["is"] == "chart" and (len(c["items"]) < 2 or min(b["value"] for b in c["bars"]) < 0 or max(b["value"] for b in c["bars"]) <= 0):
+            why.append(f'play: the chart "{c["name"]}" needs "bars": [{{"name": "0", "value": 0.25}}, ...], 2 to 9 of them, one for every outcome, none below 0')
             return True
-        for k in ("bars", "heights"):
+        c["curve"] = bool(c["smooth"]) and len(c["items"]) > 2
+        for k in ("bars", "smooth"):
             c.pop(k)
             if c["is"] != "chart":
                 was.pop(k)
         if not c["items"]:
             c.pop("items")
+            c.pop("curve")
     bare = lambda n: re.sub(r"\s+card$", "", n, flags=re.I)          # noqa: E731    a "kg card" has "kg" printed on it
     cards = {c["name"].lower() for c in el["cast"] if c["is"] == "card"}
     for c in el["cast"]:
@@ -1359,6 +1362,15 @@ def _field(kind: tuple, v, allowed: str, verified: Callable[[str, str], bool], w
         return v if v in kind[1] else kind[2]
     if k == "bool":
         return bool(v) if v is not None else kind[1]
+    if k == "bars":
+        rows = list(v.items()) if isinstance(v, dict) else v if isinstance(v, list) else []
+        out = []
+        for r in rows[:kind[1]]:
+            if isinstance(r, dict):
+                r = (next((r[n] for n in ("name", "text", "label") if r.get(n) is not None), ""), next((r[n] for n in ("value", "height") if r.get(n) is not None), None))
+            if isinstance(r, (list, tuple)) and len(r) == 2 and _clean_num(r[1]) is not None and str(r[0]).strip():
+                out.append({"name": " ".join(str(r[0]).split()[:3])[:24], "value": _clean_num(r[1])})
+        return out
     if k == "nums":
         out = [x for x in (_clean_num(y) for y in (v if isinstance(v, list) else [])[:kind[2]]) if x is not None]
         return out
@@ -1800,6 +1812,8 @@ def catalogue(names: List[str]) -> str:
             return " | ".join(kind[1])
         if k == "bool":
             return "true/false"
+        if k == "bars":
+            return '[{"name": text, "value": number}], only for a chart'
         if k == "nums":
             return f"[{kind[1]}-{kind[2]} numbers]"
         if k == "icon":

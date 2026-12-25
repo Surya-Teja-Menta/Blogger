@@ -42,7 +42,7 @@ const printed = (text) => {
 };
 
 // a chart's bars, each with its name on the wooden foot under it; tick(0..1) lets them rise to their values
-const barsOf = (items) => {
+const barsOf = (items, curve) => {
   const g = new THREE.Group(), step = 2.1 / items.length, top = Math.max(...items.map((x) => x.value)), wide = Math.min(0.42, step * 0.7);
   const bars = items.map((x, i) => {
     const at = -1.05 + step * (i + 0.5), bar = mesh(new THREE.BoxGeometry(wide, 1, 0.22), mat(C.accent, {roughness: 0.45}));
@@ -66,6 +66,22 @@ const barsOf = (items) => {
     g.add(bar, label);
     return {bar, full: (1.12 * x.value) / top};
   });
+  if (curve) {                                                    // a smooth curve that never overshoots its points, the area under it filled
+    bars.forEach(({bar}) => { bar.visible = false; });
+    const X = bars.map(({bar}) => bar.position.x), Y = bars.map((b) => b.full), d = X.slice(1).map((x, i) => (Y[i + 1] - Y[i]) / (x - X[i]));
+    const m = X.map((_, i) => (i === 0 ? d[0] : i === X.length - 1 ? d[i - 1] : d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])));
+    const shape = new THREE.Shape();
+    shape.moveTo(X[0], 0);
+    for (let i = 0; i < d.length; i++) for (let k = 0; k <= 16; k++) {
+      const u = k / 16, w = X[i + 1] - X[i], u2 = u * u, u3 = u2 * u;
+      shape.lineTo(X[i] + u * w, Math.max(0.002, (2 * u3 - 3 * u2 + 1) * Y[i] + (u3 - 2 * u2 + u) * w * m[i] + (3 * u2 - 2 * u3) * Y[i + 1] + (u3 - u2) * w * m[i + 1]));
+    }
+    shape.lineTo(X[X.length - 1], 0);
+    const hill = mesh(new THREE.ExtrudeGeometry(shape, {depth: 0.16, bevelEnabled: false}), mat(C.accent, {roughness: 0.45}));
+    hill.position.set(0, 0.26, 0.04);
+    g.add(hill);
+    return {g, tick: (u) => { hill.visible = u > 0.004; hill.scale.y = Math.max(0.004, ease(clamp(u))); }};
+  }
   return {g, tick: (u) => bars.forEach(({bar, full}, i) => {
     const now = full * ease(clamp(u * (1 + 0.35) - (0.35 * i) / bars.length));      // one after another, from the left
     bar.visible = now > 0.004;
@@ -92,7 +108,7 @@ const thing = (c) => {
       m.root.add(p);
     });
   }
-  const bars = c.items && barsOf(c.items);
+  const bars = c.items && barsOf(c.items, c.curve);
   if (bars) m.root.add(bars.g);
   const crowd = c.gauge === "heat" && new THREE.InstancedMesh(new THREE.SphereGeometry(0.085, 14, 10), new THREE.MeshStandardMaterial({roughness: 0.35}), 40);
   if (crowd) m.root.add(crowd);
