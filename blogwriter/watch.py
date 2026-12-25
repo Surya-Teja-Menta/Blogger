@@ -1,7 +1,7 @@
 """THE CHECK AFTER THE RENDER: the finished video is watched and listened to, the way a viewer gets it. The script was checked before the
 voice (truth.py), but pictures are drawn, corrected and cut in after that. So one frame of every shot is read by a vision model beside
 the words spoken over it, and the sound is written down by a speech model and compared with the script. A fault counts only when a second look at the same
-frame, told only the claim, agrees. Nothing is changed here: the email says what is wrong, and repairs() sends it to the "Fix a video" job (patch.py) once, which reads its new shots again."""
+frame, told only the claim, agrees. Nothing is changed here: the email says what is wrong, and repairs() goes to the repair job of the same run (patch.py) once, which reads its new shots again."""
 import json
 import os
 import re
@@ -12,11 +12,13 @@ from typing import Callable, Dict, List, Optional
 
 import requests
 
+from . import storage
 from .config import Settings
 from .footage import ffmpeg_exe, frame_jpeg, gemini_json
 
 BATCH = 4                        # frames per request
 HEAR = "https://api.groq.com/openai/v1/audio/transcriptions"
+REPAIRS = "repairs.json"         # what the repair job has to put right, beside the stored video
 MISSING = 0.5                    # a shot of which less than this share is heard has a sound fault
 LOOK = """You are the last examiner of a finished lesson called "{title}" before students see it. The images are frames of it, in this order:
 {rows}
@@ -46,14 +48,17 @@ def _words(text: str) -> List[str]:
     return re.findall(r"[a-z]+", text.lower())
 
 
-def look(s: Settings, video: str, shots: List[dict], title: str, log: Callable[[str], None], only: Optional[List[int]] = None) -> dict:
-    """{"faults": [{"shot", "at", "what"}], "seen": how many shots were read}. only: just these shots (from 0)."""
+def look(s: Settings, video: str, shots: List[dict], title: str, log: Callable[[str], None], only: Optional[List[int]] = None,
+         drawn: Optional[Dict[int, bytes]] = None) -> dict:
+    """{"faults": [{"shot", "at", "what"}], "seen": how many shots were read}. only: just these shots (from 0). drawn: their pictures, when there is no video yet."""
     def grab(k):                 # late in the shot, when all of it has been drawn
         return frame_jpeg(video, shots[k]["at"] + 0.85 * shots[k]["seconds"], 1280)
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        wanted = range(len(shots)) if only is None else only
-        frames = dict(zip(wanted, pool.map(grab, wanted)))
+    frames = drawn
+    if frames is None:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            wanted = range(len(shots)) if only is None else only
+            frames = dict(zip(wanted, pool.map(grab, wanted)))
     ready = [k for k in frames if frames[k]]
 
     def ask(group):
@@ -157,16 +162,17 @@ def repairs(report: dict, n: int) -> List[dict]:
     return list(out.values())
 
 
-def send_repairs(edits: List[dict], folder: str, log: Callable[[str], None]) -> bool:
-    """Start the "Fix a video" workflow for this video, once (that job never starts another)."""
+def send_repairs(s: Settings, edits: List[dict], folder: str, log: Callable[[str], None]) -> bool:
+    """Leave the repairs beside the stored video and tell this run's own repair job (make.yml) to start. It is a job of the same run
+    because GitHub holds a workflow that a workflow starts until somebody approves it: that way the repair never ran."""
     try:
-        r = requests.post(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/fix-video.yml/dispatches", timeout=60,
-                          headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json"},
-                          json={"ref": os.environ.get("GITHUB_REF_NAME") or "main", "inputs": {"edits": json.dumps(edits, ensure_ascii=False), "video": folder}})
-        log(f"[watch] {len(edits)} repair(s) sent to the Fix a video job: {'started' if r.ok else f'REFUSED ({r.status_code})'}")
-        return r.ok
-    except (KeyError, requests.RequestException) as exc:
-        log(f"[watch] the repairs could not be sent: {type(exc).__name__}")
+        storage._client(s).put_object(Bucket=s.s3_bucket, Key=f"videos/{folder}/{REPAIRS}", Body=json.dumps(edits, ensure_ascii=False).encode("utf-8"), ContentType="application/json")
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write("repair=true\n")
+        log(f"[watch] {len(edits)} repair(s) handed to the repair job of this run")
+        return True
+    except Exception as exc:                 # the video is delivered already: a repair that cannot start must not fail it
+        log(f"[watch] the repairs could not be handed over: {type(exc).__name__}")
         return False
 
 

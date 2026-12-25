@@ -44,6 +44,7 @@ export const act = (cast, beats, starts, total, place) => {
   all.forEach((b) => { if (all[b.in] && all[b.in].holds) { b.inside = room(all[b.in]); b.on = all[b.in]; b.hung = true; } });
   all.forEach((b, i) => {
     if (first(i) && first(i).do === "appear") b.scale = b.size = 0;
+    if (b.gauge === "bars" && !beats.some((k) => k.who === i && k.do === "grow")) b.reads = b.want = 1;      // never told to grow: it is there from the start
     // people start out facing whoever they first deal with, else whoever acts; a thing placed over a table stands on it
     const met = beats.filter((k) => [k.who, k.what, k.to].includes(i)).flatMap((k) => [k.to, k.who, k.what]).find((k) => k >= 0 && k !== i);
     const other = all[met] || all[beats.map((k) => k.who).find((k) => k >= 0 && k !== i)] || all.filter((o) => o.i !== i).sort((p, q) => apart(b, p) - apart(b, q))[0];
@@ -107,7 +108,8 @@ export const act = (cast, beats, starts, total, place) => {
     if (b.do === "appear") who.size = 1;
     if (b.do === "vanish") who.size = 0;
     if (b.do === "grow" || b.do === "shrink") {
-      if (["level", "dial", "heat"].includes(who.gauge)) who.want = b.do === "grow" ? 1 : -1;      // a thermometer's reading moves, not the thermometer
+      if (who.gauge === "bars") who.want = b.do === "grow" ? 1 : 0;      // a chart's bars rise from nothing to their values
+      else if (["level", "dial", "heat"].includes(who.gauge)) who.want = b.do === "grow" ? 1 : -1;      // a thermometer's reading moves, not the thermometer
       else who.size = b.do === "grow" ? 1.6 : 0.55;
     }
     if (b.do === "spin") who.rate = power || 3;

@@ -66,7 +66,7 @@ export const rehearse = (given, beats, starts, total, place) => {
         if (to >= 0 && Math.min(...span.map((s) => gap(s, who, to))) > 0.35) fault("undone", `beat ${k + 1}: ${name(who)} never reaches ${name(to)}; more "power", or closer together`, {...near, to, left: 0.5 + Math.min(...span.map((s) => gap(s, who, to)))});
       }
       if (b.do === "join" && to >= 0 && gap(z, who, to) > 0.5) late(to, gap(z, who, to));
-      if (["glow", "spin", "grow", "shrink", "appear", "vanish", "orbit", "lift", "join", "break"].includes(b.do)) facts.push(`${done}${b.do}s${to >= 0 ? ` (${name(to)})` : ""}`);
+      if (["glow", "spin", "grow", "shrink", "appear", "vanish", "orbit", "lift", "join", "break"].includes(b.do)) facts.push(cast[who].items && b.do === "grow" ? `the bars of ${name(who)} rise to: ${cast[who].items.map((x) => `${x.text} = ${x.value}`).join(", ")}` : `${done}${b.do}s${to >= 0 ? ` (${name(to)})` : ""}`);
     }
     if (b.do === "send") {
       if (end - from < 1.4) fault("short", `beat ${k + 1}: nothing sent by ${name(who)} arrives before the next action; say more words in between`);

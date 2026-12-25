@@ -10,6 +10,7 @@ from . import diagram, objects3d, plainwords, vizlib
 from .writer import strip_site_credits
 
 GOAL, MOST = 0.8, 0.9                  # share of the spoken words that 3D stories carry (the owner: 60 to 80% of the video; parts full of working stay lower)
+LEAST = 0.6                            # below this share of the whole script every weak stretch is worked through once more
 LINES = 4                              # narration lines one scene may cover
 LOW, HIGH = 25, 65                     # words spoken over one scene (10 to 27 seconds)
 SAME_PLACE = 3                         # scenes per place for every 60 lines of script, unless nothing else works
@@ -22,7 +23,15 @@ BOXES = re.compile(r"\bset\b|cache|contain|storage|drawer|basket|\bbin\b|\btray|
 # objects that may carry another name: machines stand for parts of a system, a ball for any body, a card for any word
 STANDS_FOR = {"beaker", "box", "heavy box", "card", "ball", "red ball", "blue ball", "bowling ball", "server", "database", "laptop", "phone", "robot", "cloud", "meter", "particles",
               "weight", "earth", "moon", "sun", "galaxy", "atom", "cell", "germ", "sack", "flask", "letter", "money", "motor", "wire", "salt crystal", "jar of marbles", "cup", "pot", "pill",
-              "bow", "sword", "throne", "crown", "chariot", "arrow", "chest"}
+              "bow", "sword", "throne", "crown", "chariot", "arrow", "chest", "chart"}
+ALSO = {"table": ("counter", "desk", "bench"), "clock": ("timer", "watch", "alarm"), "scales": ("scale",), "book": ("clipboard", "notebook", "diary", "ledger", "recipe", "menu"),
+        "bread": ("loaf", "bun", "roll", "sandwich"), "coin": ("penny", "rupee"), "die": ("dice",), "jar of marbles": ("jar", "marble")}      # other everyday names of the same object
+
+
+def _true_name(name: str, is_: str) -> bool:
+    return is_ in STANDS_FOR or is_ not in objects3d.PROPS or any(w in name for w in (*is_.split(), *ALSO.get(is_, ())))
+
+
 IDLE = {"point", "talk", "think", "cheer", "worry", "glow", "appear"}      # a scene of nothing but these shows labels, not an idea
 SKIP = {"hook", "derive", "graph", "surface", "check", "plot"}       # shots that must stay what they are
 
@@ -65,6 +74,9 @@ the viewer through the example WHILE it happens. The viewer meets this for the f
 - The place is where this really happens: cooking in the kitchen, a race on the sports track, shopping in the shop, repairs in the workshop,
   a patient with a doctor in the hospital, a chef in the kitchen. The studio only for what has no place of its own.
 - "rule" is the lesson in one short plain sentence for the viewer ("Same mass everywhere, different weight"), never an instruction.
+- A chance, a distribution, an average, a share, a count over groups or a curve is PROVED on a "chart": first the thing really happens with real objects (a coin is
+  tossed, letters are sorted, pizzas are timed), then the chart grows and its bars show the true result for every outcome (all of them, heights worked out: two coin
+  flips give 0, 1, 2 heads the heights 1, 2, 1). Without the chart such an idea is only people beside labels.
 - Use the true object for each thing (a clock for time, scales for weighing, a thermometer for temperature). An abstract
   thing (a unit, a symbol, a variable, a class, a message) is a "card": its name is printed on it in 3D. Cards "join" to show
   things combining (a "m" card joins a "s" card to make speed), and "appear" for a result.
@@ -166,9 +178,8 @@ def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Ca
         why.append(f"lines {a}-{b}: the {play.get('place')} is used {_most(scenes)} times already; another place")
     elif any(is_ in ("box", "heavy box") and not BOXES.search(name) for name, is_ in cast):
         why.append(f"lines {a}-{b}: a box may only be a box or a parcel; use the true object from the list or another example")
-    elif any(is_ not in STANDS_FOR and is_ in objects3d.PROPS and not any(w in name for w in is_.split()) for name, is_ in cast):
-        why.append(f"lines {a}-{b}: a thing is only what it is called: " + ", ".join(f'"{name}" cannot be a {is_}' for name, is_ in cast if is_ in objects3d.PROPS
-                   and is_ not in STANDS_FOR and not any(w in name for w in is_.split())) + "; put its true name in, take the true object from the list, or choose another example")
+    elif not all(_true_name(name, is_) for name, is_ in cast):
+        why.append(f"lines {a}-{b}: a thing is only what it is called: " + ", ".join(f'"{name}" cannot be a {is_}' for name, is_ in cast if not _true_name(name, is_)) + "; put its true name in, take the true object from the list, or choose another example")
     else:
         old, text = " ".join(str(scenes[i].get("narration", "")).strip() for i in rows), plainwords.plainer(strip_site_credits(" ".join(str(item.get("narration") or "").split()), []))
         if not LOW <= len(text.split()) <= HIGH or not verified(text, old):
@@ -239,9 +250,16 @@ def direct(complete_json: Callable, second: Callable, scenes: List[dict], title:
         return [s["place"] for s in sorted(found, key=lambda s: s["from"])]
 
     whole = range(len(scenes))
-    for rows in halves:
-        note, first = "", len(found)
-        for attempt in range(ROUNDS):            # what the checks refuse is asked for once more, with the reason
+    for go, rows in enumerate(halves + halves):
+        if go >= len(halves) and share(whole) >= LEAST:
+            break
+        if go == len(halves):
+            log(f"[3d] only {round(100 * share(whole))}% of the words are told in 3D: the weak parts are worked through again")
+        first = len(found)
+        note = "" if go < len(halves) else (f"\n\nLines already used: {sorted(taken & set(rows))}. Other examples for the remaining lines were refused because they only showed labels "
+                                            "or were false. Find NEW ones: something is really done and its result is really seen (for numbers: on a \"chart\" that grows).")
+        rounds = ROUNDS if go < len(halves) else 2
+        for attempt in range(rounds):            # what the checks refuse is asked for once more, with the reason
             left = [i for i in rows if i not in taken and scenes[i]["kind"] not in SKIP]
             if share(rows) >= GOAL or not left:
                 break
@@ -255,7 +273,7 @@ def direct(complete_json: Callable, second: Callable, scenes: List[dict], title:
                 break
             why: List[str] = []
             for item in reply if isinstance(reply, list) else [reply]:
-                s = _scene(item, scenes, taken, places(), verified, why, strict=attempt < ROUNDS - 1)
+                s = _scene(item, scenes, taken, places(), verified, why, strict=attempt < rounds - 1)
                 if s and s["from"] in rows:
                     found.append(s)
                     taken.update(range(s["from"], s["to"] + 1))
@@ -334,16 +352,13 @@ def _short_beat(item, scenes: List[dict], verified: Callable, why: List[str]) ->
     try:
         i, text = int(item["scene"]), plainwords.plainer(strip_site_credits(" ".join(str(item["narration"]).split()), []))
         el = scenes[i]["diagram"]["elements"][0]
-        play, when = json.loads(json.dumps(el["raw"])), [str(w) for w in item.get("when") or []]
+        play, when = vizlib.as_written(el), [str(w) for w in item.get("when") or []]
     except (TypeError, KeyError, ValueError, IndexError):
         why.append("each beat needs the number of a 3D scene, its narration and its when words")
         return None
     if not 20 <= len(text.split()) <= 50 or not verified(text, str(scenes[i].get("narration", ""))):
         why.append(f"scene {i}: 28 to 40 words, and only numbers that scene states")
         return None
-    if len(el["beats"]) == len(play["beats"]):                    # captions corrected since (truth.py) are taken over
-        for b, now in zip(play["beats"], el["beats"]):
-            b["say"] = now.get("say", b.get("say", ""))
     play["rule"] = ""                                             # the words are short enough: one caption at a time
     for b, w in zip(play["beats"], when + [""] * len(play["beats"])):
         b["when"] = w

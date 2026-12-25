@@ -323,10 +323,13 @@ def look_again(s: Settings, path: str, scenes: List[dict], starts: List[int], sh
 def main() -> int:
     log = print
     s = Settings.from_env()
-    edits = json.loads(os.environ.get("PATCH_EDITS") or "[]")
-    feedback = (os.environ.get("PATCH_FEEDBACK") or "").strip() or (AUTO_NOTE if not edits else "")
     c = storage._client(s)
     folder = pick_folder(c, s.s3_bucket, os.environ.get("PATCH_RUN", "").strip())
+    given = (os.environ.get("PATCH_EDITS") or "").strip() or "[]"
+    if given == "checked":             # what the last check of this video found (watch.send_repairs)
+        given = c.get_object(Bucket=s.s3_bucket, Key=f"{folder}/{watch.REPAIRS}")["Body"].read().decode("utf-8")
+    edits = json.loads(given)
+    feedback = (os.environ.get("PATCH_FEEDBACK") or "").strip() or (AUTO_NOTE if not edits else "")
     log(f"patching {folder}")
     work = tempfile.mkdtemp(prefix="patch_")
     shutil.rmtree(JOB, ignore_errors=True)

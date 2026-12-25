@@ -105,7 +105,7 @@ def _spots(scenes: List[dict], beats: List[dict]) -> List[Spot]:
         out += [Spot(n, sc, "headline"), Spot(n, sc, "narration")] + [Spot(n, st, "tex", "tex") for st in sc.get("steps") or [] if st.get("tex")]
         for el in ((sc.get("diagram") or {}).get("elements") or []) + ([sc["graphic"]] if sc.get("graphic") else []):
             if el.get("type") == "play":
-                out += [Spot(n, el, "rule")] + [Spot(n, b, "say") for b in el["beats"]]
+                out += [Spot(n, el, "rule")] + [Spot(n, b, "say") for b in el["beats"]] + [Spot(n, c, "items", "chart") for c in el["cast"] if c.get("items")]
             elif el.get("type") == "tex":
                 out.append(Spot(n, el, "tex", "tex"))
             elif el.get("type") == "label":

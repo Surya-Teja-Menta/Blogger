@@ -93,6 +93,7 @@ DIAGRAM_MAX = 18          # bespoke diagrams per video (each costs several visio
 DIAGRAM_MAX_LONG = 30     # ... and in a long video, where most shots are pictures of the idea
 CHECK_PAUSE = 3.0         # seconds of silence in a "check" shot for the viewer to think before the answer
 REVIEWERS = 4             # diagram critiques run side by side (each is a slow vision-model call)
+LOOK_ROUNDS = 2           # corrections of a shot that the look before the render finds wrong; then its picture goes
 KEEP_SCORE = 5            # a diagram scoring this (of 10) stays: a fair picture of the idea beats words alone
 KEEP_VIDEOS = 4           # after every video, only this many newest video folders stay (the new one and the 3 before it); older ones are emptied (PDFs stay)
 KINDS = ("hook", "photo", "stat", "compare", "bars", "line", "donut", "kpis", "timeline", "steps", "map", "list",
@@ -2629,6 +2630,11 @@ class VideoMaker:
         reactions = punchlines(long_scenes, scenes, spoken, starts)          # the comedian's beat on the jokes
         # every shot is measured as drawn, captions included: nothing may run into anything else
         self.audit_layout(scenes, long_scenes, spoken, theme, job, long_captions, starts)
+        if brief["style"] in TOLD:
+            try:
+                self.look_first(scenes, long_scenes, spoken, theme, job, plan["title"])
+            except Exception as exc:                         # the look must never cost the video; the finished one is read again
+                self.log(f"[look] NOT DONE before the render: {type(exc).__name__}: {str(exc)[:160]}")
         broken = self.rehearse(long_scenes, "shot")          # the 3D stories once more, now to the real voice
         if fact_check:
             fact_check["doubts"] += broken
@@ -2803,7 +2809,7 @@ class VideoMaker:
             facts = {}
             self.log(f"[watch] the finished video could not be checked: {type(exc).__name__}: {str(exc)[:120]}")
         fact_text = "" if facts is None else watch.text(facts)         # None: not checked before the voice either
-        edits = watch.repairs(facts or {}, len(st["shots"])) if os.environ.get("GH_TOKEN") else []
+        edits = watch.repairs(facts or {}, len(st["shots"])) if os.environ.get("REPAIR_JOB") else []
         if edits:
             fact_text += (f"\n  {len(edits)} of these are being put right by themselves now: WAIT for the \"[Video fixed]\" email before you upload."
                           " If it has not come after 6 hours, the repair failed: run \"Fix a video\" yourself.")
@@ -2833,7 +2839,7 @@ class VideoMaker:
         self.deliver(st["run_dir"], out, files, plan, st["email"], verdict, st["meta"], st.get("notes_key", ""),
                      fact_text)
         if edits:                         # after the delivery: the repair starts from the stored video
-            watch.send_repairs(edits, os.path.basename(os.path.normpath(st["run_dir"])), self.log)
+            watch.send_repairs(self.s, edits, os.path.basename(os.path.normpath(st["run_dir"])), self.log)
         return {name: os.path.join(out, name) for name in files}
 
     def design_json(self, prompt: str, temperature: float = 0.8, **kw):
@@ -3215,6 +3221,77 @@ class VideoMaker:
         self.log(f"[diagram] kept {len(kept) + len(unreviewed)} of {len(idx)} after review (shot:score {' '.join(kept)})"
                  + (f"; kept unreviewed (no vision model answered): {' '.join(unreviewed)}" if unreviewed else ""))
 
+    def look_first(self, scenes: List[dict], long_scenes: List[dict], spoken: dict, theme: dict, job: str, title: str) -> None:
+        """THE LOOK BEFORE THE RENDER: every shot is drawn once and read by the same two looks as the finished video (watch.look), while a
+        mistake still costs a minute and not a repair. Wrong words, numbers and formulas are corrected in place, a wrong picture is
+        designed again with the fault in hand, and one that is still wrong then gives way to animated type. In place; never stops the video."""
+        from .patch import apply_text_edit, cure           # patch.py imports this module
+        words = lambda i: spoken.get(("en", "long", i), [])            # noqa: E731
+        rows = [{"at": 0, "seconds": ls["frames"] / FPS, "say": str(sc.get("narration", ""))} for sc, ls in zip(scenes, long_scenes)]
+        todo, fixed = list(range(len(scenes))), []
+
+        def retime(i: int) -> None:
+            long_scenes[i]["diagram"] = diagram.timed(scenes[i].get("diagram"), words(i), long_scenes[i]["frames"], FPS, LEAD)
+
+        for rnd in range(LOOK_ROUNDS + 1):
+            shots = [(f"see{i}", {"scenes": [{k: v for k, v in long_scenes[i].items() if k != "chapter"}], "captions": [], "theme": theme}, round(0.85 * long_scenes[i]["frames"])) for i in todo]
+            drawn = {}
+            for key, path in self.stills(shots, job).items():
+                with open(path, "rb") as f:
+                    drawn[int(key[3:])] = f.read()
+                os.remove(path)
+            faults: Dict[int, str] = {}
+            for f in watch.look(self.s, "", rows, title, self.log, drawn=drawn)["faults"]:
+                faults[f["shot"] - 1] = " Also: ".join(filter(None, (faults.get(f["shot"] - 1), f["what"])))
+            if not rnd:
+                self.log(f"[look] before the render: {len(drawn)} of {len(scenes)} shots read, {len(faults)} with a fault")
+            if not faults:
+                break
+            todo = []
+            for i, what in faults.items():
+                sc, ls = scenes[i], long_scenes[i]
+                edit = cure(sc, {"shot": i + 1, "fault": what}, self.second_json, self.log) if rnd < LOOK_ROUNDS else {}
+                if edit.get("replace") and apply_text_edit(sc, edit):
+                    for key in ("headline", "kicker", "label", "graphic", "parts", "steps"):
+                        if ls.get(key):
+                            ls[key] = {"headline": sc.get("headline"), "kicker": sc.get("kicker"), "label": sc.get("label"),
+                                       "graphic": graphics.timed(sc.get("graphic"), sc.get("headline", ""), words(i), ls["frames"], FPS, LEAD),
+                                       "parts": graphics.timed_parts(sc.get("parts", []), words(i), ls["frames"], FPS, LEAD),
+                                       "steps": graphics.timed_steps(sc.get("steps", []), words(i), ls["frames"], FPS, LEAD)}[key]
+                    if sc.get("diagram"):
+                        retime(i)
+                    did = f"corrected {json.dumps(edit['replace'], ensure_ascii=False)[:160]}"
+                elif edit.get("narration"):                 # the voice is there already: the repair after the render speaks it again
+                    self.log(f"[look] shot {i + 1}: its words are doubted, the picture stays: {what[:160]}")
+                    continue
+                elif sc.get("diagram"):
+                    d = None
+                    if rnd < LOOK_ROUNDS:
+                        reply = gemini_json(self.s, diagram.refine_prompt(sc, sc["diagram"], diagram.ICON_LIST) + f"\n\nTwo examiners found this mistake in the picture: {what}\n"
+                                            "The improved version must put exactly this right and stay simple.", [drawn[i]], effort="medium", temperature=0.4, log=self.log)
+                        d = diagram.check({"elements": (reply or {}).get("elements") or []} if isinstance(reply, dict) else None, sc, _verified, tex_complete)
+                        if d and typeset_errors([el["tex"] for el in d["elements"] if el["type"] == "tex"]):
+                            d = None
+                    if d:
+                        sc["diagram"] = d
+                        retime(i)
+                        did = "designed again"
+                    else:
+                        sc.pop("diagram", None)
+                        ls["diagram"] = None
+                        sc["graphic"] = {"type": "kinetic", "nodes": []}
+                        ls["graphic"] = graphics.timed(sc["graphic"], sc.get("headline", ""), words(i), ls["frames"], FPS, LEAD)
+                        did = "picture replaced by animated type"
+                else:
+                    self.log(f"[look] shot {i + 1}: nothing to change here: {what[:160]}")
+                    continue
+                self.log(f"[look] shot {i + 1}: {what[:160]} -> {did}")
+                fixed.append(i + 1)
+                todo.append(i)
+            if not todo or rnd == LOOK_ROUNDS:
+                break
+        self.log(f"[look] {len(set(fixed))} shot(s) put right before the render")
+
     def audit_layout(self, scenes: List[dict], long_scenes: List[dict], spoken: dict, theme: dict, job: str,
                      captions: Optional[List[dict]] = None, starts: Optional[List[int]] = None, rounds: int = 4) -> None:
         """Draw every shot of the long video, with the captions that run over it, and measure the page itself."""
@@ -3250,6 +3327,8 @@ class VideoMaker:
         mildest repair that can clear it (a shorter headline, then plain animated type for its picture, then no
         headline) and is measured again, up to `rounds` times. A shot that is still not clean after that is logged by
         name; the audit never stops the video."""
+        if not targets:                      # only 3D stories: they keep their own tags apart
+            return
         todo = list(range(len(targets)))
         first = True
         for rnd in range(rounds + 1):

@@ -41,6 +41,39 @@ const printed = (text) => {
   return t;
 };
 
+// a chart's bars, each with its name on the wooden foot under it; tick(0..1) lets them rise to their values
+const barsOf = (items) => {
+  const g = new THREE.Group(), step = 2.1 / items.length, top = Math.max(...items.map((x) => x.value)), wide = Math.min(0.42, step * 0.7);
+  const bars = items.map((x, i) => {
+    const at = -1.05 + step * (i + 0.5), bar = mesh(new THREE.BoxGeometry(wide, 1, 0.22), mat(C.accent, {roughness: 0.45}));
+    const cv = document.createElement("canvas"), c = cv.getContext("2d"), long = Math.round((256 * step * 0.96) / 0.2);
+    cv.width = long;
+    cv.height = 256;
+    c.fillStyle = "#fffaf0";
+    c.fillRect(0, 0, long, 256);
+    let size = 190;
+    do { size -= 8; c.font = `800 ${size}px ${FONT.body}`; } while (size > 40 && c.measureText(x.text).width > long * 0.92);
+    c.fillStyle = "#16181d";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(x.text, long / 2, 134);
+    const map = new THREE.CanvasTexture(cv);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(step * 0.96, 0.2), new THREE.MeshStandardMaterial({map, roughness: 0.7}));
+    label.position.set(at, 0.13, 0.356);
+    bar.position.set(at, 0.26, 0.12);
+    g.add(bar, label);
+    return {bar, full: (1.12 * x.value) / top};
+  });
+  return {g, tick: (u) => bars.forEach(({bar, full}, i) => {
+    const now = full * ease(clamp(u * (1 + 0.35) - (0.35 * i) / bars.length));      // one after another, from the left
+    bar.visible = now > 0.004;
+    bar.scale.y = Math.max(0.004, now);
+    bar.position.y = 0.26 + now / 2;
+  })};
+};
+
 // a thing: its model scaled to its true height and stood on the ground, with a pivot at its middle to roll about
 const thing = (c) => {
   if (c.is === "tree") {                                          // the parks' own tree, leaves and all
@@ -59,6 +92,8 @@ const thing = (c) => {
       m.root.add(p);
     });
   }
+  const bars = c.items && barsOf(c.items);
+  if (bars) m.root.add(bars.g);
   const crowd = c.gauge === "heat" && new THREE.InstancedMesh(new THREE.SphereGeometry(0.085, 14, 10), new THREE.MeshStandardMaterial({roughness: 0.35}), 40);
   if (crowd) m.root.add(crowd);
   const at = new THREE.Matrix4(), cold = new THREE.Color("#2f6fd0"), hot = new THREE.Color("#e8432e");
@@ -95,6 +130,7 @@ const thing = (c) => {
   return {root, pivot, skins, deep, wide, tick: (t, q) => {
     pose(m, null, t);
     snap(q.broken);
+    if (bars) { bars.tick(clamp(q.reads * 1.02)); return; }
     if (crowd) {                                                  // straight lines from wall to wall, each at its own speed
       const go = (n, k) => { const u = (n * 0.618 * (k + 1) + q.turn * (0.16 + 0.05 * ((n * (k + 3)) % 7))) % 2; return 0.9 * (2 * (u < 1 ? u : 2 - u) - 1); };
       for (let n = 0; n < 40; n++) crowd.setMatrixAt(n, at.makeTranslation(go(n, 0), 1 + go(n, 1), go(n, 2)));

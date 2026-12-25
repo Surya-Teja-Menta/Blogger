@@ -42,7 +42,8 @@ def test_lines_become_one_scene_and_shot_numbers_are_mapped():
     assert scenes[1]["narration"] == SAID and scenes[1]["diagram"]["elements"][0]["rule"] == "" and scenes[1]["diagram"]["elements"][0]["type"] == "play"
     assert [s["narration"] for s in scenes] == [before[0], SAID, *before[4:9], SAID + " Done.", before[11]]      # other lines untouched
     assert scenes[7]["diagram"]["elements"][0]["place"] == "park" and "strict teacher" in asked[4]
-    assert "marked (keep)" in asked[1] and "start of a part" in asked[1] and "(keep)" in asked[0] and len(asked) == 5
+    assert "marked (keep)" in asked[1] and "start of a part" in asked[1] and "(keep)" in asked[0]
+    assert "Find NEW ones" in asked[5] and any("worked through again" in x for x in logs)              # too little was told in 3D: once more
     assert "3D scene(s) directed, " in logs[-1] and "Lines already used: [1, 2, 3]" in asked[1]
 
 

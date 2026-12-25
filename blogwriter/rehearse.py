@@ -11,6 +11,7 @@ from typing import Callable, Dict, List, Optional
 
 VIDEO_APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "video")
 PACE = 2.3                      # words a second, for a story that is not spoken yet
+IDLE = ("point", "talk", "think", "cheer", "worry")
 CLOSER, TRIES = 0.8, 4          # a cast that is too far apart stands this much closer, so many times
 _known: Dict[str, dict] = {}
 off = ""                        # why there is no rehearsal on this machine ("" while there is one)
@@ -81,8 +82,16 @@ def settle(el: dict, at: List[Optional[float]], total: float) -> dict:
 
 
 def story(el: dict, narration: str) -> dict:
-    """A story that is not spoken yet."""
-    return settle(el, cues(el["beats"], narration), len(narration.split()) / PACE + 0.6)
+    """A story that is not spoken yet. A look or a gesture that would cut an action short is left out: the action matters more."""
+    total = len(narration.split()) / PACE + 0.6
+    best = settle(el, cues(el["beats"], narration), total)
+    for k in sorted({f["beat"] + 1 for f in best["faults"] if f["kind"] == "late"}, reverse=True):
+        raw = (el.get("raw") or {}).get("beats")
+        if k < len(el["beats"]) > 2 and el["beats"][k]["do"] in IDLE and (raw is None or len(raw) == len(el["beats"])):
+            for beats in (el["beats"], raw or []):
+                del beats[k:k + 1]
+            best = settle(el, cues(el["beats"], narration), total)
+    return best
 
 
 def spoken(el: dict, frames: int, fps: int) -> dict:

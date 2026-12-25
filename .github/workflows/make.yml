@@ -27,7 +27,7 @@ jobs:
   make:
     name: ${{ inputs.topic }}
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 350
     outputs:
       key: ${{ steps.farm.outputs.key }}
       parts: ${{ steps.farm.outputs.parts }}
@@ -304,6 +304,8 @@ jobs:
     needs: [make, render]
     if: needs.make.outputs.key != '' && needs.render.result == 'success'
     runs-on: ubuntu-latest
+    outputs:
+      repair: ${{ steps.deliver.outputs.repair }}
     timeout-minutes: 300           # the one AV1 encode of a 4K (or 8K) video happens here
     steps:
       - uses: actions/checkout@v4
@@ -342,9 +344,10 @@ jobs:
           path: output/${{ needs.make.outputs.key }}/video/parts
           merge-multiple: true
       - name: Join, check and deliver
+        id: deliver
         env:
           KEY: ${{ needs.make.outputs.key }}
-          GH_TOKEN: ${{ github.token }}          # what the last check finds wrong starts the "Fix a video" job
+          REPAIR_JOB: "1"                        # what the last check finds wrong goes to the repair job below
         run: python -u -m blogwriter.video finish "output/$KEY/video"
       - name: Delete the hand-over files
         if: always()
@@ -356,6 +359,16 @@ jobs:
         run: |
           gh api "repos/$REPO/actions/runs/$RUN/artifacts?per_page=100" --jq ".artifacts[] | select(.name | contains(\"$KEY\")) | .id" |
             while read -r id; do gh api -X DELETE "repos/$REPO/actions/artifacts/$id" || true; done
+
+  # what the last check found wrong in the finished video is put right by itself, once
+  repair:
+    needs: [make, finish]
+    if: needs.finish.outputs.repair == 'true'
+    uses: ./.github/workflows/fix-video.yml
+    with:
+      edits: checked
+      video: ${{ needs.make.outputs.key }}
+    secrets: inherit
 
   # a course lesson reports back whether its video was made
   record:

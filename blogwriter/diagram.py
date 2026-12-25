@@ -243,7 +243,7 @@ Send the complete improved element list again, fixing that as well. Same reply f
 def refine_prompt(scene: dict, d: dict, icons: str) -> str:
     import json as _json
     plain = [{k: v for k, v in el.items() if k not in ("at",)} for el in d["elements"]]
-    plain = [{"type": "play", **el["raw"]} if el["type"] == "play" and el.get("raw") else el for el in plain]
+    plain = [{"type": "play", **vizlib.as_written(el)} if el["type"] == "play" and el.get("raw") else el for el in plain]
     for el in plain:
         for m in MOTIONS:
             if isinstance(el.get(m), dict):

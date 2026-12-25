@@ -1170,13 +1170,13 @@ _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real pe
    "(to), push (what, to), throw (what, to), toss (what, up), drop (what), lift (what), break (what: it snaps in two in their hands), give (what, to: to a person, or put down on the scales or a table, or into a basket, cart, bucket, pot or cup: things only go INTO those; one that is in it from the start says so with \"in\"), point (to), talk (to), think, "
    "cheer, worry. A THING can roll (to), drop, lift, orbit (to), spin, grow, shrink, appear, vanish, glow, break (snaps in two), join (to: it glides over and stays beside it, or inside a basket, cart, bucket, pot or cup). A \"card\" is a 3D tile with its own name printed large on it: "
    "use it for units, symbols, numbers and words. Measuring tools read by themselves: the needle of the \"scales\" swings when something is put on them, the hands of a \"clock\" "
-   "race when it spins, a \"thermometer\" and the needle of a \"meter\" (speed, current, pressure: you name it) rise when they grow and fall when they shrink, \"particles\" (a glass box of atoms or molecules, for gas, heat, pressure, anything too small to see) fly faster when they grow and slower when they shrink. A \"lamp\" lights the room when it glows or when a battery or switch sends to it, along a real cable. Small things stand on a plinth by themselves. Anything can send (to): glowing packets "
+   "race when it spins, a \"thermometer\" and the needle of a \"meter\" (speed, current, pressure: you name it) rise when they grow and fall when they shrink, \"particles\" (a glass box of atoms or molecules, for gas, heat, pressure, anything too small to see) fly faster when they grow and slower when they shrink. A \"chart\" is a real bar chart standing in the room, for chances, shares, counts, totals and curves: \"bars\" = the name under each bar, \"heights\" = their true values in the same order (only ratios matter); its bars rise when it grows, so first the thing really happens (coins are tossed, pizzas are timed), then the chart grows. A \"lamp\" lights the room when it glows or when a battery or switch sends to it, along a real cable. Small things stand on a plinth by themselves. Anything can send (to): glowing packets "
    "fly from who to it, labelled \"what it sends\" by \"say\". Tell a small story a child could follow, with a cause and its effect: a "
    "queue of customers for a load balancer, two boxes pushed equally hard for mass, a sorting robot for a classifier. It takes the whole "
    "canvas alone; best for a story, an analogy or an experiment",
    {"place": ("choice", PLAY_PLACES, "studio"), "arrows": ("bool", False), "rule": ("text", 12),
     "cast": ("list", 1, 7, {"name": ("text", 3), "is": ("choice", list(PEOPLE) + list(objects3d.PROPS), ""), "x": ("num", -6, 6, 0),
-                            "z": ("num", -2.5, 2.5, 0), "up": ("num", 0, 4, 0), "in": ("text", 3), "kg": ("num", 0, 5000, 0)}),
+                            "z": ("num", -2.5, 2.5, 0), "up": ("num", 0, 4, 0), "in": ("text", 3), "kg": ("num", 0, 5000, 0), "bars": ("texts", 2, 0, 9), "heights": ("nums", 0, 9)}),
     "beats": ("list", 1, 7, {"do": ("choice", [a for v in PLAY_ACTS.values() for a in v], "glow"), "who": ("text", 3), "what": ("text", 3),
                              "to": ("text", 3), "with": ("text", 3), "power": ("num", 0, 10, 0), "say": ("text", 9), "when": ("text", 1)})},
    {"place": "park", "arrows": True, "rule": "The same push moves a heavier thing less",
@@ -1188,10 +1188,34 @@ _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real pe
    "customer user client server request teamwork", (80, 80))
 
 
+def as_written(el: dict) -> dict:
+    """A play the way it was written (names, not numbers), with what was corrected since: captions, rule and the heights of a chart."""
+    raw = json.loads(json.dumps(el["raw"]))
+    if len(el["beats"]) == len(raw["beats"]):
+        for b, now in zip(raw["beats"], el["beats"]):
+            b["say"] = now.get("say", b.get("say", ""))
+    raw["rule"] = el.get("rule", raw.get("rule", ""))
+    for c, now in zip(raw["cast"], el["cast"]):
+        if now.get("items"):
+            c["heights"] = [x["value"] for x in now["items"]]
+    return raw
+
+
 def _play(el: dict, why: List[str]) -> bool:
     """A 3D story made playable: names turned into cast numbers, every prop given its parts, weight and bounce, and a beat
     whose actor or action cannot work left out (with the reason)."""
     el["raw"] = json.loads(json.dumps({k: el[k] for k in ("place", "arrows", "rule", "cast", "beats")}))       # as written: what the reviewer reads
+    for c, was in zip(el["cast"], el["raw"]["cast"]):
+        c["items"] = [{"text": t, "value": v} for t, v in zip(c["bars"], c["heights"])] if c["is"] == "chart" else []
+        if c["is"] == "chart" and (len(c["bars"]) != len(c["heights"]) or len(c["items"]) < 2 or min(c["heights"]) < 0 or max(c["heights"]) <= 0):
+            why.append(f'play: the chart "{c["name"]}" needs 2 to 9 "bars" (short names; a number in a name must be said in the narration) and as many "heights" (their values, none below 0)')
+            return True
+        for k in ("bars", "heights"):
+            c.pop(k)
+            if c["is"] != "chart":
+                was.pop(k)
+        if not c["items"]:
+            c.pop("items")
     bare = lambda n: re.sub(r"\s+card$", "", n, flags=re.I)          # noqa: E731    a "kg card" has "kg" printed on it
     cards = {c["name"].lower() for c in el["cast"] if c["is"] == "card"}
     for c in el["cast"]:

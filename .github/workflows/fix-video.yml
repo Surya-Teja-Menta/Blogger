@@ -10,7 +10,13 @@ name: Fix a video
 #   edits:    or give exact changes as JSON, e.g.  [{"shot": 12, "narration": "The corrected sentence."}]
 #                                                  [{"at": "3:12", "replace": {"colour": "color"}}]
 #                                                  [{"shot": 5, "headline": "A better title", "label": "New label"}]
+#             checked = what the last check of the video found (the make job's own repair uses this)
 on:
+  workflow_call:                  # the repair job of "Make one topic": started by the run that made the video
+    inputs:
+      feedback: {type: string, default: ""}
+      edits: {type: string, default: ""}
+      video: {type: string, default: ""}
   workflow_dispatch:
     inputs:
       feedback:
@@ -31,6 +37,7 @@ concurrency:
 jobs:
   fix:
     runs-on: ubuntu-latest
+    continue-on-error: ${{ inputs.edits == 'checked' }}      # the video is delivered already: a repair that fails must not call it a failure
     timeout-minutes: 340          # a 3D shot takes its time on one machine
     steps:
       - uses: actions/checkout@v4

@@ -418,6 +418,12 @@ PROPS: Dict[str, dict] = {
         _part("sphere", (0.07,), (0, 0.2, 0.42), "red paint")], 0.2, 1),
     "chest": _prop(lambda: [_part("box", (1.2, 0.55, 0.7), (0, 0.28, 0), "wood"), _part("cylinder", (0.35, 1.2), (0, 0.55, 0), "wood", rot=[0, 0, 90])] + [
         _part("box", (0.08, 0.6, 0.74), (x, 0.3, 0), "brass") for x in (-0.45, 0, 0.45)], 0.6, 40),
+    # a bar chart that stands in the room: its bars (cast "bars" and "heights") rise when it grows (stage/Play.jsx draws them)
+    "chart": _prop(lambda: [_part("box", (2.2, 1.5, 0.06), (0, 0.75, -0.12), "white paint"), _part("box", (2.2, 0.26, 0.5), (0, 0.13, 0.1), "wood")], 1.7, 1500, gauge="bars"),
+    "pizza": _prop(lambda: [_part("cylinder", (0.5, 0.08), (0, 0.04, 0), "wood"), _part("cylinder", (0.44, 0.03), (0, 0.085, 0), "yellow paint")] + [
+        _part("cylinder", (0.07, 0.02), (r * math.cos(a), 0.105, r * math.sin(a)), "red paint") for a, r in ((0.3, 0.3), (1.4, 0.16), (2.3, 0.32), (3.5, 0.26), (4.6, 0.31), (5.5, 0.14))], 0.06, 0.5),
+    "target": _prop(lambda: [_part("cylinder", (r, 0.05), (0, 1.1, 0.02 * k), m, rot=[90, 0, 0]) for k, (r, m) in enumerate(((0.6, "white paint"), (0.45, "red paint"), (0.3, "white paint"), (0.15, "red paint")))] + [
+        _rod((s * 0.45, 0, -0.1), (s * 0.2, 1.1, -0.06), 0.035, "wood") for s in (-1, 1)], 1.5, 40),
     "die": _prop(_die, 0.3, 0.1, 0.4, 0.3), "benzene ring": _prop(_benzene, 1.2, 1, floats=True),
     "p orbital": _prop(lambda: [_part("lathe", (0.95,), (0, y, 0), m, path=[0.02, 0.14, 0.25, 0.34, 0.39, 0.4, 0.36, 0.26, 0.12, 0.01], rot=[r, 0, 0]) for y, r, m in ((1.5, 0, "red paint"), (0.5, 180, "blue paint"))] + [
         _part("sphere", (0.07,), (0, 1, 0), "brass")], 1.2, 1, floats=True),
