@@ -1,9 +1,8 @@
-"""The daily schedule (videoqueue.daily), the viewers' high times (youtube.peak_times) and the publisher's gate (autopublish)."""
+"""The plan's next topic after an upload (videoqueue.planned), the viewers' high times (youtube.peak_times)."""
 import calendar
-import json
 import time
 
-from blogwriter import autopublish, objects3d, videoqueue as q, youtube
+from blogwriter import objects3d, videoqueue as q, youtube
 
 
 def at(stamp: str) -> float:
@@ -24,21 +23,28 @@ def setup(tmp_path, monkeypatch, done=(), line=()):
     q.write([{"topic": t, "added": "2026-12-01T00:00:00Z", "id": "x"} for t in line], q.LINE)
 
 
-def test_daily_takes_the_next_topic_never_made_once_a_day(tmp_path, monkeypatch):
+def test_after_an_upload_the_next_topic_never_made_is_added_once(tmp_path, monkeypatch):
     setup(tmp_path, monkeypatch, done=[("statistics: mean and MEDIAN", "made")])
-    day = at("2026-12-28T00:00:00Z")
-    item = q.daily(day)
-    assert item["topic"] == "Physics: Newton's laws of motion" and item["auto"] and item["level"] == "advanced"
-    assert q.daily(day + 3600) == {}                        # one a day (Indian day)
-    nxt = q.daily(day + 86400)
+    item = q.planned()
+    assert item["topic"] == "Physics: Newton's laws of motion" and item["plan"] and item["level"] == "advanced"
+    assert q.planned() == {}                                 # a second click brings no second video while one waits
+    q.pop(item["id"], True)
+    nxt = q.planned()
     assert nxt["topic"].startswith("AI Research Paper") and nxt["mode"] == "deep" and "arxiv.org/abs/1706.03762" in nxt["notes"]
-    assert q.daily(day + 2 * 86400) == {}                    # the plan is used up: nothing is made twice
+    q.pop(nxt["id"], True)
+    assert q.planned() == {}                                 # the plan is used up: nothing is made twice
 
 
-def test_daily_skips_waiting_topics_and_retries_a_failed_one_only_once(tmp_path, monkeypatch):
+def test_planned_skips_waiting_topics_and_retries_a_failed_one_only_once(tmp_path, monkeypatch):
     setup(tmp_path, monkeypatch, done=[("Statistics: Mean and median", "failed"), ("Statistics: Mean and median", "failed")],
           line=["Physics: Newton's laws of motion"])
-    assert q.daily(at("2026-12-28T00:00:00Z"))["topic"].startswith("AI Research Paper")
+    assert q.planned()["topic"].startswith("AI Research Paper")
+
+
+def test_only_a_newly_uploaded_long_video_starts_the_next_topic():
+    assert youtube.video_uploaded("Uploaded to YouTube:\n\n- Video: [T](https://youtu.be/x) is uploaded, goes **public** by itself")
+    assert not youtube.video_uploaded("Uploaded to YouTube:\n\n- Short: [T](https://youtube.com/shorts/x) is uploaded, now **public**")
+    assert not youtube.video_uploaded("Nothing new uploaded:\n\n- Video: already on YouTube as [T](https://youtu.be/x), not uploaded again.")
 
 
 def test_same_topic_in_other_words():
@@ -54,19 +60,6 @@ def test_peak_times_follow_the_indian_day():
     assert got == {"video": "Sat 17:00", "short": "Sat 20:30", "short2": "Sun 09:30", "short3": "Sun 13:00"}
     late = youtube.peak_times(at("2026-12-28T12:45:00Z"))                                    # 18:15: too close to 18:30
     assert ist(late["video"]) == "Tue 18:30"
-
-
-def test_only_a_clean_video_is_published_by_itself(monkeypatch):
-    assert autopublish.why_held({"clean": True}) == ""
-    assert autopublish.why_held({}) and autopublish.why_held({"clean": False, "faults": 3})
-    assert "still wrong" in autopublish.why_held({"clean": False, "repaired": True})
-    sent, ran = [], []
-    monkeypatch.setattr(autopublish, "Settings", type("S", (), {"from_env": staticmethod(lambda: None)}))
-    monkeypatch.setattr(autopublish, "get_text", lambda s, k: json.dumps({"clean": False, "faults": 2}))
-    monkeypatch.setattr(autopublish, "send_email", lambda *a, **k: sent.append(a[1]))
-    monkeypatch.setattr(youtube, "run", lambda *a, **k: ran.append(a) or "Uploaded")
-    assert autopublish.main(["20261228_053000_Physics_Newton"]) == 0
-    assert sent and sent[0].startswith("[Held for you]") and not ran
 
 
 def test_research_models_are_complete_presets():

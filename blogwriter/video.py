@@ -1259,7 +1259,6 @@ QUALITY = ["--muted", "--crf=12", "--x264-preset=fast", "--image-format=png"]   
 # one render machine's share of a long video: 90 s of video at 1440p, 40 s at 4K, 10 s at 8K (~30-40 min each)
 CHUNK_FRAMES = max(300, min(2700, round(2700 * (1440 / RESOLUTION) ** 2 / 100) * 100))
 SOUNDTRACK = "soundtrack_en.mp3"
-VERDICT = "verdict.json"               # beside the stored video: may it be published by itself? (autopublish.py)
 
 
 def render(composition: str, props: str, soundtrack: str, dest: str, log: Callable[[str], None]) -> None:
@@ -2843,10 +2842,6 @@ class VideoMaker:
         self.log(f"[video] done in {time.time() - st['t0']:.0f}s: {', '.join(files)}")
         self.deliver(st["run_dir"], out, files, plan, st["email"], verdict, st["meta"], st.get("notes_key", ""),
                      fact_text)
-        clean = bool(facts) and watch.complete(facts) and not facts["faults"]     # the publisher posts only a clean video (autopublish.py)
-        put_text(self.s, f"videos/{os.path.basename(os.path.normpath(st['run_dir']))}/{VERDICT}",
-                 json.dumps({"clean": clean, "repairing": bool(edits), "faults": len((facts or {}).get("faults", [])), "at": int(time.time())}),
-                 "application/json; charset=utf-8")
         if edits:                         # after the delivery: the repair starts from the stored video
             watch.send_repairs(self.s, edits, os.path.basename(os.path.normpath(st["run_dir"])), self.log)
         return {name: os.path.join(out, name) for name in files}

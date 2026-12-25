@@ -26,7 +26,7 @@ UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3"
 API_URL = "https://www.googleapis.com/youtube/v3"
 CHUNK = 32 * 1024 * 1024
 SHORT_HOURS = (1, 4, 7)        # the owner's schedule: each Short goes public this many hours after the click
-# a scheduled video (autopublish.py) goes public at its viewers' high times instead, Indian time (hour, minute, what):
+# an uploaded video goes public at its viewers' high times instead (YT_AT=peak), Indian time (hour, minute, what):
 # weekdays the long video in the evening after school and work, Shorts on the morning commute, at lunch and late evening;
 # weekends the long video late afternoon (a video takes 4-5 hours to make from the 05:10 start, so the morning is too early).
 # Each day gets one video and three Shorts that never land on the same minute.
@@ -351,7 +351,7 @@ def run(request: str, log=print, privacy: str = "") -> str:
         # public Shorts are spread out: with the video 1, 4 and 7 hours after the click; Shorts alone at once, 3 h, 6 h
         hours = dict(zip(("short", "short2", "short3"),
                          SHORT_HOURS if "video" in items else [h - SHORT_HOURS[0] for h in SHORT_HOURS]))
-        if os.environ.get("YT_AT") == "peak":   # a scheduled video: each item at its viewers' high time (autopublish.py)
+        if os.environ.get("YT_AT") == "peak":   # each item at its viewers' high time
             hours = {k: (t - clicked) / 3600 for k, t in peak_times(clicked).items()}
         for item, name, info in plan:
             short = item != "video"
@@ -460,6 +460,11 @@ def email_report(report: str, folder: str, log=print) -> bool:
     return send_email(_settings(), subject, text, [], log, html=page)
 
 
+def video_uploaded(report: str) -> bool:
+    """Did this click put a long video on YouTube now (not a Short, not one that was there already)?"""
+    return any(line.startswith("- Video: [") and " is uploaded" in line for line in report.splitlines())
+
+
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if not argv:
@@ -468,6 +473,9 @@ def main(argv=None) -> int:
     report = run(argv[0])
     print(report)
     m = REQUEST.match(" ".join(str(argv[0]).split()))
+    if os.environ.get("GITHUB_OUTPUT") and video_uploaded(report):     # the workflow then starts the next topic of the plan
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write("video=true\n")
     if m and os.environ.get("UPLOAD_EMAIL", "on").strip().lower() not in ("off", "0", "false", "no"):
         email_report(report, m.group(2))
     if len(argv) > 1:

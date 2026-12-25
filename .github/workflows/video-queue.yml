@@ -5,13 +5,9 @@ name: Video queue
 # out, and starts the next run if more are waiting. Only one run makes a video at a time (the concurrency group); a
 # start that arrives meanwhile waits, and a waiting start replaced by a newer one loses nothing, because every run
 # simply takes the first video in the line.
-# Every day the schedule adds that day's video from queue/plan.tsv (Technical, Academic, Research in turn; never a topic made
-# before) and marks it "auto": once made and checked clean it is published by itself at its viewers' high times. GitHub starts
-# scheduled runs late, often by hours, so it is asked twice; the second ask finds today's video in and adds nothing.
+# The next topic of queue/plan.tsv is added and this run started by the owner's Upload click (youtube-upload.yml): one video
+# is made, emailed, uploaded by the owner, and only then is the next one made.
 on:
-  schedule:
-    - cron: "40 23 * * *"        # 05:10 in India
-    - cron: "40 2 * * *"         # 08:10 in India
   workflow_dispatch:
 
 permissions:
@@ -34,21 +30,11 @@ jobs:
       level: ${{ steps.next.outputs.level }}
       mode: ${{ steps.next.outputs.mode }}
       publish: ${{ steps.next.outputs.publish }}
-      auto: ${{ steps.next.outputs.auto }}
       notes: ${{ steps.next.outputs.notes }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}
-      - name: Today's scheduled video
-        if: github.event_name == 'schedule'
-        env:
-          MSG: "video line: today's scheduled video"
-          APPLY: python3 blogwriter/videoqueue.py daily
-          BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          cp .github/scripts/commit.sh "$RUNNER_TEMP/commit.sh"
-          bash "$RUNNER_TEMP/commit.sh"
       - id: next
         run: python3 blogwriter/videoqueue.py next --out "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -79,13 +65,12 @@ jobs:
       - name: Out of the line
         env:
           ID: ${{ needs.next.outputs.id }}
-          FOLDER: ${{ needs.make.outputs.key }}
           OK: ${{ needs.make.result == 'success' }}
           MSG: "video line: ${{ needs.make.result }}"
           BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           export FLAG=$([ "$OK" = "true" ] && echo --ok || echo --failed)
-          export APPLY='python3 blogwriter/videoqueue.py pop "$ID" "$FLAG" --folder "$FOLDER"'
+          export APPLY='python3 blogwriter/videoqueue.py pop "$ID" "$FLAG"'
           cp .github/scripts/commit.sh "$RUNNER_TEMP/commit.sh"
           bash "$RUNNER_TEMP/commit.sh"
       # this run is started by github-actions[bot], so GitHub sends the owner no failure email, and the pipeline only
@@ -138,37 +123,3 @@ jobs:
             echo "the line is empty"
           fi
 
-  # a scheduled video is published by itself, only when its checks came back clean (blogwriter/autopublish.py); videos typed
-  # into Make a video still wait for the owner's upload button
-  publish:
-    needs: [next, make, after]
-    if: always() && needs.next.outputs.auto == 'true' && needs.make.result == 'success' && needs.make.outputs.key != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: pip
-      - run: pip install -r requirements.txt
-      - name: Publish if clean
-        env:
-          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
-          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
-          S3_BUCKET: ${{ secrets.S3_BUCKET }}
-          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
-          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
-          S3_REGION: ${{ secrets.S3_REGION }}
-          SMTP_HOST: ${{ secrets.SMTP_HOST }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT }}
-          SMTP_USER: ${{ secrets.SMTP_USER }}
-          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          MAIL_FROM: ${{ secrets.MAIL_FROM }}
-          MAIL_TO: ${{ secrets.MAIL_TO }}
-          YT_PRIVACY: ${{ vars.YT_PRIVACY }}
-          IG_ON: ${{ secrets.IG_ACCESS_TOKEN != '' }}
-          FOLDER: ${{ needs.make.outputs.key }}
-        run: python -u -m blogwriter.autopublish "$FOLDER"

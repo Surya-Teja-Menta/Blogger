@@ -23,7 +23,8 @@ on:
         required: true
 
 permissions:
-  contents: read
+  contents: write          # the next topic of the plan goes into queue/now.jsonl ...
+  actions: write           # ... and the Video queue is started
   issues: write
 
 # one queue per video: GitHub keeps only ONE waiting run per group, so a single shared group would silently cancel
@@ -48,6 +49,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Upload
+        id: upload
         env:
           # only what this job uses, named one by one (loading every secret at once made GitHub flag the file as
           # possibly malicious and hold each run for approval): the YouTube sign-in, the bucket, the email
@@ -66,6 +68,7 @@ jobs:
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
           YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+          YT_AT: peak              # the video and its Shorts go public at the viewers' high times (youtube.PEAKS)
           # yes/no only: an Instagram sign-in exists, so the Shorts are queued for the Instagram Reels job too
           IG_ON: ${{ secrets.IG_ACCESS_TOKEN != '' }}
           UPLOAD_EMAIL: ${{ vars.UPLOAD_EMAIL }}
@@ -77,6 +80,20 @@ jobs:
         run: |
           if [ -n "$ISSUE_TITLE" ]; then request="$ISSUE_TITLE"; else request="upload $WHAT $RUN_FOLDER"; fi
           python -u -m blogwriter.youtube "$request" upload_result.md
+      # the owner uploaded a long video: only now is the next video of the plan made (one at a time, each one checked by the owner)
+      - name: Start the next topic
+        if: steps.upload.outputs.video == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSG: "video line: the next topic, after an upload"
+          APPLY: python3 blogwriter/videoqueue.py planned
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          cp .github/scripts/commit.sh "$RUNNER_TEMP/commit.sh"
+          bash "$RUNNER_TEMP/commit.sh"
+          if python3 blogwriter/videoqueue.py next | grep -q '"id"'; then
+            gh workflow run video-queue.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          fi
       - name: Answer on the issue
         if: always() && github.event_name == 'issues'
         env:
