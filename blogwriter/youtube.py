@@ -26,6 +26,13 @@ UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3"
 API_URL = "https://www.googleapis.com/youtube/v3"
 CHUNK = 32 * 1024 * 1024
 SHORT_HOURS = (1, 4, 7)        # the owner's schedule: each Short goes public this many hours after the click
+# a scheduled video (autopublish.py) goes public at its viewers' high times instead, Indian time (hour, minute, what):
+# weekdays the long video in the evening after school and work, Shorts on the morning commute, at lunch and late evening;
+# weekends the long video late morning. Each day gets one video and three Shorts that never land on the same minute.
+IST = 5.5 * 3600
+PEAKS = {"weekday": ((8, 30, "short"), (13, 0, "short"), (18, 30, "video"), (21, 0, "short")),
+         "weekend": ((9, 30, "short"), (11, 0, "video"), (14, 0, "short"), (20, 0, "short"))}
+LEAD = 3600                    # a time is used only this far ahead: YouTube needs the upload processed first
 
 
 class SignInError(RuntimeError):
@@ -272,6 +279,25 @@ def link_pair(token: str, video: dict, short: dict, log=print) -> list:
     return [f"- Links: the video's description points to the Short ({a}); the Short's points to the full lesson ({b})."]
 
 
+def peak_times(now: float) -> dict:
+    """When each item of a scheduled video goes public: the long video at the next video high time at least LEAD away,
+    its three Shorts at the next three Short high times after it (epoch seconds, by item)."""
+    video, shorts = 0.0, []
+    day0 = (now + IST) // 86400 * 86400 - IST                 # midnight in India, today
+    for d in range(5):
+        base = day0 + d * 86400
+        kind = "weekend" if time.gmtime(base + IST).tm_wday >= 5 else "weekday"
+        for h, m, what in PEAKS[kind]:
+            t = base + h * 3600 + m * 60
+            if t < now + LEAD:
+                continue
+            if not video and what == "video":
+                video = t
+            elif video and what == "short" and len(shorts) < 3:
+                shorts.append(t)
+    return dict(zip(("video", "short", "short2", "short3"), [video] + shorts))
+
+
 def _settings():
     from .config import Settings
     return Settings.from_env()
@@ -324,6 +350,8 @@ def run(request: str, log=print, privacy: str = "") -> str:
         # public Shorts are spread out: with the video 1, 4 and 7 hours after the click; Shorts alone at once, 3 h, 6 h
         hours = dict(zip(("short", "short2", "short3"),
                          SHORT_HOURS if "video" in items else [h - SHORT_HOURS[0] for h in SHORT_HOURS]))
+        if os.environ.get("YT_AT") == "peak":   # a scheduled video: each item at its viewers' high time (autopublish.py)
+            hours = {k: (t - clicked) / 3600 for k, t in peak_times(clicked).items()}
         for item, name, info in plan:
             short = item != "video"
             label = f"Short {item[5:]}".strip() if short else "Video"
@@ -363,7 +391,7 @@ def run(request: str, log=print, privacy: str = "") -> str:
             state = privacy_of(token, vid)
             note = (" YouTube kept it **private**: until Google audits the app, API uploads stay private. Open it "
                     "in YouTube Studio and set it to Public." if state == "private" and privacy != "private" and not wait else "")
-            now = (f"goes **public** by itself at {time.strftime('%H:%M UTC', when)} (in {wait} h)" if wait
+            now = (f"goes **public** by itself at {time.strftime('%a %H:%M', time.gmtime(clicked + wait * 3600 + IST))} India time (in {wait:.1f} h)" if wait
                    else f"now **{state}**")
             lines.append(f"- {label}: [{title}]({url}) is uploaded, {now}"
                          f"{'; ' + ', '.join(extras) if extras else ''}.{note}")

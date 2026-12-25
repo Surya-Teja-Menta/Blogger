@@ -167,9 +167,164 @@ def solids() -> List[dict]:
     ]
 
 
+# ------------------------------------------------------------- the machinery of AI research papers, as models to look round
+def _tag(name: str, word: str) -> dict:
+    return {"label": name, "on": word}
+
+
+def _path(*pts) -> List[float]:
+    return [round(v, 3) for p in pts for v in p]
+
+
+def network() -> List[dict]:
+    """A small neural network: 3 inputs, 4 hidden neurons, 2 outputs, every neuron joined to every one of the next layer,
+    signals flowing forward along the connections."""
+    xs, rows = (-1.6, 0.0, 1.6), (3, 4, 2)
+    at = [[(x, 0.75 * (n - 1) / 2 - 0.75 * k, 0) for k in range(n)] for x, n in zip(xs, rows)]
+    mats = ("blue paint", "plasma", "gold")
+    names = (("input layer", "input"), ("hidden layer", "hidden"), ("output layer", "output"))
+    parts = [_part("sphere", (0.17,), p, mats[li], **(_tag(*names[li]) if k == 0 else {})) for li, layer in enumerate(at) for k, p in enumerate(layer)]
+    for a in at[0]:                       # each input to every hidden neuron, out and back along one wire
+        parts.append(_part("tube", (0.018,), material="light", path=_path(*sum(([h, a] for h in at[1]), [])[:-1]), motion="flow", count=6, speed=0.5))
+    for o in at[2]:                       # every hidden neuron to each output
+        parts.append(_part("tube", (0.018,), material="light", path=_path(*sum(([h, o] for h in at[1]), [])[:-1]), motion="flow", count=6, speed=0.5,
+                           **(_tag("weights", "weights") if o == at[2][0] else {})))
+    return parts
+
+
+def transformer() -> List[dict]:
+    """One Transformer block as a tower: the tokens' vectors at the bottom, multi-head attention (four heads side by side),
+    add and norm, the feed-forward network, add and norm again, the new vectors on top; the two residual paths bypass on the side."""
+    toks = [_part("box", (0.34, 0.12, 0.34), (-1.2 + 0.6 * k, -1.65, 0), "white plastic", **(_tag("token vectors", "token") if k == 0 else {})) for k in range(5)]
+    heads = [_part("box", (0.5, 0.62, 0.7), (-0.93 + 0.62 * k, -0.85, 0), "glass", **(_tag("attention heads", "heads") if k == 0 else {})) for k in range(4)]
+    return toks + heads + [
+        _part("box", (2.9, 0.9, 1.0), (0, -0.85, 0), "blue paint", shell=True, **_tag("multi-head attention", "attention")),
+        _part("box", (2.9, 0.1, 1.0), (0, -0.2, 0), "aluminium", **_tag("add and norm", "norm")),
+        _part("box", (2.9, 0.9, 1.0), (0, 0.42, 0), "green paint", **_tag("feed-forward network", "feed")),
+        _part("box", (2.9, 0.1, 1.0), (0, 1.05, 0), "aluminium"),
+        *[_part("box", (0.34, 0.12, 0.34), (-1.2 + 0.6 * k, 1.5, 0), "gold", **(_tag("new vectors", "output") if k == 0 else {})) for k in range(5)],
+        _part("tube", (0.03,), material="light", path=_path((1.45, -1.6, 0), (1.85, -1.4, 0), (1.85, -0.3, 0), (1.45, -0.2, 0)), motion="flow", count=5,
+              **_tag("residual connection", "residual")),
+        _part("tube", (0.03,), material="light", path=_path((1.45, -0.15, 0), (1.85, 0.0, 0), (1.85, 0.95, 0), (1.45, 1.05, 0)), motion="flow", count=5),
+    ]
+
+
+def attention() -> List[dict]:
+    """An attention map as a field of bars: four query words along one side, four key words along the other, each bar as tall as
+    the attention weight of that pair (each row of weights adds up to 1; most weight on the related word)."""
+    w = [[0.55, 0.2, 0.15, 0.1], [0.1, 0.6, 0.2, 0.1], [0.05, 0.15, 0.7, 0.1], [0.3, 0.1, 0.15, 0.45]]
+    assert all(abs(sum(r) - 1) < 1e-9 for r in w)
+    g = 0.62
+    parts = [_part("box", (0.42, 2.2 * v, 0.42), (-0.93 + g * j, -1.0 + 1.1 * v, -0.93 + g * i), "plasma" if v == max(row) else "glass",
+                   **(_tag("attention weight", "weight") if (i, j) == (0, 0) else {}))
+             for i, row in enumerate(w) for j, v in enumerate(row)]
+    parts += [_part("sphere", (0.13,), (-1.6, -1.0, -0.93 + g * i), "blue paint", **(_tag("queries", "query") if i == 0 else {})) for i in range(4)]
+    parts += [_part("sphere", (0.13,), (-0.93 + g * j, -1.0, -1.6), "gold", **(_tag("keys", "key") if j == 0 else {})) for j in range(4)]
+    return parts
+
+
+def embeddings() -> List[dict]:
+    """An embedding space: three axes, three clusters of word vectors (things that mean alike sit together) and a query
+    vector reaching to its nearest neighbour."""
+    parts = [_rod((-1.7, -1.3, -1.0), end, 0.015, "aluminium") for end in ((1.9, -1.3, -1.0), (-1.7, 1.6, -1.0), (-1.7, -1.3, 1.6))]
+    clusters = (((-0.9, 0.7, 0.3), "blue paint", ("animals", "animals")), ((0.9, 0.9, -0.4), "green paint", ("fruits", "fruits")),
+                ((0.6, -0.6, 0.8), "red paint", ("vehicles", "vehicles")))
+    for c, mat, tag in clusters:
+        for k, (dx, dy, dz) in enumerate(((0, 0, 0), (0.28, 0.12, -0.1), (-0.22, 0.2, 0.15), (0.1, -0.25, 0.2), (-0.15, -0.12, -0.25))):
+            parts.append(_part("sphere", (0.11,), (c[0] + dx, c[1] + dy, c[2] + dz), mat, **(_tag(*tag) if k == 0 else {})))
+    q, near = (-0.35, 0.35, 0.05), (-0.9 + 0.28, 0.7 + 0.12, 0.3 - 0.1)
+    parts.append(_part("sphere", (0.14,), q, "light", motion="pulse", amount=0.3, **_tag("query vector", "query")))
+    parts.append(_part("tube", (0.02,), material="plasma", path=_path(q, near), motion="flow", count=4, **_tag("nearest neighbour", "nearest")))
+    return parts
+
+
+def gan() -> List[dict]:
+    """A generative adversarial network: random noise goes into the generator, which makes a fake image; the discriminator
+    sees fakes and real images and says real or fake; its verdict flows back to teach the generator."""
+    return [
+        _part("sphere", (0.2,), (-2.0, 0.4, 0), "plasma", motion="pulse", amount=0.25, **_tag("random noise", "noise")),
+        _part("box", (0.9, 1.0, 0.9), (-1.1, 0.4, 0), "blue paint", **_tag("generator", "generator")),
+        _part("box", (0.62, 0.62, 0.05), (0.05, 0.75, 0), "white plastic", **_tag("fake image", "fake")),
+        _part("box", (0.62, 0.62, 0.05), (0.05, -0.55, 0), "ceramic", **_tag("real image", "real")),
+        _part("cone", (0.55, 1.1), (1.25, 0.1, 0), "red paint", rot=[0, 0, 90], **_tag("discriminator", "discriminator")),
+        _part("sphere", (0.18,), (2.15, 0.1, 0), "gold", **_tag("real or fake", "verdict")),
+        _part("tube", (0.025,), material="light", path=_path((-1.8, 0.4, 0), (-1.55, 0.4, 0)), motion="flow", count=3),
+        _part("tube", (0.025,), material="light", path=_path((-0.65, 0.4, 0), (-0.3, 0.75, 0)), motion="flow", count=3),
+        _part("tube", (0.025,), material="light", path=_path((0.38, 0.75, 0), (0.75, 0.2, 0)), motion="flow", count=3),
+        _part("tube", (0.025,), material="light", path=_path((0.38, -0.55, 0), (0.75, 0.0, 0)), motion="flow", count=3),
+        _part("tube", (0.025,), material="light", path=_path((1.8, 0.1, 0), (1.97, 0.1, 0)), motion="flow", count=2),
+        _part("tube", (0.03,), material="fire", path=_path((2.15, 0.3, 0), (1.6, 1.5, 0), (0.0, 1.75, 0), (-1.1, 1.0, 0)), motion="flow", count=7,
+              **_tag("feedback to the generator", "gradient")),
+    ]
+
+
+def diffusion() -> List[dict]:
+    """Diffusion, left to right: five frames from pure noise to a clean image (fewer specks of noise on each), the denoising
+    network above taking one step at a time."""
+    parts = [_part("box", (0.62, 0.62, 0.05), (-1.8 + 0.9 * k, -0.3, 0), "ceramic" if k == 4 else "stone",
+                   **(_tag("pure noise", "noise") if k == 0 else _tag("clean image", "clean") if k == 4 else {})) for k in range(5)]
+    specks = ((0.18, 0.15), (-0.2, -0.12), (0.05, -0.2), (-0.12, 0.2))
+    for k, n in enumerate((4, 3, 2, 1)):
+        parts += [_part("sphere", (0.045,), (-1.8 + 0.9 * k + dx, -0.3 + dy, 0.05), "plasma") for dx, dy in specks[:n]]
+    parts.append(_part("box", (1.5, 0.45, 0.6), (0, 0.85, 0), "blue paint", **_tag("denoising network", "denoise")))
+    parts.append(_part("tube", (0.025,), material="light", path=_path((-1.8, 0.05, 0), (-0.5, 0.62, 0), (0.5, 0.62, 0), (1.8, 0.05, 0)), motion="flow", count=8,
+                       **_tag("one step at a time", "step")))
+    return parts
+
+
+def cnn() -> List[dict]:
+    """A convolutional network as a row of layers: the input picture, a filter sliding over it, feature maps that get smaller
+    and deeper, then the fully connected neurons and the answer."""
+    parts = [_part("box", (0.06, 1.8, 1.8), (-1.9, 0, 0), "ceramic", **_tag("input image", "image")),
+             _part("box", (0.08, 0.45, 0.45), (-1.75, 0.5, 0.5), "light", motion="slide", axis="z", amount=0.9, **_tag("filter", "filter"))]
+    for k, (x, s, n) in enumerate(((-1.1, 1.4, 3), (-0.3, 1.0, 4), (0.4, 0.62, 5))):
+        parts += [_part("box", (0.05, s, s), (x + 0.1 * m, 0, 0), "blue paint" if m % 2 else "glass",
+                        **(_tag("feature maps", "feature") if (k, m) == (0, 0) else {})) for m in range(n)]
+    parts += [_part("sphere", (0.09,), (1.35, 0.6 - 0.3 * m, 0), "plasma", **(_tag("fully connected", "connected") if m == 0 else {})) for m in range(5)]
+    parts.append(_part("sphere", (0.15,), (2.0, 0, 0), "gold", **_tag("prediction", "prediction")))
+    return parts
+
+
+def rag() -> List[dict]:
+    """Retrieval-augmented generation: documents are split and embedded into a vector database; the question is embedded
+    too, the nearest passages are fetched and handed with the question to the language model, which writes the answer."""
+    docs = [_part("box", (0.5, 0.06, 0.66), (-1.9, -0.9 + 0.1 * k, 0), "white paint", **(_tag("documents", "documents") if k == 0 else {})) for k in range(4)]
+    return docs + [
+        _part("box", (0.55, 0.5, 0.55), (-1.0, -0.75, 0), "green paint", **_tag("embedding model", "embedding")),
+        _part("cylinder", (0.45, 0.9), (0.05, -0.75, 0), "aluminium", **_tag("vector database", "database")),
+        _part("torus", (0.45, 0.03), (0.05, -0.45, 0), "chrome", rot=[90, 0, 0]),
+        _part("torus", (0.45, 0.03), (0.05, -1.05, 0), "chrome", rot=[90, 0, 0]),
+        _part("sphere", (0.16,), (-1.9, 0.9, 0), "plasma", motion="pulse", amount=0.3, **_tag("question", "question")),
+        _part("box", (0.5, 0.06, 0.66), (0.05, 0.35, 0), "gold", **_tag("retrieved passages", "retrieved")),
+        _part("box", (0.95, 0.8, 0.8), (1.35, 0.75, 0), "blue paint", **_tag("language model", "model")),
+        _part("box", (0.55, 0.38, 0.05), (1.35, 1.6, 0), "white plastic", **_tag("answer", "answer")),
+        _part("tube", (0.025,), material="light", path=_path((-1.6, -0.75, 0), (-1.3, -0.75, 0)), motion="flow", count=3),
+        _part("tube", (0.025,), material="light", path=_path((-0.7, -0.75, 0), (-0.42, -0.75, 0)), motion="flow", count=3),
+        _part("tube", (0.025,), material="light", path=_path((-1.7, 0.9, 0), (-1.0, 0.9, 0), (-1.0, -0.45, 0)), motion="flow", count=5),
+        _part("tube", (0.025,), material="light", path=_path((0.05, -0.28, 0), (0.05, 0.3, 0)), motion="flow", count=3),
+        _part("tube", (0.025,), material="light", path=_path((0.32, 0.4, 0), (0.85, 0.65, 0)), motion="flow", count=3),
+        _part("tube", (0.025,), material="light", path=_path((-1.7, 1.0, 0), (0.0, 1.25, 0), (0.85, 0.95, 0)), motion="flow", count=5),
+    ]
+
+
+def hnsw() -> List[dict]:
+    """A layered search graph (HNSW, inside most vector databases): a few far-apart points on the top layer, more below, all
+    of them at the bottom; a search starts at the top, takes long jumps, then drops a layer to search closer."""
+    layers = ((1.1, ((-1.2, -0.4), (1.1, 0.5))), (0.0, ((-1.4, 0.5), (-0.4, -0.6), (0.6, 0.3), (1.4, -0.4))),
+              (-1.1, ((-1.6, -0.5), (-1.0, 0.6), (-0.3, -0.2), (0.3, 0.7), (0.9, -0.6), (1.6, 0.2))))
+    parts = [_part("box", (3.8, 0.03, 2.0), (0, y - 0.1, 0), "glass", **(_tag("layers", "layer") if k == 0 else {})) for k, (y, _) in enumerate(layers)]
+    for k, (y, pts) in enumerate(layers):
+        parts += [_part("sphere", (0.09,), (x, y, z), "blue paint", **(_tag("points", "points") if (k, m) == (2, 0) else {})) for m, (x, z) in enumerate(pts)]
+    parts.append(_part("tube", (0.03,), material="plasma", motion="flow", count=8, path=_path(
+        (-1.2, 1.1, -0.4), (1.1, 1.1, 0.5), (0.6, 0.0, 0.3), (1.4, 0.0, -0.4), (0.9, -1.1, -0.6)), **_tag("search path", "search")))
+    return parts
+
+
 PRESETS: Dict[str, Callable[[], List[dict]]] = {
     "atom": atom, "dna": dna, "solar system": solar, "telescope": telescope, "greek temple": temple,
     "lab glassware": glassware, "salt crystal": crystal, "light bulb": bulb, "hourglass": hourglass, "solids": solids,
+    "neural network": network, "transformer block": transformer, "attention map": attention, "embedding space": embeddings,
+    "gan": gan, "diffusion steps": diffusion, "convolutional network": cnn, "rag pipeline": rag, "vector search graph": hnsw,
 }
 assert all(6 <= len(f()) <= 24 for f in PRESETS.values())
 

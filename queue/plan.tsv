@@ -1,0 +1,1033 @@
+track	subject	level	topic	link
+Technical	Statistics	intermediate	Statistics: Random variables, PMF, PDF, CDF	
+Academic	Physics	advanced	Physics: units, the SI system, fundamental and derived units	
+Technical	System Design	intermediate	System Design: HTTP, HTTPS, TCP, UDP and QUIC	
+Academic	Maths	advanced	Maths: sets, their representations, types of sets and the power set	
+Research	AI Research	intermediate	AI Research Paper: Attention Is All You Need (Vaswani et al., 2017), the Transformer	https://arxiv.org/abs/1706.03762
+Technical	Machine Learning	intermediate	Machine Learning: Matrix Multiplication and Transpose	
+Academic	Chemistry	advanced	Chemistry: matter, Dalton's atomic theory and the laws of chemical combination	
+Research	AI Research	intermediate	AI Research Paper: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (Lewis et al., 2020), RAG	https://arxiv.org/abs/2005.11401
+Technical	Statistics	intermediate	Statistics: Expected value and variance	
+Academic	Physics	advanced	Physics: dimensions and dimensional analysis, checking and deriving formulas	
+Research	AI Research	intermediate	AI Research Paper: Generative Adversarial Networks (Goodfellow et al., 2014), GANs	https://arxiv.org/abs/1406.2661
+Technical	System Design	intermediate	System Design: REST, SOAP, GraphQL, gRPC and RPC	
+Academic	Maths	advanced	Maths: union, intersection, complement, difference and De Morgan's laws, with Venn diagram problems	
+Research	AI Research	intermediate	AI Research Paper: BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding (Devlin et al., 2018)	https://arxiv.org/abs/1810.04805
+Technical	Machine Learning	intermediate	Machine Learning: Linear Independence and Basis	
+Academic	Chemistry	advanced	Chemistry: atomic and molecular masses and the mole concept	
+Research	AI Research	intermediate	AI Research Paper: Deep Residual Learning for Image Recognition (He et al., 2015), ResNet	https://arxiv.org/abs/1512.03385
+Technical	Statistics	intermediate	Statistics: Joint and marginal distributions	
+Academic	Physics	advanced	Physics: least count, significant figures and rounding off	
+Research	AI Research	intermediate	AI Research Paper: Denoising Diffusion Probabilistic Models (Ho et al., 2020), DDPM	https://arxiv.org/abs/2006.11239
+Technical	System Design	intermediate	System Design: WebSockets, Server-Sent Events (SSE), polling and long polling	
+Academic	Maths	advanced	Maths: symmetric difference of sets and its algebraic properties	
+Research	AI Research	intermediate	AI Research Paper: Language Models are Few-Shot Learners (Brown et al., 2020), GPT-3	https://arxiv.org/abs/2005.14165
+Technical	Machine Learning	intermediate	Machine Learning: Eigenvalues and Eigenvectors	
+Academic	Chemistry	advanced	Chemistry: percentage composition, empirical and molecular formulae	
+Research	AI Research	intermediate	AI Research Paper: LoRA: Low-Rank Adaptation of Large Language Models (Hu et al., 2021)	https://arxiv.org/abs/2106.09685
+Technical	Statistics	intermediate	Statistics: Law of large numbers	
+Academic	Physics	advanced	Physics: errors in measurement, absolute, relative and percentage error and how errors combine	
+Research	AI Research	intermediate	AI Research Paper: Learning Transferable Visual Models From Natural Language Supervision (Radford et al., 2021), CLIP	https://arxiv.org/abs/2103.00020
+Technical	System Design	intermediate	System Design: messaging protocols, AMQP, MQTT and STOMP	
+Academic	Maths	advanced	Maths: Cartesian product of sets and relations, domain and codomain	
+Research	AI Research	intermediate	AI Research Paper: Chain-of-Thought Prompting Elicits Reasoning in Large Language Models (Wei et al., 2022)	https://arxiv.org/abs/2201.11903
+Technical	Machine Learning	intermediate	Machine Learning: Probability Fundamentals	
+Academic	Chemistry	advanced	Chemistry: balanced equations and stoichiometry, the limiting reagent	
+Research	AI Research	intermediate	AI Research Survey: Retrieval-Augmented Generation for Large Language Models: A Survey (Gao et al., 2023)	https://arxiv.org/abs/2312.10997
+Technical	Statistics	intermediate	Statistics: Markov and Chebyshev inequalities	
+Academic	Physics	advanced	Physics: vectors, adding them, resolving them into components and unit vectors	
+Research	AI Research	intermediate	AI Research Paper: Efficient Estimation of Word Representations in Vector Space (Mikolov et al., 2013), word2vec	https://arxiv.org/abs/1301.3781
+Technical	System Design	intermediate	System Design: message brokers and protocols, Kafka, RabbitMQ, NATS and ActiveMQ	
+Academic	Maths	advanced	Maths: types of relations and equivalence relations	
+Research	AI Research	intermediate	AI Research Paper: An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale (Dosovitskiy et al., 2020), Vision Transformer	https://arxiv.org/abs/2010.11929
+Technical	Machine Learning	intermediate	Machine Learning: Conditional Probability and Bayes' Theorem	
+Academic	Chemistry	advanced	Chemistry: concentration, mole fraction, molarity, molality and percentage	
+Research	AI Research	intermediate	AI Research Paper: Training language models to follow instructions with human feedback (Ouyang et al., 2022), InstructGPT and RLHF	https://arxiv.org/abs/2203.02155
+Technical	Statistics	intermediate	Statistics: Bernoulli and Binomial	
+Academic	Physics	advanced	Physics: dot product and cross product, and where physics uses each	
+Research	AI Research	intermediate	AI Research Paper: High-Resolution Image Synthesis with Latent Diffusion Models (Rombach et al., 2021), Stable Diffusion	https://arxiv.org/abs/2112.10752
+Technical	System Design	intermediate	System Design: serialization and wire protocols, JSON, XML, Protocol Buffers and Apache Avro	
+Academic	Maths	advanced	Maths: functions as mappings, domain, codomain and range	
+Research	AI Research	intermediate	AI Research Paper: Dense Passage Retrieval for Open-Domain Question Answering (Karpukhin et al., 2020), DPR	https://arxiv.org/abs/2004.04906
+Technical	Machine Learning	intermediate	Machine Learning: Probability Distributions	
+Academic	Chemistry	advanced	Chemistry: normality and equivalent weight	
+Research	AI Research	intermediate	AI Research Paper: Neural Machine Translation by Jointly Learning to Align and Translate (Bahdanau et al., 2014), Bahdanau attention	https://arxiv.org/abs/1409.0473
+Technical	Statistics	intermediate	Statistics: Geometric and Negative Binomial	
+Academic	Physics	advanced	Physics: calculus for physics, derivatives as rates and integrals as areas	
+Research	AI Research	intermediate	AI Research Paper: Image-to-Image Translation with Conditional Adversarial Networks (Isola et al., 2016), pix2pix	https://arxiv.org/abs/1611.07004
+Technical	System Design	intermediate	System Design: real-time communication protocols, WebRTC, RTP, RTCP, SIP and RTSP	
+Academic	Maths	advanced	Maths: finding the domain and range of a function	
+Research	AI Research	intermediate	AI Research Survey: A Survey of Large Language Models (Zhao et al., 2023)	https://arxiv.org/abs/2303.18223
+Technical	Machine Learning	intermediate	Machine Learning: Random Variables, PMF, PDF, CDF	
+Academic	Chemistry	advanced	Chemistry: oxidation number and balancing redox reactions	
+Research	AI Research	intermediate	AI Research Paper: Adam: A Method for Stochastic Optimization (Kingma et al., 2014)	https://arxiv.org/abs/1412.6980
+Technical	Statistics	intermediate	Statistics: Poisson	
+Academic	Physics	advanced	Physics: frame of reference, distance vs displacement and speed vs velocity	
+Research	AI Research	intermediate	AI Research Paper: Unpaired Image-to-Image Translation using Cycle-Consistent Adversarial Networks (Zhu et al., 2017), CycleGAN	https://arxiv.org/abs/1703.10593
+Technical	System Design	intermediate	System Design: IoT communication protocols, CoAP, MQTT, DDS, OPC UA and LoRaWAN	
+Academic	Maths	advanced	Maths: one-one, onto and into functions, and how to count them	
+Research	AI Research	intermediate	AI Research Paper: Direct Preference Optimization: Your Language Model is Secretly a Reward Model (Rafailov et al., 2023), DPO	https://arxiv.org/abs/2305.18290
+Technical	Machine Learning	intermediate	Machine Learning: Mean, Variance, Standard Deviation and Covariance	
+Academic	Chemistry	advanced	Chemistry: titration calculations for acid-base and redox reactions	
+Research	AI Research	intermediate	AI Research Paper: Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs (Malkov et al., 2016), HNSW	https://arxiv.org/abs/1603.09320
+Technical	Statistics	intermediate	Statistics: Uniform and Exponential	
+Academic	Physics	advanced	Physics: average and instantaneous velocity and acceleration, using calculus	
+Research	AI Research	intermediate	AI Research Paper: Auto-Encoding Variational Bayes (Kingma et al., 2013), VAE	https://arxiv.org/abs/1312.6114
+Technical	System Design	intermediate	System Design: database communication protocols, JDBC, ODBC, PostgreSQL wire protocol and MySQL protocol	
+Academic	Maths	advanced	Maths: composition of functions and inverse functions	
+Research	AI Research	intermediate	AI Research Paper: ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 2022)	https://arxiv.org/abs/2210.03629
+Technical	Machine Learning	intermediate	Machine Learning: Gaussian and Multivariate Gaussian Distributions	
+Academic	Chemistry	advanced	Chemistry: electromagnetic radiation and the photoelectric effect	
+Research	AI Research	intermediate	AI Research Paper: A Style-Based Generator Architecture for Generative Adversarial Networks (Karras et al., 2018), StyleGAN	https://arxiv.org/abs/1812.04948
+Technical	Statistics	intermediate	Statistics: The Normal distribution and the empirical rule	
+Academic	Physics	advanced	Physics: the three equations of uniformly accelerated motion, derived from a graph	
+Research	AI Research	intermediate	AI Research Paper: Scaling Laws for Neural Language Models (Kaplan et al., 2020)	https://arxiv.org/abs/2001.08361
+Technical	System Design	intermediate	System Design: secure communication protocols, TLS, DTLS, SSH and IPsec	
+Academic	Maths	advanced	Maths: even and odd functions	
+Research	AI Research	intermediate	AI Research Paper: Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection (Asai et al., 2023)	https://arxiv.org/abs/2310.11511
+Technical	Machine Learning	intermediate	Machine Learning: Differentiation and Partial Derivatives	
+Academic	Chemistry	advanced	Chemistry: the hydrogen spectrum and Bohr's model of the atom	
+Research	AI Research	intermediate	AI Research Paper: Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift (Ioffe et al., 2015)	https://arxiv.org/abs/1502.03167
+Technical	Statistics	intermediate	Statistics: Normal approximations and the continuity correction	
+Academic	Physics	advanced	Physics: motion graphs, reading position-time, velocity-time and acceleration-time graphs	
+Research	AI Research	intermediate	AI Research Paper: FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (Dao et al., 2022)	https://arxiv.org/abs/2205.14135
+Technical	System Design	intermediate	System Design: file transfer protocols, FTP, SFTP, SCP, FTPS and WebDAV	
+Academic	Maths	advanced	Maths: special functions and their graphs, polynomial, exponential, logarithmic, modulus and greatest integer	
+Research	AI Research	intermediate	AI Research Survey: Diffusion Models: A Comprehensive Survey of Methods and Applications (Yang et al., 2022)	https://arxiv.org/abs/2209.00796
+Technical	Machine Learning	intermediate	Machine Learning: Gradients and Directional Derivatives	
+Academic	Chemistry	advanced	Chemistry: Bohr's model, energies and radii of orbits, and where the model fails	
+Research	AI Research	intermediate	AI Research Paper: Wasserstein GAN (Arjovsky et al., 2017)	https://arxiv.org/abs/1701.07875
+Technical	Statistics	intermediate	Statistics: Gamma and Beta	
+Academic	Physics	advanced	Physics: non-uniform acceleration, finding velocity and position when acceleration changes	
+Research	AI Research	intermediate	AI Research Paper: A Simple Framework for Contrastive Learning of Visual Representations (Chen et al., 2020), SimCLR	https://arxiv.org/abs/2002.05709
+Technical	System Design	intermediate	System Design: OLTP vs OLAP, operational vs analytical systems	
+Academic	Maths	advanced	Maths: drawing graphs of functions by shifting, stretching and reflecting	
+Research	AI Research	intermediate	AI Research Paper: LLaMA: Open and Efficient Foundation Language Models (Touvron et al., 2023)	https://arxiv.org/abs/2302.13971
+Technical	Machine Learning	intermediate	Machine Learning: Chain Rule	
+Academic	Chemistry	advanced	Chemistry: dual nature of matter, de Broglie's relation and the uncertainty principle	
+Research	AI Research	intermediate	AI Research Paper: ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT (Khattab et al., 2020)	https://arxiv.org/abs/2004.12832
+Technical	Statistics	intermediate	Statistics: t, chi-square and F distributions	
+Academic	Physics	advanced	Physics: free fall and vertical throw, the full motion of a ball thrown upward	
+Research	AI Research	intermediate	AI Research Paper: Sequence to Sequence Learning with Neural Networks (Sutskever et al., 2014), seq2seq	https://arxiv.org/abs/1409.3215
+Technical	System Design	intermediate	System Design: data warehouses, data lakes, systems of record and derived data	
+Academic	Maths	advanced	Maths: logarithms and their properties	
+Research	AI Research	intermediate	AI Research Paper: Classifier-Free Diffusion Guidance (Ho et al., 2022), classifier-free guidance	https://arxiv.org/abs/2207.12598
+Technical	Machine Learning	intermediate	Machine Learning: Gradient Descent Intuition	
+Academic	Chemistry	advanced	Chemistry: the quantum mechanical model, orbitals as wave functions and probability plots	
+Research	AI Research	intermediate	AI Research Survey: A Survey on Large Language Model based Autonomous Agents (Wang et al., 2023)	https://arxiv.org/abs/2308.11432
+Technical	Statistics	intermediate	Statistics: Sampling distributions and the standard error	
+Academic	Physics	advanced	Physics: relative velocity in one dimension, trains, cars and overtaking	
+Research	AI Research	intermediate	AI Research Paper: U-Net: Convolutional Networks for Biomedical Image Segmentation (Ronneberger et al., 2015)	https://arxiv.org/abs/1505.04597
+Technical	System Design	intermediate	System Design: cloud vs self-hosting and cloud-native architecture	
+Academic	Maths	advanced	Maths: quadratic equations, solving them over real and complex numbers	
+Research	AI Research	intermediate	AI Research Paper: Training Compute-Optimal Large Language Models (Hoffmann et al., 2022), Chinchilla	https://arxiv.org/abs/2203.15556
+Technical	Machine Learning	intermediate	Machine Learning: Optimization, Convexity and Local vs Global Minima	
+Academic	Chemistry	advanced	Chemistry: quantum numbers and what each one means	
+Research	AI Research	intermediate	AI Research Paper: Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer (Shazeer et al., 2017), Mixture of Experts	https://arxiv.org/abs/1701.06538
+Technical	Statistics	intermediate	Statistics: Point estimates: bias, variance, consistency, MSE	
+Academic	Physics	advanced	Physics: motion in a plane, position, velocity and acceleration as vectors	
+Research	AI Research	intermediate	AI Research Paper: From Local to Global: A Graph RAG Approach to Query-Focused Summarization (Edge et al., 2024), GraphRAG	https://arxiv.org/abs/2404.16130
+Technical	System Design	intermediate	System Design: distributed vs single-node systems, microservices and serverless	
+Academic	Maths	advanced	Maths: nature of roots and the discriminant	
+Research	AI Research	intermediate	AI Research Paper: Progressive Growing of GANs for Improved Quality, Stability, and Variation (Karras et al., 2017), Progressive GAN	https://arxiv.org/abs/1710.10196
+Technical	Machine Learning	intermediate	Machine Learning: Understanding Datasets and Data Types	
+Academic	Chemistry	advanced	Chemistry: shapes of s, p and d orbitals	
+Research	AI Research	intermediate	AI Research Paper: RoFormer: Enhanced Transformer with Rotary Position Embedding (Su et al., 2021), RoPE	https://arxiv.org/abs/2104.09864
+Technical	Statistics	intermediate	Statistics: Maximum likelihood estimation	
+Academic	Physics	advanced	Physics: projectile motion, time of flight, range and maximum height	
+Research	AI Research	intermediate	AI Research Paper: Playing Atari with Deep Reinforcement Learning (Mnih et al., 2013), DQN	https://arxiv.org/abs/1312.5602
+Technical	System Design	intermediate	System Design: case study, social network home timelines (fan-out on write vs on read)	
+Academic	Maths	advanced	Maths: relations between roots and coefficients, forming equations with given roots	
+Research	AI Research	intermediate	AI Research Paper: Segment Anything (Kirillov et al., 2023)	https://arxiv.org/abs/2304.02643
+Technical	Machine Learning	intermediate	Machine Learning: Numerical vs Categorical Features	
+Academic	Chemistry	advanced	Chemistry: Aufbau, Pauli and Hund's rules, electronic configurations and extra-stable half-filled shells	
+Research	AI Research	intermediate	AI Research Paper: Distilling the Knowledge in a Neural Network (Hinton et al., 2015), knowledge distillation	https://arxiv.org/abs/1503.02531
+Technical	Statistics	intermediate	Statistics: Confidence intervals for a mean (z and t)	
+Academic	Physics	advanced	Physics: projectile motion on an inclined plane	
+Research	AI Research	intermediate	AI Research Paper: Lost in the Middle: How Language Models Use Long Contexts (Liu et al., 2023)	https://arxiv.org/abs/2307.03172
+Technical	System Design	intermediate	System Design: describing performance, latency, response time and percentiles (p50, p99)	
+Academic	Maths	advanced	Maths: symmetric functions of the roots of a quadratic	
+Research	AI Research	intermediate	AI Research Survey: Generative Adversarial Networks: An Overview (Creswell et al., 2017)	https://arxiv.org/abs/1710.07035
+Technical	Machine Learning	intermediate	Machine Learning: Continuous vs Discrete Variables	
+Academic	Chemistry	advanced	Chemistry: the modern periodic law and the s, p, d and f blocks	
+Research	AI Research	intermediate	AI Research Paper: QLoRA: Efficient Finetuning of Quantized LLMs (Dettmers et al., 2023)	https://arxiv.org/abs/2305.14314
+Technical	Statistics	intermediate	Statistics: Confidence intervals for a proportion	
+Academic	Physics	advanced	Physics: relative velocity in two dimensions, rain and umbrella, river crossing and closest approach	
+Research	AI Research	intermediate	AI Research Paper: Denoising Diffusion Implicit Models (Song et al., 2020), DDIM	https://arxiv.org/abs/2010.02502
+Technical	System Design	intermediate	System Design: reliability and fault tolerance, hardware, software and human faults	
+Academic	Maths	advanced	Maths: the fundamental theorem of algebra	
+Research	AI Research	intermediate	AI Research Paper: Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer (Raffel et al., 2019), T5	https://arxiv.org/abs/1910.10683
+Technical	Machine Learning	intermediate	Machine Learning: Missing Data and Its Statistical Implications	
+Academic	Chemistry	advanced	Chemistry: atomic and ionic radii, the trends and the exceptions	
+Research	AI Research	intermediate	AI Research Paper: Precise Zero-Shot Dense Retrieval without Relevance Labels (Gao et al., 2022), HyDE	https://arxiv.org/abs/2212.10496
+Technical	Statistics	intermediate	Statistics: Confidence intervals for variance, and sample size	
+Academic	Physics	advanced	Physics: uniform circular motion, angular velocity and centripetal acceleration	
+Research	AI Research	intermediate	AI Research Paper: Deep reinforcement learning from human preferences (Christiano et al., 2017)	https://arxiv.org/abs/1706.03741
+Technical	System Design	intermediate	System Design: scalability, describing load and shared-nothing architecture	
+Academic	Maths	advanced	Maths: complex numbers, a + ib, as ordered pairs and their algebra	
+Research	AI Research	intermediate	AI Research Paper: Masked Autoencoders Are Scalable Vision Learners (He et al., 2021)	https://arxiv.org/abs/2111.06377
+Technical	Machine Learning	intermediate	Machine Learning: Outliers and Their Impact on Models	
+Academic	Chemistry	advanced	Chemistry: ionisation enthalpy and electron gain enthalpy	
+Research	AI Research	intermediate	AI Research Paper: Large Scale GAN Training for High Fidelity Natural Image Synthesis (Brock et al., 2018), BigGAN	https://arxiv.org/abs/1809.11096
+Technical	Statistics	intermediate	Statistics: The bootstrap	
+Academic	Physics	advanced	Physics: non-uniform circular motion, tangential and radial acceleration	
+Research	AI Research	intermediate	AI Research Paper: Tree of Thoughts: Deliberate Problem Solving with Large Language Models (Yao et al., 2023)	https://arxiv.org/abs/2305.10601
+Technical	System Design	intermediate	System Design: maintainability, operability, simplicity and evolvability	
+Academic	Maths	advanced	Maths: the Argand plane, modulus and argument	
+Research	AI Research	intermediate	AI Research Paper: Efficient Memory Management for Large Language Model Serving with PagedAttention (Kwon et al., 2023), vLLM and PagedAttention	https://arxiv.org/abs/2309.06180
+Technical	Machine Learning	intermediate	Machine Learning: Normalization and Standardization	
+Academic	Chemistry	advanced	Chemistry: electronegativity, valence, oxidation states and chemical reactivity across the table	
+Research	AI Research	intermediate	AI Research Survey: Efficient Transformers: A Survey (Tay et al., 2020)	https://arxiv.org/abs/2009.06732
+Technical	Statistics	intermediate	Statistics: Bayesian estimation: prior, posterior, credible interval	
+Academic	Physics	advanced	Physics: force and inertia, Newton's first law of motion	
+Research	AI Research	intermediate	AI Research Paper: Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation (Cho et al., 2014), GRU and RNN encoder-decoder	https://arxiv.org/abs/1406.1078
+Technical	System Design	intermediate	System Design: relational vs document databases and the object-relational mismatch	
+Academic	Maths	advanced	Maths: polar form, principal argument and properties of the modulus	
+Research	AI Research	intermediate	AI Research Paper: REALM: Retrieval-Augmented Language Model Pre-Training (Guu et al., 2020)	https://arxiv.org/abs/2002.08909
+Technical	Machine Learning	intermediate	Machine Learning: Encoding Categorical Variables	
+Academic	Chemistry	advanced	Chemistry: ionic bonding, the Kossel-Lewis approach and lattice enthalpy	
+Research	AI Research	intermediate	AI Research Paper: Improved Training of Wasserstein GANs (Gulrajani et al., 2017), WGAN-GP	https://arxiv.org/abs/1704.00028
+Technical	Statistics	intermediate	Statistics: The logic of a test: H0, H1, test statistic	
+Academic	Physics	advanced	Physics: momentum and Newton's second law, F = dp/dt	
+Research	AI Research	intermediate	AI Research Paper: Toolformer: Language Models Can Teach Themselves to Use Tools (Schick et al., 2023)	https://arxiv.org/abs/2302.04761
+Technical	System Design	intermediate	System Design: normalization, denormalization, many-to-one and many-to-many relationships	
+Academic	Maths	advanced	Maths: the conjugate and the triangle inequality	
+Research	AI Research	intermediate	AI Research Paper: Scalable Diffusion Models with Transformers (Peebles et al., 2022), Diffusion Transformers	https://arxiv.org/abs/2212.09748
+Technical	Machine Learning	intermediate	Machine Learning: Data Leakage	
+Academic	Chemistry	advanced	Chemistry: covalent bonds, Lewis structures and formal charge	
+Research	AI Research	intermediate	AI Research Paper: You Only Look Once: Unified, Real-Time Object Detection (Redmon et al., 2015), YOLO	https://arxiv.org/abs/1506.02640
+Technical	Statistics	intermediate	Statistics: p-values and what they don't mean	
+Academic	Physics	advanced	Physics: Newton's third law, action and reaction pairs	
+Research	AI Research	intermediate	AI Research Paper: Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity (Fedus et al., 2021)	https://arxiv.org/abs/2101.03961
+Technical	System Design	intermediate	System Design: star and snowflake schemas for analytics	
+Academic	Maths	advanced	Maths: cube roots of unity	
+Research	AI Research	intermediate	AI Research Paper: Billion-scale similarity search with GPUs (Johnson et al., 2017), FAISS	https://arxiv.org/abs/1702.08734
+Technical	Machine Learning	intermediate	Machine Learning: Sampling and Sampling Bias	
+Academic	Chemistry	advanced	Chemistry: polarisation and Fajans' rules	
+Research	AI Research	intermediate	AI Research Survey: Pre-train, Prompt, and Predict: A Systematic Survey of Prompting Methods in Natural Language Processing (Liu et al., 2021)	https://arxiv.org/abs/2107.13586
+Technical	Statistics	intermediate	Statistics: Type I and II errors, significance, power	
+Academic	Physics	advanced	Physics: free body diagrams, step by step	
+Research	AI Research	intermediate	AI Research Paper: Mamba: Linear-Time Sequence Modeling with Selective State Spaces (Gu et al., 2023)	https://arxiv.org/abs/2312.00752
+Technical	System Design	intermediate	System Design: graph data models, property graphs, Cypher, triple stores and SPARQL	
+Academic	Maths	advanced	Maths: geometry with complex numbers, distances, rotations and loci	
+Research	AI Research	intermediate	AI Research Paper: Photo-Realistic Single Image Super-Resolution Using a Generative Adversarial Network (Ledig et al., 2016), SRGAN	https://arxiv.org/abs/1609.04802
+Technical	Machine Learning	intermediate	Machine Learning: Class Imbalance	
+Academic	Chemistry	advanced	Chemistry: dipole moment and polar molecules	
+Research	AI Research	intermediate	AI Research Paper: Self-Consistency Improves Chain of Thought Reasoning in Language Models (Wang et al., 2022)	https://arxiv.org/abs/2203.11171
+Technical	Statistics	intermediate	Statistics: z-test and one-sample t-test	
+Academic	Physics	advanced	Physics: equilibrium of concurrent forces and Lami's theorem	
+Research	AI Research	intermediate	AI Research Paper: Emerging Properties in Self-Supervised Vision Transformers (Caron et al., 2021), DINO	https://arxiv.org/abs/2104.14294
+Technical	System Design	intermediate	System Design: recursive queries, Datalog and graph queries in SQL	
+Academic	Maths	advanced	Maths: arithmetic progressions, the nth term and the sum	
+Research	AI Research	intermediate	AI Research Paper: Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering (Izacard et al., 2020), Fusion-in-Decoder	https://arxiv.org/abs/2007.01282
+Technical	Machine Learning	intermediate	Machine Learning: Correlation vs Causation	
+Academic	Chemistry	advanced	Chemistry: VSEPR theory and the shapes of molecules	
+Research	AI Research	intermediate	AI Research Paper: Proximal Policy Optimization Algorithms (Schulman et al., 2017), PPO	https://arxiv.org/abs/1707.06347
+Technical	Statistics	intermediate	Statistics: Two-sample (independent, Welch) and paired t-tests	
+Academic	Physics	advanced	Physics: normal force, tension and strings, massless and heavy ropes	
+Research	AI Research	intermediate	AI Research Survey: A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions (Huang et al., 2023)	https://arxiv.org/abs/2311.05232
+Technical	System Design	intermediate	System Design: event sourcing and CQRS	
+Academic	Maths	advanced	Maths: geometric progressions, the nth term, the sum and the infinite geometric series	
+Research	AI Research	intermediate	AI Research Paper: Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks (Radford et al., 2015), DCGAN	https://arxiv.org/abs/1511.06434
+Technical	Machine Learning	intermediate	Machine Learning: Exploratory Data Analysis — Statistical Intuition	
+Academic	Chemistry	advanced	Chemistry: valence bond theory and hybridisation with s, p and d orbitals	
+Research	AI Research	intermediate	AI Research Paper: GPT-4 Technical Report (OpenAI, 2023)	https://arxiv.org/abs/2303.08774
+Technical	Statistics	intermediate	Statistics: Tests for one and two proportions	
+Academic	Physics	advanced	Physics: pulleys and constraint relations, how connected bodies move together	
+Research	AI Research	intermediate	AI Research Paper: Improving language models by retrieving from trillions of tokens (Borgeaud et al., 2021), RETRO	https://arxiv.org/abs/2112.04426
+Technical	System Design	intermediate	System Design: DataFrames, matrices and arrays as data models	
+Academic	Maths	advanced	Maths: arithmetic and geometric means, inserting means and the AM-GM inequality	
+Research	AI Research	intermediate	AI Research Paper: NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis (Mildenhall et al., 2020)	https://arxiv.org/abs/2003.08934
+Technical	Machine Learning	intermediate	Machine Learning: What Is Regression?	
+Academic	Chemistry	advanced	Chemistry: resonance structures	
+Research	AI Research	intermediate	AI Research Paper: DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning (DeepSeek-AI, 2025)	https://arxiv.org/abs/2501.12948
+Technical	Statistics	intermediate	Statistics: Chi-square goodness-of-fit	
+Academic	Physics	advanced	Physics: blocks on blocks and blocks on wedges	
+Research	AI Research	intermediate	AI Research Paper: Deep contextualized word representations (Peters et al., 2018), ELMo	https://arxiv.org/abs/1802.05365
+Technical	System Design	intermediate	System Design: log-structured storage, SSTables and LSM-trees	
+Academic	Maths	advanced	Maths: sums of the first n natural numbers, their squares and their cubes	
+Research	AI Research	intermediate	AI Research Paper: Improved Techniques for Training GANs (Salimans et al., 2016), improved GAN training	https://arxiv.org/abs/1606.03498
+Technical	Machine Learning	intermediate	Machine Learning: Simple Linear Regression	
+Academic	Chemistry	advanced	Chemistry: molecular orbital theory, bonding and antibonding orbitals and bond order	
+Research	AI Research	intermediate	AI Research Paper: Visual Instruction Tuning (Liu et al., 2023), LLaVA	https://arxiv.org/abs/2304.08485
+Technical	Statistics	intermediate	Statistics: Chi-square test of independence	
+Academic	Physics	advanced	Physics: impulse and the impulse-momentum theorem	
+Research	AI Research	intermediate	AI Research Paper: RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval (Sarthi et al., 2024)	https://arxiv.org/abs/2401.18059
+Technical	System Design	intermediate	System Design: B-trees and how database indexes work	
+Academic	Maths	advanced	Maths: the fundamental principle of counting	
+Research	AI Research	intermediate	AI Research Survey: Representation Learning: A Review and New Perspectives (Bengio et al., 2012)	https://arxiv.org/abs/1206.5538
+Technical	Machine Learning	intermediate	Machine Learning: Multiple Linear Regression	
+Academic	Chemistry	advanced	Chemistry: molecular orbital diagrams of diatomic molecules up to Ne2, and why oxygen is magnetic	
+Research	AI Research	intermediate	AI Research Paper: DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (Shao et al., 2024), GRPO (DeepSeekMath)	https://arxiv.org/abs/2402.03300
+Technical	Statistics	intermediate	Statistics: F-test and variance tests	
+Academic	Physics	advanced	Physics: conservation of linear momentum, recoil of guns, explosions and rockets	
+Research	AI Research	intermediate	AI Research Paper: Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks (Ren et al., 2015)	https://arxiv.org/abs/1506.01497
+Technical	System Design	intermediate	System Design: B-trees vs LSM-trees, which one and why	
+Academic	Maths	advanced	Maths: permutations, P(n, r), with and without repetition	
+Research	AI Research	intermediate	AI Research Paper: Fast Inference from Transformers via Speculative Decoding (Leviathan et al., 2022)	https://arxiv.org/abs/2211.17192
+Technical	Machine Learning	intermediate	Machine Learning: Cost Functions: MSE, MAE and RMSE	
+Academic	Chemistry	advanced	Chemistry: hydrogen bonding and what it changes	
+Research	AI Research	intermediate	AI Research Paper: 3D Gaussian Splatting for Real-Time Radiance Field Rendering (Kerbl et al., 2023)	https://arxiv.org/abs/2308.04079
+Technical	Statistics	intermediate	Statistics: One-way ANOVA and post-hoc tests	
+Academic	Physics	advanced	Physics: static and kinetic friction, the laws of friction and the angle of repose	
+Research	AI Research	intermediate	AI Research Paper: Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks (Reimers et al., 2019)	https://arxiv.org/abs/1908.10084
+Technical	System Design	intermediate	System Design: multicolumn, secondary and covering indexes, and in-memory databases	
+Academic	Maths	advanced	Maths: permutations of objects that are not all different	
+Research	AI Research	intermediate	AI Research Survey: On the Opportunities and Risks of Foundation Models (Bommasani et al., 2021)	https://arxiv.org/abs/2108.07258
+Technical	Machine Learning	intermediate	Machine Learning: Ordinary Least Squares — Mathematical Derivation	
+Academic	Chemistry	advanced	Chemistry: metallic bonding	
+Research	AI Research	intermediate	AI Research Paper: Layer Normalization (Ba et al., 2016)	https://arxiv.org/abs/1607.06450
+Technical	Statistics	intermediate	Statistics: Two-way ANOVA and interactions	
+Academic	Physics	advanced	Physics: two-block friction problems, when blocks move together and when they slip	
+Research	AI Research	intermediate	AI Research Paper: Mastering Chess and Shogi by Self-Play with a General Reinforcement Learning Algorithm (Silver et al., 2017), AlphaZero	https://arxiv.org/abs/1712.01815
+Technical	System Design	intermediate	System Design: cloud data warehouses and column-oriented storage	
+Academic	Maths	advanced	Maths: combinations, C(n, r) and its properties	
+Research	AI Research	intermediate	AI Research Paper: Reflexion: Language Agents with Verbal Reinforcement Learning (Shinn et al., 2023)	https://arxiv.org/abs/2303.11366
+Technical	Machine Learning	intermediate	Machine Learning: Geometric Interpretation of Linear Regression	
+Academic	Chemistry	advanced	Chemistry: intermolecular forces, their types and how they fall off with distance	
+Research	AI Research	intermediate	AI Research Paper: Semi-Supervised Classification with Graph Convolutional Networks (Kipf et al., 2016)	https://arxiv.org/abs/1609.02907
+Technical	Statistics	intermediate	Statistics: Multiple comparisons: Bonferroni, false discovery rate	
+Academic	Physics	advanced	Physics: rolling friction and why wheels make motion easy	
+Research	AI Research	intermediate	AI Research Paper: Diffusion Models Beat GANs on Image Synthesis (Dhariwal et al., 2021), diffusion beats GANs	https://arxiv.org/abs/2105.05233
+Technical	System Design	intermediate	System Design: vectorized query execution, materialized views and data cubes	
+Academic	Maths	advanced	Maths: distributing objects into groups, identical and distinct	
+Research	AI Research	intermediate	AI Research Paper: Llama 2: Open Foundation and Fine-Tuned Chat Models (Touvron et al., 2023)	https://arxiv.org/abs/2307.09288
+Technical	Machine Learning	intermediate	Machine Learning: Polynomial Regression	
+Academic	Chemistry	advanced	Chemistry: the gas laws, the ideal gas equation and absolute temperature	
+Research	AI Research	intermediate	AI Research Paper: Constitutional AI: Harmlessness from AI Feedback (Bai et al., 2022)	https://arxiv.org/abs/2212.08073
+Technical	Statistics	intermediate	Statistics: Effect size: practical vs statistical significance	
+Academic	Physics	advanced	Physics: dynamics of circular motion, a car on a level road and the conical pendulum	
+Research	AI Research	intermediate	AI Research Paper: Neural Machine Translation of Rare Words with Subword Units (Sennrich et al., 2015), BPE tokenisation	https://arxiv.org/abs/1508.07909
+Technical	System Design	intermediate	System Design: full-text search and inverted indexes	
+Academic	Maths	advanced	Maths: selection and arrangement problems, when to multiply and when to add	
+Research	AI Research	intermediate	AI Research Survey: A Survey on Multimodal Large Language Models (Yin et al., 2023)	https://arxiv.org/abs/2306.13549
+Technical	Machine Learning	intermediate	Machine Learning: Ridge Regression and L2 Regularization	
+Academic	Chemistry	advanced	Chemistry: Dalton's law of partial pressures and Graham's law of diffusion	
+Research	AI Research	intermediate	AI Research Paper: Robust Speech Recognition via Large-Scale Weak Supervision (Radford et al., 2022), Whisper	https://arxiv.org/abs/2212.04356
+Technical	Statistics	intermediate	Statistics: Power analysis and sample size	
+Academic	Physics	advanced	Physics: banked roads, with and without friction	
+Research	AI Research	intermediate	AI Research Paper: Neural Ordinary Differential Equations (Chen et al., 2018), Neural ODEs	https://arxiv.org/abs/1806.07366
+Technical	System Design	intermediate	System Design: vector embeddings and vector search indexes	
+Academic	Maths	advanced	Maths: the binomial theorem for a positive integral index and Pascal's triangle	
+Research	AI Research	intermediate	AI Research Paper: Spectral Normalization for Generative Adversarial Networks (Miyato et al., 2018)	https://arxiv.org/abs/1802.05957
+Technical	Machine Learning	intermediate	Machine Learning: Lasso Regression and L1 Regularization	
+Academic	Chemistry	advanced	Chemistry: kinetic theory of gases, average, RMS and most probable speeds	
+Research	AI Research	intermediate	AI Research Paper: Flow Matching for Generative Modeling (Lipman et al., 2022)	https://arxiv.org/abs/2210.02747
+Technical	Statistics	intermediate	Statistics: Non-parametric tests: sign, Mann-Whitney, Wilcoxon, Kruskal-Wallis	
+Academic	Physics	advanced	Physics: non-inertial frames and pseudo forces, lifts and accelerating trains	
+Research	AI Research	intermediate	AI Research Paper: Corrective Retrieval Augmented Generation (Yan et al., 2024), Corrective RAG	https://arxiv.org/abs/2401.15884
+Technical	System Design	intermediate	System Design: encoding data, JSON vs Protocol Buffers vs Avro	
+Academic	Maths	advanced	Maths: the general term, the middle term and finding a given coefficient	
+Research	AI Research	intermediate	AI Research Paper: The Curious Case of Neural Text Degeneration (Holtzman et al., 2019), nucleus sampling	https://arxiv.org/abs/1904.09751
+Technical	Machine Learning	intermediate	Machine Learning: Elastic Net Regression	
+Academic	Chemistry	advanced	Chemistry: real gases, the compressibility factor and the van der Waals equation	
+Research	AI Research	intermediate	AI Research Paper: Swin Transformer: Hierarchical Vision Transformer using Shifted Windows (Liu et al., 2021)	https://arxiv.org/abs/2103.14030
+Technical	Statistics	intermediate	Statistics: Checking assumptions: Q-Q plots, Shapiro-Wilk	
+Academic	Physics	advanced	Physics: work done by a constant force and by a variable force	
+Research	AI Research	intermediate	AI Research Survey: Transformers in Vision: A Survey (Khan et al., 2021)	https://arxiv.org/abs/2101.01169
+Technical	System Design	intermediate	System Design: schemas and schema evolution, backward and forward compatibility	
+Academic	Maths	advanced	Maths: binomial theorem applications, remainders, divisibility and approximations	
+Research	AI Research	intermediate	AI Research Paper: End-to-End Object Detection with Transformers (Carion et al., 2020), DETR	https://arxiv.org/abs/2005.12872
+Technical	Machine Learning	intermediate	Machine Learning: Regression Assumptions and Failure Cases	
+Academic	Chemistry	advanced	Chemistry: liquids, vapour pressure, surface tension and viscosity	
+Research	AI Research	intermediate	AI Research Paper: Generative Agents: Interactive Simulacra of Human Behavior (Park et al., 2023)	https://arxiv.org/abs/2304.03442
+Technical	Statistics	intermediate	Statistics: Permutation tests	
+Academic	Physics	advanced	Physics: kinetic energy and the work-energy theorem	
+Research	AI Research	intermediate	AI Research Paper: Analyzing and Improving the Image Quality of StyleGAN (Karras et al., 2019), StyleGAN2	https://arxiv.org/abs/1912.04958
+Technical	System Design	intermediate	System Design: durable execution and workflow engines	
+Academic	Maths	advanced	Maths: properties of binomial coefficients and their sums	
+Research	AI Research	intermediate	AI Research Paper: Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (Zheng et al., 2023)	https://arxiv.org/abs/2306.05685
+Technical	Machine Learning	intermediate	Machine Learning: Regression Algorithm Comparison — When and Why to Choose Each	
+Academic	Chemistry	advanced	Chemistry: crystalline and amorphous solids and the seven crystal systems	
+Research	AI Research	intermediate	AI Research Paper: Very Deep Convolutional Networks for Large-Scale Image Recognition (Simonyan et al., 2014), VGG	https://arxiv.org/abs/1409.1556
+Technical	Statistics	intermediate	Statistics: A/B testing in practice, and the peeking problem	
+Academic	Physics	advanced	Physics: conservative and non-conservative forces and potential energy	
+Research	AI Research	intermediate	AI Research Paper: Text Embeddings by Weakly-Supervised Contrastive Pre-training (Wang et al., 2022), E5 embeddings	https://arxiv.org/abs/2212.03533
+Technical	System Design	intermediate	System Design: event-driven architectures	
+Academic	Maths	advanced	Maths: matrices, types of matrices and matrix algebra	
+Research	AI Research	intermediate	AI Research Paper: Mastering Atari, Go, Chess and Shogi by Planning with a Learned Model (Schrittwieser et al., 2019), MuZero	https://arxiv.org/abs/1911.08265
+Technical	Machine Learning	intermediate	Machine Learning: What Is Classification?	
+Academic	Chemistry	advanced	Chemistry: cubic unit cells and packing efficiency in fcc, bcc and hcp	
+Research	AI Research	intermediate	AI Research Paper: Adding Conditional Control to Text-to-Image Diffusion Models (Zhang et al., 2023), ControlNet	https://arxiv.org/abs/2302.05543
+Technical	Statistics	intermediate	Statistics: Which test should I use? (the decision map)	
+Academic	Physics	advanced	Physics: potential energy of a spring	
+Research	AI Research	intermediate	AI Research Paper: RAGAS: Automated Evaluation of Retrieval Augmented Generation (Es et al., 2023)	https://arxiv.org/abs/2309.15217
+Technical	System Design	intermediate	System Design: single-leader replication, sync vs async followers and failover	
+Academic	Maths	advanced	Maths: transpose, symmetric and skew-symmetric matrices	
+Research	AI Research	intermediate	AI Research Paper: Graph Attention Networks (Veličković et al., 2017)	https://arxiv.org/abs/1710.10903
+Technical	Machine Learning	intermediate	Machine Learning: Binary vs Multiclass vs Multilabel Classification	
+Academic	Chemistry	advanced	Chemistry: close packing, voids, nearest neighbours and density from the unit cell	
+Research	AI Research	intermediate	AI Research Survey: Instruction Tuning for Large Language Models: A Survey (Zhang et al., 2023)	https://arxiv.org/abs/2308.10792
+Technical	Statistics	intermediate	Statistics: Simple linear regression and least squares	
+Academic	Physics	advanced	Physics: potential energy curves, equilibrium and stability, F = -dU/dx	
+Research	AI Research	intermediate	AI Research Paper: Measuring Massive Multitask Language Understanding (Hendrycks et al., 2020), MMLU	https://arxiv.org/abs/2009.03300
+Technical	System Design	intermediate	System Design: how replication logs work, statement-based, WAL and logical replication	
+Academic	Maths	advanced	Maths: determinants of order two and three and their properties	
+Research	AI Research	intermediate	AI Research Paper: Densely Connected Convolutional Networks (Huang et al., 2016), DenseNet	https://arxiv.org/abs/1608.06993
+Technical	Machine Learning	intermediate	Machine Learning: Logistic Regression — Intuition and Mathematics	
+Academic	Chemistry	advanced	Chemistry: ionic solids and the radius ratio	
+Research	AI Research	intermediate	AI Research Paper: Mixtral of Experts (Jiang et al., 2024)	https://arxiv.org/abs/2401.04088
+Technical	Statistics	intermediate	Statistics: Reading coefficients, R², and inference on the slope	
+Academic	Physics	advanced	Physics: conservation of mechanical energy, and where energy goes with friction	
+Research	AI Research	intermediate	AI Research Paper: Let's Verify Step by Step (Lightman et al., 2023), process supervision	https://arxiv.org/abs/2305.20050
+Technical	System Design	intermediate	System Design: replication lag, read-your-writes and monotonic reads	
+Academic	Maths	advanced	Maths: area of a triangle using determinants	
+Research	AI Research	intermediate	AI Research Paper: Unsupervised Dense Information Retrieval with Contrastive Learning (Izacard et al., 2021), Contriever	https://arxiv.org/abs/2112.09118
+Technical	Machine Learning	intermediate	Machine Learning: Sigmoid and Softmax Functions	
+Academic	Chemistry	advanced	Chemistry: point defects in crystals	
+Research	AI Research	intermediate	AI Research Paper: InfoGAN: Interpretable Representation Learning by Information Maximizing Generative Adversarial Nets (Chen et al., 2016)	https://arxiv.org/abs/1606.03657
+Technical	Statistics	intermediate	Statistics: Assumptions and residual diagnostics	
+Academic	Physics	advanced	Physics: power, average and instantaneous	
+Research	AI Research	intermediate	AI Research Paper: Evaluating Large Language Models Trained on Code (Chen et al., 2021), Codex and HumanEval	https://arxiv.org/abs/2107.03374
+Technical	System Design	intermediate	System Design: multi-leader replication and multi-region databases	
+Academic	Maths	advanced	Maths: the adjoint and the inverse of a matrix	
+Research	AI Research	intermediate	AI Research Survey: A Comprehensive Survey on Graph Neural Networks (Wu et al., 2019)	https://arxiv.org/abs/1901.00596
+Technical	Machine Learning	intermediate	Machine Learning: Decision Boundaries	
+Academic	Chemistry	advanced	Chemistry: system and surroundings, intensive and extensive properties and state functions	
+Research	AI Research	intermediate	AI Research Paper: DeepSeek-V3 Technical Report (DeepSeek-AI, 2024)	https://arxiv.org/abs/2412.19437
+Technical	Statistics	intermediate	Statistics: Multiple regression	
+Academic	Physics	advanced	Physics: motion in a vertical circle, the minimum speed at the top	
+Research	AI Research	intermediate	AI Research Paper: EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks (Tan et al., 2019)	https://arxiv.org/abs/1905.11946
+Technical	System Design	intermediate	System Design: sync engines and local-first software	
+Academic	Maths	advanced	Maths: elementary row and column operations	
+Research	AI Research	intermediate	AI Research Survey: A Survey on Evaluation of Large Language Models (Chang et al., 2023)	https://arxiv.org/abs/2307.03109
+Technical	Machine Learning	intermediate	Machine Learning: K-Nearest Neighbors (KNN)	
+Academic	Chemistry	advanced	Chemistry: the first law, work, heat and internal energy	
+Research	AI Research	intermediate	AI Research Paper: Hierarchical Text-Conditional Image Generation with CLIP Latents (Ramesh et al., 2022), DALL-E 2	https://arxiv.org/abs/2204.06125
+Technical	Statistics	intermediate	Statistics: Multicollinearity and VIF	
+Academic	Physics	advanced	Physics: elastic and inelastic collisions in one dimension and the coefficient of restitution	
+Research	AI Research	intermediate	AI Research Paper: GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium (Heusel et al., 2017), FID	https://arxiv.org/abs/1706.08500
+Technical	System Design	intermediate	System Design: conflicting writes, last-write-wins, CRDTs and operational transformation	
+Academic	Maths	advanced	Maths: solving simultaneous linear equations with matrices, and testing consistency	
+Research	AI Research	intermediate	AI Research Paper: SWE-bench: Can Language Models Resolve Real-World GitHub Issues? (Jimenez et al., 2023)	https://arxiv.org/abs/2310.06770
+Technical	Machine Learning	intermediate	Machine Learning: Naive Bayes	
+Academic	Chemistry	advanced	Chemistry: enthalpy, heat capacity and molar heat capacity	
+Research	AI Research	intermediate	AI Research Paper: Mask R-CNN (He et al., 2017)	https://arxiv.org/abs/1703.06870
+Technical	Statistics	intermediate	Statistics: Categorical predictors, interactions, polynomial terms	
+Academic	Physics	advanced	Physics: collisions in two dimensions	
+Research	AI Research	intermediate	AI Research Paper: Consistency Models (Song et al., 2023)	https://arxiv.org/abs/2303.01469
+Technical	System Design	intermediate	System Design: leaderless replication, quorums and read repair	
+Academic	Maths	advanced	Maths: trigonometric functions, radians and the unit circle	
+Research	AI Research	intermediate	AI Research Paper: MTEB: Massive Text Embedding Benchmark (Muennighoff et al., 2022)	https://arxiv.org/abs/2210.07316
+Technical	Machine Learning	intermediate	Machine Learning: Gaussian Naive Bayes	
+Academic	Chemistry	advanced	Chemistry: Hess's law and enthalpies of formation, combustion and bond dissociation	
+Research	AI Research	intermediate	AI Research Paper: Deep Unsupervised Learning using Nonequilibrium Thermodynamics (Sohl-Dickstein et al., 2015), the first diffusion model	https://arxiv.org/abs/1503.03585
+Technical	Statistics	intermediate	Statistics: Leverage, influence, Cook's distance	
+Academic	Physics	advanced	Physics: centre of mass of two particles and of a system of particles	
+Research	AI Research	intermediate	AI Research Survey: A Survey on Mixture of Experts in Large Language Models (Cai et al., 2024)	https://arxiv.org/abs/2407.06204
+Technical	System Design	intermediate	System Design: detecting concurrent writes with version vectors	
+Academic	Maths	advanced	Maths: graphs and periodicity of trigonometric functions	
+Research	AI Research	intermediate	AI Research Paper: Emergent Abilities of Large Language Models (Wei et al., 2022)	https://arxiv.org/abs/2206.07682
+Technical	Machine Learning	intermediate	Machine Learning: Bernoulli and Multinomial Naive Bayes	
+Academic	Chemistry	advanced	Chemistry: enthalpies of atomisation, phase change, solution, hydration and ionisation	
+Research	AI Research	intermediate	AI Research Paper: Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification (He et al., 2015), He initialisation and PReLU	https://arxiv.org/abs/1502.01852
+Technical	Statistics	intermediate	Statistics: Fixing heteroscedasticity and autocorrelation	
+Academic	Physics	advanced	Physics: centre of mass of rigid bodies, rods, discs, semicircles and cones	
+Research	AI Research	intermediate	AI Research Survey: Survey of Vector Database Management Systems (Pan et al., 2023)	https://arxiv.org/abs/2310.14021
+Technical	System Design	intermediate	System Design: why shard, and sharding for multitenancy	
+Academic	Maths	advanced	Maths: addition and subtraction formulae	
+Research	AI Research	intermediate	AI Research Paper: Training Verifiers to Solve Math Word Problems (Cobbe et al., 2021), GSM8K and verifiers	https://arxiv.org/abs/2110.14168
+Technical	Machine Learning	intermediate	Machine Learning: Decision Trees — Mathematical Intuition	
+Academic	Chemistry	advanced	Chemistry: entropy and the second law, what makes a process spontaneous	
+Research	AI Research	intermediate	AI Research Paper: Inductive Representation Learning on Large Graphs (Hamilton et al., 2017), GraphSAGE	https://arxiv.org/abs/1706.02216
+Technical	Statistics	intermediate	Statistics: Contingency tables, odds ratio, relative risk	
+Academic	Physics	advanced	Physics: motion of the centre of mass, and explosions in mid-air	
+Research	AI Research	intermediate	AI Research Paper: Atlas: Few-shot Learning with Retrieval Augmented Language Models (Izacard et al., 2022)	https://arxiv.org/abs/2208.03299
+Technical	System Design	intermediate	System Design: sharding by key range vs hash, and consistent hashing	
+Academic	Maths	advanced	Maths: multiple and sub-multiple angle formulae	
+Research	AI Research	intermediate	AI Research Paper: Active Retrieval Augmented Generation (Jiang et al., 2023), FLARE	https://arxiv.org/abs/2305.06983
+Technical	Machine Learning	intermediate	Machine Learning: Entropy and Information Gain	
+Academic	Chemistry	advanced	Chemistry: Gibbs energy and spontaneity at different temperatures	
+Research	AI Research	intermediate	AI Research Survey: Towards Reasoning in Large Language Models: A Survey (Huang et al., 2022)	https://arxiv.org/abs/2212.10403
+Technical	Statistics	intermediate	Statistics: Fisher's exact test and McNemar's test	
+Academic	Physics	advanced	Physics: rotational kinematics, angular displacement, velocity and acceleration	
+Research	AI Research	intermediate	AI Research Paper: Asynchronous Methods for Deep Reinforcement Learning (Mnih et al., 2016), A3C	https://arxiv.org/abs/1602.01783
+Technical	System Design	intermediate	System Design: hot spots, skewed workloads and rebalancing shards	
+Academic	Maths	advanced	Maths: trigonometric identities and how to prove them	
+Research	AI Research	intermediate	AI Research Paper: Voyager: An Open-Ended Embodied Agent with Large Language Models (Wang et al., 2023)	https://arxiv.org/abs/2305.16291
+Technical	Machine Learning	intermediate	Machine Learning: Gini Impurity	
+Academic	Chemistry	advanced	Chemistry: standard Gibbs energy change and the equilibrium constant	
+Research	AI Research	intermediate	AI Research Paper: Learning representations by back-propagating errors (Rumelhart et al., 1986), backpropagation	https://doi.org/10.1038/323533a0
+Technical	Statistics	intermediate	Statistics: Experimental design: randomization, blocking, factorial designs	
+Academic	Physics	advanced	Physics: torque, the moment of a force	
+Research	AI Research	intermediate	AI Research Paper: Long Short-Term Memory (Hochreiter et al., 1997), LSTM	https://doi.org/10.1162/neco.1997.9.8.1735
+Technical	System Design	intermediate	System Design: request routing in sharded databases	
+Academic	Maths	advanced	Maths: general solutions of trigonometric equations	
+Research	AI Research	intermediate	AI Research Paper: Gradient-based learning applied to document recognition (LeCun et al., 1998), LeNet	https://doi.org/10.1109/5.726791
+Technical	Machine Learning	intermediate	Machine Learning: Tree Splitting and Pruning	
+Academic	Chemistry	advanced	Chemistry: types of solutions and Henry's law	
+Research	AI Research	intermediate	AI Research Survey: Deep learning (LeCun et al., 2015)	https://doi.org/10.1038/nature14539
+Technical	Statistics	intermediate	Statistics: Survey sampling, nonresponse, margin of error	
+Academic	Physics	advanced	Physics: moment of inertia and radius of gyration	
+Research	AI Research	intermediate	AI Research Paper: ImageNet classification with deep convolutional neural networks (Krizhevsky et al., 2012), AlexNet	https://doi.org/10.1145/3065386
+Technical	System Design	intermediate	System Design: local vs global secondary indexes	
+Academic	Maths	advanced	Maths: inverse trigonometric functions, principal values and graphs	
+Research	AI Research	intermediate	AI Research Paper: Highly accurate protein structure prediction with AlphaFold (Jumper et al., 2021), AlphaFold 2	https://doi.org/10.1038/s41586-021-03819-2
+Technical	Machine Learning	intermediate	Machine Learning: Support Vector Machines (SVM)	
+Academic	Chemistry	advanced	Chemistry: vapour pressure, Raoult's law, ideal and non-ideal solutions	
+Research	AI Research	intermediate	AI Research Paper: Mastering the game of Go with deep neural networks and tree search (Silver et al., 2016), AlphaGo	https://doi.org/10.1038/nature16961
+Technical	Statistics	intermediate	Statistics: Causal inference basics: potential outcomes	
+Academic	Physics	advanced	Physics: parallel and perpendicular axes theorems	
+Technical	System Design	intermediate	System Design: what a transaction is, ACID explained	
+Academic	Maths	advanced	Maths: properties of inverse trigonometric functions	
+Technical	Machine Learning	intermediate	Machine Learning: Kernel Trick and Nonlinear Classification	
+Academic	Chemistry	advanced	Chemistry: relative lowering of vapour pressure and elevation of boiling point	
+Technical	Statistics	intermediate	Statistics: Missing data	
+Academic	Physics	advanced	Physics: moment of inertia of rods, rings, discs, cylinders and spheres	
+Technical	System Design	intermediate	System Design: read committed, snapshot isolation and MVCC	
+Academic	Maths	advanced	Maths: the Cartesian plane, the distance formula and the section formula	
+Technical	Machine Learning	intermediate	Machine Learning: Classification Algorithm Comparison — When and Why to Choose Each	
+Academic	Chemistry	advanced	Chemistry: depression of freezing point and osmotic pressure	
+Technical	Statistics	intermediate	Statistics: Exploratory data analysis	
+Academic	Physics	advanced	Physics: rotation about a fixed axis, torque = I alpha and pulleys with mass	
+Technical	System Design	intermediate	System Design: lost updates, write skew and phantoms	
+Academic	Maths	advanced	Maths: locus and its equation, and shifting the origin	
+Technical	Machine Learning	intermediate	Machine Learning: What Is Ensemble Learning?	
+Academic	Chemistry	advanced	Chemistry: molar mass from colligative properties, abnormal molar mass and the van't Hoff factor	
+Technical	Statistics	intermediate	Statistics: Monte Carlo simulation	
+Academic	Physics	advanced	Physics: rotational kinetic energy, work and power in rotation	
+Technical	System Design	intermediate	System Design: serial execution and two-phase locking	
+Academic	Maths	advanced	Maths: slope, parallel and perpendicular lines, and intercepts	
+Technical	Machine Learning	intermediate	Machine Learning: Why Combining Models Works	
+Academic	Chemistry	advanced	Chemistry: dynamic equilibrium and equilibria in physical processes	
+Technical	Statistics	intermediate	Statistics: Common statistical fallacies	
+Academic	Physics	advanced	Physics: angular momentum of a particle and of a rigid body	
+Technical	System Design	intermediate	System Design: serializable snapshot isolation	
+Academic	Maths	advanced	Maths: the forms of the equation of a straight line	
+Technical	Machine Learning	intermediate	Machine Learning: Bagging vs Boosting vs Stacking	
+Academic	Chemistry	advanced	Chemistry: the law of chemical equilibrium, Kc and Kp	
+Technical	Statistics	intermediate	Statistics: Reading a research paper critically	
+Academic	Physics	advanced	Physics: conservation of angular momentum	
+Technical	System Design	intermediate	System Design: distributed transactions and two-phase commit	
+Academic	Maths	advanced	Maths: intersection of lines, the angle between two lines and concurrency	
+Technical	Machine Learning	intermediate	Machine Learning: Random Forest — Internal Working	
+Academic	Chemistry	advanced	Chemistry: the reaction quotient and which way a reaction goes	
+Technical	Statistics	intermediate	Statistics: Reporting results honestly	
+Academic	Physics	advanced	Physics: equilibrium of rigid bodies, ladders against walls and toppling	
+Technical	System Design	intermediate	System Design: exactly-once message processing	
+Academic	Maths	advanced	Maths: distance of a point from a line and between parallel lines	
+Technical	Machine Learning	intermediate	Machine Learning: Bootstrap Sampling and Feature Randomness	
+Academic	Chemistry	advanced	Chemistry: Le Chatelier's principle, concentration, pressure, temperature and catalysts	
+Technical	Statistics	intermediate	Statistics: A full worked analysis, start to finish	
+Academic	Physics	advanced	Physics: rolling without slipping, the velocity of every point and the kinetic energy	
+Technical	System Design	intermediate	System Design: partial failures, unreliable networks and the limits of TCP	
+Academic	Maths	advanced	Maths: lines through the intersection of two lines and the angle bisectors	
+Technical	Machine Learning	intermediate	Machine Learning: Extra Trees	
+Academic	Chemistry	advanced	Chemistry: acids and bases, the Arrhenius, Bronsted-Lowry and Lewis ideas	
+Technical	System Design	intermediate	System Design: fault detection, timeouts and unbounded delays	
+Academic	Physics	advanced	Physics: rolling down an incline, which wins, a ring, a cylinder or a sphere	
+Technical	Machine Learning	intermediate	Machine Learning: AdaBoost	
+Academic	Maths	advanced	Maths: centroid, orthocentre, circumcentre and incentre of a triangle	
+Technical	System Design	intermediate	System Design: unreliable clocks, monotonic vs time-of-day clocks and clock sync	
+Academic	Chemistry	advanced	Chemistry: ionisation of water and the pH scale	
+Technical	Machine Learning	intermediate	Machine Learning: Gradient Boosting	
+Academic	Physics	advanced	Physics: rolling with slipping, friction and when pure rolling begins	
+Technical	System Design	intermediate	System Design: process pauses, distributed locks, leases and fencing tokens	
+Academic	Maths	advanced	Maths: the equation of a circle, standard and general forms, and the diameter form	
+Technical	Machine Learning	intermediate	Machine Learning: XGBoost — Conceptual and Mathematical Intuition	
+Academic	Chemistry	advanced	Chemistry: weak acids and bases, Ka, Kb and multistage ionisation	
+Technical	System Design	intermediate	System Design: Byzantine faults and system models	
+Academic	Physics	advanced	Physics: collision of point masses with rigid bodies	
+Technical	Machine Learning	intermediate	Machine Learning: LightGBM and CatBoost — Core Ideas	
+Academic	Maths	advanced	Maths: where a line meets a circle	
+Technical	System Design	intermediate	System Design: formal methods and randomized testing (TLA+, Jepsen, chaos testing)	
+Academic	Chemistry	advanced	Chemistry: the common ion effect	
+Technical	Machine Learning	intermediate	Machine Learning: Stacking and Blending	
+Academic	Physics	advanced	Physics: linear and rotational motion compared side by side	
+Technical	System Design	intermediate	System Design: linearizability, the strongest consistency	
+Academic	Maths	advanced	Maths: tangents, normals and chords of a circle	
+Technical	Machine Learning	intermediate	Machine Learning: Ensemble Algorithm Comparison — When and Why to Choose Each	
+Academic	Chemistry	advanced	Chemistry: hydrolysis of salts and the pH of their solutions	
+Technical	System Design	intermediate	System Design: the CAP theorem and the cost of linearizability	
+Academic	Physics	advanced	Physics: Newton's universal law of gravitation and superposition	
+Technical	Machine Learning	intermediate	Machine Learning: What Is Clustering?	
+Academic	Maths	advanced	Maths: parametric equations of a circle	
+Technical	System Design	intermediate	System Design: ID generators and logical clocks, Lamport timestamps and Snowflake IDs	
+Academic	Chemistry	advanced	Chemistry: buffer solutions	
+Technical	Machine Learning	intermediate	Machine Learning: Similarity and Distance Metrics	
+Academic	Physics	advanced	Physics: acceleration due to gravity and how it changes with height and depth	
+Technical	System Design	intermediate	System Design: consensus with Raft and Paxos, and leader election	
+Academic	Maths	advanced	Maths: two circles, where they meet and the circle through their intersection	
+Technical	Machine Learning	intermediate	Machine Learning: Euclidean, Manhattan, Minkowski and Cosine Distance	
+Academic	Chemistry	advanced	Chemistry: solubility product and when a precipitate forms	
+Technical	System Design	intermediate	System Design: coordination services, ZooKeeper and etcd	
+Academic	Physics	advanced	Physics: gravitational field and gravitational potential, shells and spheres	
+Technical	Machine Learning	intermediate	Machine Learning: K-Means Clustering — Intuition and Geometry	
+Academic	Maths	advanced	Maths: conic sections as slices of a cone, and eccentricity	
+Technical	System Design	intermediate	System Design: batch processing with Unix tools	
+Academic	Chemistry	advanced	Chemistry: galvanic and electrolytic cells	
+Technical	Machine Learning	intermediate	Machine Learning: Centroids and Cluster Assignment	
+Academic	Physics	advanced	Physics: gravitational potential energy	
+Technical	System Design	intermediate	System Design: distributed filesystems, object stores and job orchestration	
+Academic	Maths	advanced	Maths: the parabola, focus, directrix and latus rectum	
+Technical	Machine Learning	intermediate	Machine Learning: K-Means Objective Function and Within-Cluster Sum of Squares	
+Academic	Chemistry	advanced	Chemistry: electrode potentials, the standard hydrogen electrode and the electrochemical series	
+Technical	System Design	intermediate	System Design: MapReduce and dataflow engines (Spark), shuffles, joins and grouping	
+Academic	Physics	advanced	Physics: Kepler's laws of planetary motion	
+Technical	Machine Learning	intermediate	Machine Learning: K-Means Optimization and Convergence	
+Academic	Maths	advanced	Maths: the ellipse, foci, directrices and eccentricity	
+Technical	System Design	intermediate	System Design: batch use cases, ETL, analytics, machine learning and serving derived data	
+Academic	Chemistry	advanced	Chemistry: the Nernst equation	
+Technical	Machine Learning	intermediate	Machine Learning: K-Means Initialization and K-Means++	
+Academic	Physics	advanced	Physics: satellites, orbital velocity, time period and energy	
+Technical	System Design	intermediate	System Design: messaging systems and log-based brokers, Kafka explained	
+Academic	Maths	advanced	Maths: the hyperbola, foci, directrices, eccentricity and asymptotes	
+Technical	Machine Learning	intermediate	Machine Learning: DBSCAN — Density-Based Clustering	
+Academic	Chemistry	advanced	Chemistry: cell potential, Gibbs energy and the equilibrium constant	
+Technical	System Design	intermediate	System Design: change data capture	
+Academic	Physics	advanced	Physics: escape velocity	
+Technical	Machine Learning	intermediate	Machine Learning: Epsilon, MinPts and Density Reachability	
+Academic	Maths	advanced	Maths: parametric equations of the parabola, ellipse and hyperbola	
+Technical	System Design	intermediate	System Design: state, streams and immutability	
+Academic	Chemistry	advanced	Chemistry: conductance, specific and molar conductivity and how they change with concentration	
+Technical	Machine Learning	intermediate	Machine Learning: Core Points, Border Points and Noise Points	
+Academic	Physics	advanced	Physics: geostationary orbits and weightlessness	
+Technical	System Design	intermediate	System Design: reasoning about time in streams, windows and watermarks	
+Academic	Maths	advanced	Maths: tangents and normals to the parabola, ellipse and hyperbola	
+Technical	Machine Learning	intermediate	Machine Learning: Hierarchical Clustering — Agglomerative and Divisive Approaches	
+Academic	Chemistry	advanced	Chemistry: Kohlrausch's law and its uses	
+Technical	System Design	intermediate	System Design: stream joins and fault tolerance in stream processing	
+Academic	Physics	advanced	Physics: stress, strain and Hooke's law, the stress-strain curve	
+Technical	Machine Learning	intermediate	Machine Learning: Linkage Methods: Single, Complete, Average and Ward	
+Academic	Maths	advanced	Maths: locus problems with conics	
+Technical	System Design	intermediate	System Design: data integration, combining batch and stream processing (Lambda vs Kappa)	
+Academic	Chemistry	advanced	Chemistry: Faraday's laws of electrolysis	
+Technical	Machine Learning	intermediate	Machine Learning: Dendrograms and Cluster Formation	
+Academic	Physics	advanced	Physics: Young's modulus, bulk modulus, modulus of rigidity and elastic energy	
+Technical	System Design	intermediate	System Design: unbundling the database and designing applications around dataflow	
+Academic	Maths	advanced	Maths: coordinates in space, distance and the section formula	
+Technical	Machine Learning	intermediate	Machine Learning: Gaussian Mixture Models (GMM)	
+Academic	Chemistry	advanced	Chemistry: batteries, the dry cell, the lead accumulator and fuel cells	
+Technical	System Design	intermediate	System Design: correctness, the end-to-end argument, constraints, timeliness vs integrity	
+Academic	Physics	advanced	Physics: pressure in a fluid column, Pascal's law and hydraulic lifts	
+Technical	Machine Learning	intermediate	Machine Learning: Gaussian Distributions and Mixture Components	
+Academic	Maths	advanced	Maths: direction cosines, direction ratios and the angle between two lines	
+Technical	System Design	intermediate	System Design: predictive analytics, bias, accountability and feedback loops	
+Academic	Chemistry	advanced	Chemistry: corrosion	
+Technical	Machine Learning	intermediate	Machine Learning: Expectation-Maximization (EM) Algorithm	
+Academic	Physics	advanced	Physics: buoyancy and Archimedes' principle	
+Technical	System Design	intermediate	System Design: privacy, tracking, consent and data protection laws	
+Academic	Maths	advanced	Maths: the equation of a line in space	
+Technical	Machine Learning	intermediate	Machine Learning: Soft Clustering vs Hard Clustering	
+Academic	Chemistry	advanced	Chemistry: rate of a reaction and what affects it	
+Technical	System Design	intermediate	System Design: circuit breakers, retries with exponential backoff and bulkheads	
+Academic	Physics	advanced	Physics: streamline and turbulent flow, critical velocity and the equation of continuity	
+Technical	Machine Learning	intermediate	Machine Learning: Clustering Algorithm Selection — K-Means vs DBSCAN vs Hierarchical Clustering vs GMM	
+Academic	Maths	advanced	Maths: skew lines and the shortest distance between them	
+Technical	System Design	intermediate	System Design: the saga pattern for transactions across microservices	
+Academic	Chemistry	advanced	Chemistry: rate law, order and molecularity	
+Technical	Machine Learning	intermediate	Machine Learning: Curse of Dimensionality	
+Academic	Physics	advanced	Physics: Bernoulli's principle and its applications, Venturi meter, Torricelli's law and wings	
+Technical	System Design	intermediate	System Design: observability, logs, metrics and distributed tracing	
+Academic	Maths	advanced	Maths: the equation of a plane	
+Technical	Machine Learning	intermediate	Machine Learning: Feature Selection vs Feature Extraction	
+Academic	Chemistry	advanced	Chemistry: zero-order reactions, the integrated rate law and half-life	
+Technical	System Design	intermediate	System Design: deployments, blue-green, canary releases and feature flags	
+Academic	Physics	advanced	Physics: viscosity, Stokes' law and terminal velocity	
+Technical	Machine Learning	intermediate	Machine Learning: Principal Component Analysis (PCA)	
+Academic	Maths	advanced	Maths: distance of a point from a plane, and angles between planes and between a line and a plane	
+Technical	System Design	intermediate	System Design: containers and Kubernetes for system design	
+Academic	Chemistry	advanced	Chemistry: first-order reactions, the integrated rate law and half-life	
+Technical	Machine Learning	intermediate	Machine Learning: Covariance Matrix and Principal Components	
+Academic	Physics	advanced	Physics: surface tension and surface energy	
+Technical	System Design	intermediate	System Design: authentication and authorization, sessions, OAuth 2.0 and JWT	
+Academic	Maths	advanced	Maths: coplanar lines	
+Technical	Machine Learning	intermediate	Machine Learning: Explained Variance and Scree Plots	
+Academic	Chemistry	advanced	Chemistry: temperature and rate, the Arrhenius equation and activation energy	
+Technical	System Design	intermediate	System Design: geospatial indexing, geohash and quadtrees	
+Academic	Physics	advanced	Physics: angle of contact and excess pressure inside drops and bubbles	
+Technical	Machine Learning	intermediate	Machine Learning: Singular Value Decomposition (SVD)	
+Academic	Maths	advanced	Maths: vectors and scalars, adding vectors and their components in 2D and 3D	
+Technical	System Design	intermediate	System Design: design a URL shortener	
+Academic	Chemistry	advanced	Chemistry: collision theory of reactions	
+Technical	Machine Learning	intermediate	Machine Learning: Linear Discriminant Analysis (LDA)	
+Academic	Physics	advanced	Physics: capillary rise	
+Technical	System Design	intermediate	System Design: design a distributed key-value store	
+Academic	Maths	advanced	Maths: the dot product and what it means geometrically	
+Technical	Machine Learning	intermediate	Machine Learning: t-SNE	
+Academic	Chemistry	advanced	Chemistry: catalysis, homogeneous, heterogeneous and enzyme catalysis	
+Technical	System Design	intermediate	System Design: design a chat application like WhatsApp	
+Academic	Physics	advanced	Physics: temperature, thermal equilibrium and the zeroth law	
+Technical	Machine Learning	intermediate	Machine Learning: UMAP	
+Academic	Maths	advanced	Maths: the cross product and what it means geometrically	
+Technical	System Design	intermediate	System Design: design a notification system	
+Academic	Chemistry	advanced	Chemistry: adsorption, physisorption and chemisorption, and the Freundlich isotherm	
+Technical	Machine Learning	intermediate	Machine Learning: Dimensionality Reduction Algorithm Comparison — When and Why to Choose Each	
+Academic	Physics	advanced	Physics: thermal expansion of solids, liquids and gases	
+Technical	System Design	intermediate	System Design: design a web crawler	
+Academic	Maths	advanced	Maths: the scalar and vector triple products	
+Technical	Machine Learning	intermediate	Machine Learning: What Is Feature Engineering?	
+Academic	Chemistry	advanced	Chemistry: colloids, their types, preparation and properties	
+Technical	System Design	intermediate	System Design: design search autocomplete (typeahead)	
+Academic	Physics	advanced	Physics: specific heat capacity and calorimetry, the method of mixtures	
+Technical	Machine Learning	intermediate	Machine Learning: Numerical Feature Transformation	
+Academic	Maths	advanced	Maths: the limit of a function, left and right limits	
+Technical	System Design	intermediate	System Design: design a video streaming platform like YouTube	
+Academic	Chemistry	advanced	Chemistry: emulsions, surfactants and micelles	
+Technical	Machine Learning	intermediate	Machine Learning: Logarithmic and Power Transformations	
+Academic	Physics	advanced	Physics: change of state and latent heat	
+Technical	System Design	intermediate	System Design: design a file sync service like Dropbox	
+Academic	Maths	advanced	Maths: standard limits and the algebra of limits	
+Technical	Machine Learning	intermediate	Machine Learning: Binning and Discretization	
+Academic	Chemistry	advanced	Chemistry: hydrogen, its position, isotopes, preparation and hydrides	
+Technical	System Design	intermediate	System Design: design a ride-sharing service like Uber	
+Academic	Physics	advanced	Physics: heat conduction in one dimension and thermal resistance	
+Technical	Machine Learning	intermediate	Machine Learning: Interaction and Polynomial Features	
+Academic	Maths	advanced	Maths: limits of the forms 0/0, infinity/infinity and 1^infinity	
+Technical	System Design	intermediate	System Design: design a proximity service (nearby places)	
+Academic	Chemistry	advanced	Chemistry: water, heavy water and hydrogen peroxide	
+Technical	Machine Learning	intermediate	Machine Learning: Categorical Feature Engineering	
+Academic	Physics	advanced	Physics: convection and radiation, the basics	
+Technical	System Design	intermediate	System Design: design a distributed message queue	
+Academic	Maths	advanced	Maths: L'Hospital's rule	
+Technical	Machine Learning	intermediate	Machine Learning: Filter Methods for Feature Selection	
+Academic	Chemistry	advanced	Chemistry: the alkali metals and their solutions in liquid ammonia	
+Technical	System Design	intermediate	System Design: design a metrics monitoring and alerting system	
+Academic	Physics	advanced	Physics: Newton's law of cooling	
+Technical	Machine Learning	intermediate	Machine Learning: Wrapper Methods for Feature Selection	
+Academic	Maths	advanced	Maths: continuity, and continuity of composite functions	
+Technical	System Design	intermediate	System Design: design a payment system	
+Academic	Chemistry	advanced	Chemistry: the alkaline earth metals and the odd behaviour of lithium and beryllium	
+Technical	Machine Learning	intermediate	Machine Learning: Embedded Methods for Feature Selection	
+Academic	Physics	advanced	Physics: blackbody radiation, absorptive and emissive powers and Kirchhoff's law	
+Technical	System Design	intermediate	System Design: design a hotel reservation system	
+Academic	Maths	advanced	Maths: the intermediate value property	
+Technical	Machine Learning	intermediate	Machine Learning: Multicollinearity and Variance Inflation Factor (VIF)	
+Academic	Chemistry	advanced	Chemistry: compounds of sodium, the carbonate, chloride, hydroxide and bicarbonate	
+Technical	System Design	intermediate	System Design: design a real-time gaming leaderboard	
+Academic	Physics	advanced	Physics: Stefan's law and Wien's displacement law	
+Technical	Machine Learning	intermediate	Machine Learning: Feature Importance and Permutation Importance	
+Academic	Maths	advanced	Maths: differentiability and how it differs from continuity	
+Technical	System Design	intermediate	System Design: design a stock exchange	
+Academic	Chemistry	advanced	Chemistry: compounds of calcium, the oxide, hydroxide, carbonate and sulphate	
+Technical	Machine Learning	intermediate	Machine Learning: Feature Engineering and Selection Methods — When and Why to Choose Each	
+Academic	Physics	advanced	Physics: the ideal gas laws and the equation of state	
+Technical	Machine Learning	intermediate	Machine Learning: Training Error vs Generalization Error	
+Academic	Maths	advanced	Maths: the derivative from first principles and what it means geometrically	
+Technical	Machine Learning	intermediate	Machine Learning: Cross-Validation	
+Academic	Chemistry	advanced	Chemistry: p-block trends and why the first element of each group is different	
+Technical	Machine Learning	intermediate	Machine Learning: K-Fold and Stratified K-Fold	
+Academic	Physics	advanced	Physics: kinetic theory of gases, how molecules make pressure	
+Technical	Machine Learning	intermediate	Machine Learning: Leave-One-Out Cross-Validation	
+Academic	Maths	advanced	Maths: sum, product, quotient and chain rules	
+Technical	Machine Learning	intermediate	Machine Learning: Confusion Matrix	
+Academic	Chemistry	advanced	Chemistry: group 13, boron, borax, boric acid, diborane and alums	
+Technical	Machine Learning	intermediate	Machine Learning: Accuracy, Precision, Recall and F1-Score	
+Academic	Physics	advanced	Physics: kinetic meaning of temperature and the RMS speed of molecules	
+Technical	Machine Learning	intermediate	Machine Learning: Specificity and Sensitivity	
+Academic	Maths	advanced	Maths: derivatives of trigonometric, inverse trigonometric, exponential and logarithmic functions	
+Technical	Machine Learning	intermediate	Machine Learning: ROC Curve and AUC	
+Academic	Chemistry	advanced	Chemistry: group 14, allotropes of carbon, its oxides, silicones, silicates and zeolites	
+Technical	Machine Learning	intermediate	Machine Learning: Precision-Recall Curve	
+Academic	Physics	advanced	Physics: degrees of freedom, equipartition of energy and Cv and Cp of gases	
+Technical	Machine Learning	intermediate	Machine Learning: Regression Evaluation Metrics	
+Academic	Maths	advanced	Maths: implicit, parametric and logarithmic differentiation	
+Technical	Machine Learning	intermediate	Machine Learning: Hyperparameter Tuning	
+Academic	Chemistry	advanced	Chemistry: group 15, nitrogen, ammonia, nitric acid and the oxides of nitrogen	
+Technical	Machine Learning	intermediate	Machine Learning: Grid Search and Random Search	
+Academic	Physics	advanced	Physics: mean free path and Avogadro's number	
+Technical	Machine Learning	intermediate	Machine Learning: Bayesian Optimization	
+Academic	Maths	advanced	Maths: second-order derivatives	
+Technical	Machine Learning	intermediate	Machine Learning: Model Calibration and Threshold Selection	
+Academic	Chemistry	advanced	Chemistry: group 15, phosphorus, phosphine, its chlorides and oxoacids	
+Technical	Machine Learning	intermediate	Machine Learning: Evaluation and Optimization Methods — When and Why to Choose Each	
+Academic	Physics	advanced	Physics: heat, work and internal energy, the first law of thermodynamics	
+Technical	Machine Learning	intermediate	Machine Learning: Bayesian Machine Learning	
+Academic	Maths	advanced	Maths: derivatives as rates of change	
+Technical	Machine Learning	intermediate	Machine Learning: Maximum Likelihood Estimation	
+Academic	Chemistry	advanced	Chemistry: group 16, oxygen, ozone, sulphur, sulphur dioxide, sulphuric acid and oxoacids	
+Technical	Machine Learning	intermediate	Machine Learning: Maximum A Posteriori Estimation	
+Academic	Physics	advanced	Physics: work done by a gas and reading PV diagrams	
+Technical	Machine Learning	intermediate	Machine Learning: Bayesian Inference	
+Academic	Maths	advanced	Maths: tangents and normals to curves	
+Technical	Machine Learning	intermediate	Machine Learning: Gaussian Processes	
+Academic	Chemistry	advanced	Chemistry: group 17, chlorine, hydrogen chloride, interhalogens, oxoacids and bleaching powder	
+Technical	Machine Learning	intermediate	Machine Learning: Expectation-Maximization Beyond GMM	
+Academic	Physics	advanced	Physics: isothermal, isobaric and isochoric processes	
+Technical	Machine Learning	intermediate	Machine Learning: Hidden Markov Models	
+Academic	Maths	advanced	Maths: increasing and decreasing functions	
+Technical	Machine Learning	intermediate	Machine Learning: Markov Chains	
+Academic	Chemistry	advanced	Chemistry: group 18, the noble gases and the compounds of xenon	
+Technical	Machine Learning	intermediate	Machine Learning: Active Learning	
+Academic	Physics	advanced	Physics: adiabatic processes, PV^gamma and the bulk modulus of gases	
+Technical	Machine Learning	intermediate	Machine Learning: Semi-Supervised Learning	
+Academic	Maths	advanced	Maths: maxima and minima, the first and second derivative tests	
+Technical	Machine Learning	intermediate	Machine Learning: Self-Supervised Learning — Classical ML Perspective	
+Academic	Chemistry	advanced	Chemistry: transition elements, their configurations and general trends	
+Technical	Machine Learning	intermediate	Machine Learning: Anomaly Detection	
+Academic	Physics	advanced	Physics: the second law of thermodynamics, reversible and irreversible processes	
+Technical	Machine Learning	intermediate	Machine Learning: Isolation Forest	
+Academic	Maths	advanced	Maths: optimisation word problems	
+Technical	Machine Learning	intermediate	Machine Learning: One-Class SVM	
+Academic	Chemistry	advanced	Chemistry: transition metals, oxidation states, colour, magnetism and catalysis	
+Technical	Machine Learning	intermediate	Machine Learning: Local Outlier Factor (LOF)	
+Academic	Physics	advanced	Physics: heat engines and the Carnot engine's efficiency	
+Technical	Machine Learning	intermediate	Machine Learning: Advanced ML Algorithm Comparison — When and Why to Choose Each	
+Academic	Maths	advanced	Maths: Rolle's theorem and Lagrange's mean value theorem, and what they mean on a graph	
+Technical	Machine Learning	intermediate	Machine Learning: Explainable AI (XAI)	
+Academic	Chemistry	advanced	Chemistry: interstitial compounds and alloys	
+Technical	Machine Learning	intermediate	Machine Learning: Feature Importance	
+Academic	Physics	advanced	Physics: periodic motion, time period, frequency and displacement as a function of time	
+Technical	Machine Learning	intermediate	Machine Learning: SHAP	
+Academic	Maths	advanced	Maths: integration as anti-differentiation and the standard integrals	
+Technical	Machine Learning	intermediate	Machine Learning: LIME	
+Academic	Chemistry	advanced	Chemistry: potassium dichromate and potassium permanganate	
+Technical	Machine Learning	intermediate	Machine Learning: Model Interpretability vs Explainability	
+Academic	Physics	advanced	Physics: simple harmonic motion, its equation and phase	
+Technical	Machine Learning	intermediate	Machine Learning: Fairness and Bias in Machine Learning	
+Academic	Maths	advanced	Maths: integration by substitution	
+Technical	Machine Learning	intermediate	Machine Learning: Privacy and Data Protection	
+Academic	Chemistry	advanced	Chemistry: lanthanoids, actinoids and the lanthanoid contraction	
+Technical	Machine Learning	intermediate	Machine Learning: Concept Drift and Data Drift	
+Academic	Physics	advanced	Physics: energy in simple harmonic motion	
+Technical	Machine Learning	intermediate	Machine Learning: Model Monitoring and Model Degradation	
+Academic	Maths	advanced	Maths: integration using trigonometric identities	
+Technical	Machine Learning	intermediate	Machine Learning: ML Lifecycle and MLOps — Conceptual Understanding	
+Academic	Chemistry	advanced	Chemistry: Werner's theory, ligands, coordination number, denticity and chelation	
+Technical	Machine Learning	intermediate	Machine Learning: Converting Business Problems into ML Problems	
+Academic	Physics	advanced	Physics: spring-mass systems, springs in series, in parallel and hanging vertically	
+Technical	Machine Learning	intermediate	Machine Learning: Choosing Evaluation Metrics Based on Business Objectives	
+Academic	Maths	advanced	Maths: special integrals, 1/(x^2 + a^2), 1/sqrt(a^2 - x^2) and their relatives	
+Academic	Chemistry	advanced	Chemistry: naming coordination compounds	
+Academic	Physics	advanced	Physics: the simple pendulum, deriving its time period	
+Academic	Maths	advanced	Maths: integration by parts	
+Academic	Chemistry	advanced	Chemistry: isomerism in coordination compounds	
+Academic	Physics	advanced	Physics: angular simple harmonic motion, the physical pendulum and the torsion pendulum	
+Academic	Maths	advanced	Maths: integration by partial fractions	
+Academic	Chemistry	advanced	Chemistry: valence bond theory of complexes, hybridisation and geometry	
+Academic	Physics	advanced	Physics: damped oscillations	
+Academic	Maths	advanced	Maths: the definite integral as the limit of a sum	
+Academic	Chemistry	advanced	Chemistry: crystal field theory, octahedral and tetrahedral splitting	
+Academic	Physics	advanced	Physics: forced oscillations and resonance	
+Academic	Maths	advanced	Maths: the fundamental theorem of calculus	
+Academic	Chemistry	advanced	Chemistry: colour, spin-only magnetism and the spectrochemical series	
+Academic	Physics	advanced	Physics: wave motion, transverse and longitudinal waves	
+Academic	Maths	advanced	Maths: properties of definite integrals and the tricks they allow	
+Academic	Chemistry	advanced	Chemistry: metal carbonyls and the stability of complexes	
+Academic	Physics	advanced	Physics: the progressive wave equation and its displacement relation	
+Academic	Maths	advanced	Maths: area under a curve and area between two curves	
+Academic	Chemistry	advanced	Chemistry: uses of coordination compounds in analysis, metallurgy and living things	
+Academic	Physics	advanced	Physics: speed of waves on a string and the speed of sound in gases	
+Academic	Maths	advanced	Maths: differential equations, order and degree, and forming them	
+Academic	Chemistry	advanced	Chemistry: ores and their concentration	
+Academic	Physics	advanced	Physics: superposition and reflection of waves at fixed and free ends	
+Academic	Maths	advanced	Maths: solving by separating the variables	
+Academic	Chemistry	advanced	Chemistry: extracting iron, copper and zinc, the thermodynamics of reduction	
+Academic	Physics	advanced	Physics: standing waves on strings, fundamental mode and harmonics	
+Academic	Maths	advanced	Maths: homogeneous differential equations	
+Academic	Chemistry	advanced	Chemistry: extracting aluminium by electrolysis, the cyanide process for silver and gold, and refining	
+Academic	Physics	advanced	Physics: standing waves in organ pipes, open and closed	
+Academic	Maths	advanced	Maths: linear first-order differential equations, dy/dx + Py = Q	
+Academic	Chemistry	advanced	Chemistry: air pollution, smog, ozone depletion and the greenhouse effect	
+Academic	Physics	advanced	Physics: beats	
+Academic	Maths	advanced	Maths: mean, median and mode of grouped and ungrouped data	
+Academic	Chemistry	advanced	Chemistry: water and soil pollution, industrial waste and green chemistry	
+Academic	Physics	advanced	Physics: the Doppler effect in sound	
+Academic	Maths	advanced	Maths: mean deviation	
+Academic	Chemistry	advanced	Chemistry: tetravalency of carbon, hybridisation, sigma and pi bonds and shapes	
+Academic	Physics	advanced	Physics: electric charge, conservation, quantisation and charging	
+Academic	Maths	advanced	Maths: variance and standard deviation, and comparing data with the same mean	
+Academic	Chemistry	advanced	Chemistry: functional groups and homologous series	
+Academic	Physics	advanced	Physics: Coulomb's law and the superposition of forces	
+Academic	Maths	advanced	Maths: random experiments, sample spaces and types of events	
+Academic	Chemistry	advanced	Chemistry: IUPAC naming of hydrocarbons, including cyclic ones	
+Academic	Physics	advanced	Physics: continuous charge distributions, the field of a charged rod and ring	
+Academic	Maths	advanced	Maths: the addition rule and probability by counting	
+Academic	Chemistry	advanced	Chemistry: IUPAC naming of compounds with functional groups	
+Academic	Physics	advanced	Physics: electric field and electric field lines	
+Academic	Maths	advanced	Maths: conditional probability and the multiplication rule	
+Academic	Chemistry	advanced	Chemistry: purification, crystallisation, sublimation, distillation and extraction	
+Academic	Physics	advanced	Physics: the electric dipole and its field	
+Academic	Maths	advanced	Maths: independent events	
+Academic	Chemistry	advanced	Chemistry: chromatography	
+Academic	Physics	advanced	Physics: a dipole in a uniform electric field, torque and potential energy	
+Academic	Maths	advanced	Maths: total probability and Bayes' theorem	
+Academic	Chemistry	advanced	Chemistry: detecting nitrogen, sulphur, phosphorus and halogens in organic compounds	
+Academic	Physics	advanced	Physics: electric flux and Gauss's law	
+Academic	Maths	advanced	Maths: random variables, probability distributions, mean and variance	
+Academic	Chemistry	advanced	Chemistry: estimating carbon, hydrogen, nitrogen and halogens, and finding the formula	
+Academic	Physics	advanced	Physics: Gauss's law applied, a long wire, a plane sheet and a spherical shell	
+Academic	Maths	advanced	Maths: Euler's identity, e^(i pi) + 1 = 0	
+Academic	Chemistry	advanced	Chemistry: structural isomerism	
+Academic	Physics	advanced	Physics: electric potential and potential difference	
+Academic	Maths	advanced	Maths: why some infinities are bigger than others	
+Academic	Chemistry	advanced	Chemistry: geometrical isomerism	
+Academic	Physics	advanced	Physics: potential of point charges, dipoles and systems, and E = -dV/dr	
+Academic	Maths	advanced	Maths: prime numbers and the Riemann hypothesis	
+Academic	Chemistry	advanced	Chemistry: optical isomerism, chirality, enantiomers, diastereomers and meso compounds	
+Academic	Physics	advanced	Physics: equipotential surfaces	
+Academic	Maths	advanced	Maths: the Monty Hall problem	
+Academic	Chemistry	advanced	Chemistry: bond fission, free radicals, carbocations and carbanions and their stability	
+Academic	Physics	advanced	Physics: electrostatic potential energy of a system of charges	
+Academic	Maths	advanced	Maths: Fourier series, building any wave from sine waves	
+Academic	Chemistry	advanced	Chemistry: electrophiles, nucleophiles and the types of organic reactions	
+Academic	Physics	advanced	Physics: conductors in electrostatic fields, charges on the surface and shielding	
+Academic	Maths	advanced	Maths: eigenvalues and eigenvectors	
+Academic	Chemistry	advanced	Chemistry: inductive and electromeric effects	
+Academic	Physics	advanced	Physics: dielectrics and electric polarisation	
+Academic	Maths	advanced	Maths: the golden ratio and the Fibonacci sequence	
+Academic	Chemistry	advanced	Chemistry: resonance and hyperconjugation	
+Academic	Physics	advanced	Physics: capacitors and capacitance, the parallel plate capacitor	
+Academic	Maths	advanced	Maths: Godel's incompleteness theorems	
+Academic	Chemistry	advanced	Chemistry: aromaticity	
+Academic	Physics	advanced	Physics: capacitors with dielectrics, fully and partly filled	
+Academic	Chemistry	advanced	Chemistry: acidity and basicity of organic compounds	
+Academic	Physics	advanced	Physics: capacitors in series and in parallel, and capacitor networks	
+Academic	Chemistry	advanced	Chemistry: alkanes, their properties, the effect of branching and how they are made	
+Academic	Physics	advanced	Physics: energy stored in a capacitor and the energy lost when capacitors share charge	
+Academic	Chemistry	advanced	Chemistry: conformations of ethane and butane, Newman and Sawhorse projections	
+Academic	Physics	advanced	Physics: electric current, drift velocity and mobility	
+Academic	Chemistry	advanced	Chemistry: free radical halogenation of alkanes	
+Academic	Physics	advanced	Physics: Ohm's law, resistance and resistivity, ohmic and non-ohmic conductors	
+Academic	Chemistry	advanced	Chemistry: alkenes, geometrical isomerism and preparation by elimination	
+Academic	Physics	advanced	Physics: how resistance changes with temperature	
+Academic	Chemistry	advanced	Chemistry: electrophilic addition to alkenes, Markovnikov's rule and carbocation rearrangement	
+Academic	Physics	advanced	Physics: resistors in series and in parallel, and symmetric networks	
+Academic	Chemistry	advanced	Chemistry: the peroxide effect, hydration, ozonolysis and oxidation by KMnO4	
+Academic	Physics	advanced	Physics: emf, internal resistance and cells in series and in parallel	
+Academic	Chemistry	advanced	Chemistry: alkynes, their acidity, metal acetylides and addition reactions	
+Academic	Physics	advanced	Physics: electrical energy, power and the heating effect of current	
+Academic	Chemistry	advanced	Chemistry: polymerisation of alkenes and alkynes	
+Academic	Physics	advanced	Physics: Kirchhoff's laws and solving circuits step by step	
+Academic	Chemistry	advanced	Chemistry: benzene, its structure and the mechanism of electrophilic substitution	
+Academic	Physics	advanced	Physics: the Wheatstone bridge and the metre bridge	
+Academic	Chemistry	advanced	Chemistry: halogenation, nitration, sulphonation and Friedel-Crafts reactions	
+Academic	Physics	advanced	Physics: RC circuits, charging and discharging a capacitor	
+Academic	Chemistry	advanced	Chemistry: directing effects of substituents on benzene	
+Academic	Physics	advanced	Physics: magnetic force on a moving charge, the Lorentz force	
+Academic	Chemistry	advanced	Chemistry: the carbon-halogen bond and how haloalkanes are made	
+Academic	Physics	advanced	Physics: charges moving in a magnetic field, circles and helices	
+Academic	Chemistry	advanced	Chemistry: SN1 and SN2 reactions	
+Academic	Physics	advanced	Physics: crossed electric and magnetic fields, the velocity selector and the cyclotron	
+Academic	Chemistry	advanced	Chemistry: stereochemistry of substitution, inversion and racemisation	
+Academic	Physics	advanced	Physics: force on a current-carrying wire in a magnetic field	
+Academic	Chemistry	advanced	Chemistry: Grignard reagents	
+Academic	Physics	advanced	Physics: the Biot-Savart law and the field of a straight wire	
+Academic	Chemistry	advanced	Chemistry: haloarenes, nucleophilic aromatic substitution and the Wurtz-Fittig reaction	
+Academic	Physics	advanced	Physics: magnetic field on the axis of a circular loop	
+Academic	Chemistry	advanced	Chemistry: chloroform, iodoform, freons and DDT, their uses and their harm	
+Academic	Physics	advanced	Physics: Ampere's law, a long straight wire and a solenoid	
+Academic	Chemistry	advanced	Chemistry: alcohols, how to tell primary, secondary and tertiary apart	
+Academic	Physics	advanced	Physics: force between parallel currents and the definition of the ampere	
+Academic	Chemistry	advanced	Chemistry: reactions of alcohols with sodium, phosphorus halides and thionyl chloride, and esterification	
+Academic	Physics	advanced	Physics: a current loop as a magnetic dipole, torque on a loop	
+Academic	Chemistry	advanced	Chemistry: dehydration of alcohols and its mechanism	
+Academic	Physics	advanced	Physics: the moving coil galvanometer and converting it to an ammeter and a voltmeter	
+Academic	Chemistry	advanced	Chemistry: oxidation of alcohols to aldehydes, ketones and acids	
+Academic	Physics	advanced	Physics: the bar magnet as an equivalent solenoid and the field of a magnetic dipole	
+Academic	Chemistry	advanced	Chemistry: phenols, how they are made and why they are acidic	
+Academic	Physics	advanced	Physics: diamagnetism, paramagnetism and ferromagnetism, and the effect of temperature	
+Academic	Chemistry	advanced	Chemistry: reactions of phenol, ring substitution, Reimer-Tiemann, Kolbe and making aspirin	
+Academic	Physics	advanced	Physics: magnetic flux and Faraday's law of induction	
+Academic	Chemistry	advanced	Chemistry: ethers, Williamson synthesis and cleaving the C-O bond	
+Academic	Physics	advanced	Physics: Lenz's law and energy conservation	
+Academic	Chemistry	advanced	Chemistry: the carbonyl group and how aldehydes and ketones are made	
+Academic	Physics	advanced	Physics: motional emf, a rod sliding on rails	
+Academic	Chemistry	advanced	Chemistry: nucleophilic addition to the carbonyl group	
+Academic	Physics	advanced	Physics: eddy currents	
+Academic	Chemistry	advanced	Chemistry: oximes, hydrazones and tests that tell aldehydes from ketones	
+Academic	Physics	advanced	Physics: self inductance and the energy stored in an inductor	
+Academic	Chemistry	advanced	Chemistry: reducing carbonyls, Clemmensen and Wolff-Kishner reductions	
+Academic	Physics	advanced	Physics: mutual inductance	
+Academic	Chemistry	advanced	Chemistry: the acidic alpha hydrogen and aldol condensation	
+Academic	Physics	advanced	Physics: LR circuits, how current grows and decays	
+Academic	Chemistry	advanced	Chemistry: the Cannizzaro and haloform reactions	
+Academic	Physics	advanced	Physics: LC oscillations	
+Academic	Chemistry	advanced	Chemistry: carboxylic acids and what decides their strength	
+Academic	Physics	advanced	Physics: alternating current, peak and RMS values	
+Academic	Chemistry	advanced	Chemistry: making carboxylic acids and turning them into esters, acid chlorides and amides	
+Academic	Physics	advanced	Physics: AC through a resistor, an inductor and a capacitor, reactance and phasors	
+Academic	Chemistry	advanced	Chemistry: amines, their classes, structure and basic strength	
+Academic	Physics	advanced	Physics: the series LCR circuit, impedance and resonance	
+Academic	Chemistry	advanced	Chemistry: making amines, reduction, Gabriel synthesis and Hoffmann bromamide degradation	
+Academic	Physics	advanced	Physics: power in AC circuits, power factor and wattless current	
+Academic	Chemistry	advanced	Chemistry: reactions of amines, alkylation, acylation, carbylamine and Hinsberg tests	
+Academic	Physics	advanced	Physics: the AC generator	
+Academic	Chemistry	advanced	Chemistry: diazonium salts, Sandmeyer reactions and azo coupling	
+Academic	Physics	advanced	Physics: the transformer	
+Academic	Chemistry	advanced	Chemistry: carbohydrates, glucose and fructose	
+Academic	Physics	advanced	Physics: displacement current	
+Academic	Chemistry	advanced	Chemistry: disaccharides, glycosidic links and anomers	
+Academic	Physics	advanced	Physics: electromagnetic waves and their transverse nature	
+Academic	Chemistry	advanced	Chemistry: amino acids and the peptide bond	
+Academic	Physics	advanced	Physics: the electromagnetic spectrum, from radio waves to gamma rays, and their uses	
+Academic	Chemistry	advanced	Chemistry: protein structure, denaturation and enzymes	
+Academic	Physics	advanced	Physics: reflection of light and plane mirrors	
+Academic	Chemistry	advanced	Chemistry: nucleic acids, the chemistry of DNA and RNA	
+Academic	Physics	advanced	Physics: spherical mirrors, the mirror formula and magnification	
+Academic	Chemistry	advanced	Chemistry: vitamins and hormones	
+Academic	Physics	advanced	Physics: refraction, Snell's law and apparent depth	
+Academic	Chemistry	advanced	Chemistry: addition and condensation polymers, homopolymers and copolymers	
+Academic	Physics	advanced	Physics: total internal reflection, critical angle and optical fibres	
+Academic	Chemistry	advanced	Chemistry: everyday polymers, rubber, nylon, Teflon, Bakelite, PVC and biodegradable plastics	
+Academic	Physics	advanced	Physics: refraction at a spherical surface	
+Academic	Chemistry	advanced	Chemistry: how medicines work, antacids, antihistamines, analgesics and antimicrobials	
+Academic	Physics	advanced	Physics: thin lenses, the lens maker's formula and the lens formula	
+Academic	Chemistry	advanced	Chemistry: soaps, detergents and artificial sweeteners	
+Academic	Physics	advanced	Physics: power of a lens and thin lenses in contact	
+Academic	Chemistry	advanced	Chemistry: salt analysis, finding the cation	
+Academic	Physics	advanced	Physics: combinations of mirrors and lenses and the silvered lens	
+Academic	Chemistry	advanced	Chemistry: salt analysis, finding the anion	
+Academic	Physics	advanced	Physics: refraction through a prism and the angle of minimum deviation	
+Academic	Chemistry	advanced	Chemistry: detecting functional groups, hydroxyl, carbonyl, carboxyl, amino and nitro	
+Academic	Physics	advanced	Physics: dispersion of light by a prism	
+Academic	Chemistry	advanced	Chemistry: redox titrations, oxalic acid and Mohr's salt against KMnO4, and indicators	
+Academic	Physics	advanced	Physics: the simple and compound microscope and their magnifying power	
+Academic	Chemistry	advanced	Chemistry: lab preparations, Mohr's salt, potash alum, acetanilide, p-nitroacetanilide, aniline yellow and iodoform	
+Academic	Physics	advanced	Physics: refracting and reflecting telescopes and their magnifying power	
+Academic	Chemistry	advanced	Chemistry: lab experiments on enthalpy of solution and neutralisation, sols and reaction rates	
+Academic	Physics	advanced	Physics: wavefronts and Huygens' principle, reflection and refraction explained	
+Academic	Chemistry	advanced	Chemistry: how a lithium-ion battery works	
+Academic	Physics	advanced	Physics: interference of light and coherent sources	
+Academic	Chemistry	advanced	Chemistry: why fireworks burn in different colours	
+Academic	Physics	advanced	Physics: Young's double slit experiment and fringe width	
+Academic	Chemistry	advanced	Chemistry: the Maillard reaction, the chemistry of browning food	
+Academic	Physics	advanced	Physics: Young's double slit, intensity, a glass slab in one path and white light fringes	
+Academic	Chemistry	advanced	Chemistry: how a catalytic converter cleans car exhaust	
+Academic	Physics	advanced	Physics: diffraction at a single slit and the width of the central maximum	
+Academic	Chemistry	advanced	Chemistry: why ice floats, the strange chemistry of water	
+Academic	Physics	advanced	Physics: polarisation, Brewster's law and Polaroids	
+Academic	Chemistry	advanced	Chemistry: mirror-image molecules, why one form heals and the other harms	
+Academic	Physics	advanced	Physics: the photoelectric effect, Hertz's and Lenard's observations	
+Academic	Chemistry	advanced	Chemistry: graphene, buckyballs and carbon nanotubes	
+Academic	Physics	advanced	Physics: Einstein's photoelectric equation and stopping potential	
+Academic	Chemistry	advanced	Chemistry: green hydrogen and capturing carbon dioxide	
+Academic	Physics	advanced	Physics: matter waves and the de Broglie wavelength	
+Academic	Physics	advanced	Physics: alpha particle scattering and Rutherford's model of the atom	
+Academic	Physics	advanced	Physics: Bohr's model of hydrogen-like atoms, radii, speeds and energies	
+Academic	Physics	advanced	Physics: the hydrogen spectrum and its spectral series	
+Academic	Physics	advanced	Physics: X-rays, continuous and characteristic spectra and Moseley's law	
+Academic	Physics	advanced	Physics: the nucleus, its composition, size and atomic masses	
+Academic	Physics	advanced	Physics: mass defect and binding energy per nucleon	
+Academic	Physics	advanced	Physics: radioactivity, alpha, beta and gamma radiation	
+Academic	Physics	advanced	Physics: the law of radioactive decay, decay constant, half-life and mean life	
+Academic	Physics	advanced	Physics: nuclear fission and fusion and the energy they release	
+Academic	Physics	advanced	Physics: semiconductors, energy bands, intrinsic and extrinsic	
+Academic	Physics	advanced	Physics: the p-n junction diode, forward and reverse bias and its I-V curve	
+Academic	Physics	advanced	Physics: the diode as a rectifier, half-wave and full-wave	
+Academic	Physics	advanced	Physics: the LED, the photodiode and the solar cell	
+Academic	Physics	advanced	Physics: the Zener diode as a voltage regulator	
+Academic	Physics	advanced	Physics: logic gates, OR, AND, NOT, NAND and NOR	
+Academic	Physics	advanced	Physics: experiments, vernier callipers and the screw gauge	
+Academic	Physics	advanced	Physics: experiments, the simple pendulum, finding g and energy loss	
+Academic	Physics	advanced	Physics: experiments, Young's modulus of a wire and mass by the principle of moments	
+Academic	Physics	advanced	Physics: experiments, surface tension by capillary rise and viscosity by terminal velocity	
+Academic	Physics	advanced	Physics: experiments, speed of sound with a resonance tube and end correction	
+Academic	Physics	advanced	Physics: experiments, specific heat by the method of mixtures	
+Academic	Physics	advanced	Physics: experiments, verifying Ohm's law, the metre bridge and the post office box	
+Academic	Physics	advanced	Physics: experiments, galvanometer resistance and figure of merit by half deflection	
+Academic	Physics	advanced	Physics: experiments, focal length of mirrors and lenses by the u-v and parallax methods	
+Academic	Physics	advanced	Physics: experiments, prism deviation graph and refractive index with a travelling microscope	
+Academic	Physics	advanced	Physics: experiments, diode and Zener curves and identifying circuit components	
+Academic	Physics	advanced	Physics: special relativity, why light's speed is the same for everyone	
+Academic	Physics	advanced	Physics: time dilation and the twin paradox	
+Academic	Physics	advanced	Physics: E = mc^2, mass-energy equivalence explained	
+Academic	Physics	advanced	Physics: general relativity, gravity as curved spacetime	
+Academic	Physics	advanced	Physics: black holes, the event horizon and spaghettification	
+Academic	Physics	advanced	Physics: gravitational waves and how LIGO detected them	
+Academic	Physics	advanced	Physics: the uncertainty principle	
+Academic	Physics	advanced	Physics: the Schrodinger equation and the wave function	
+Academic	Physics	advanced	Physics: quantum tunnelling, how particles pass through walls	
+Academic	Physics	advanced	Physics: quantum entanglement and why it cannot send messages faster than light	
+Academic	Physics	advanced	Physics: the Standard Model, quarks, leptons and the four forces	
+Academic	Physics	advanced	Physics: the Big Bang, dark matter and dark energy	

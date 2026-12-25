@@ -236,6 +236,7 @@ PART3D = {"kind": ("choice", ("box", "cylinder", "sphere", "cone", "capsule", "t
           "drive": ("int", -1, 23, -1), "axis": ("choice", ("y", "x", "z"), "y"), "speed": ("num", 0, 3, 0.5),
           "amount": ("num", 0, 20, 1), "phase": ("num", 0, 360, 0), "count": ("int", 3, 80, 20), "path": ("nums", 0, 30)}
 MAX_3D = 4               # 3D shots per video: each is drawn in software on the render machines (slow)
+MAX_3D_MODELS = 14       # ... in a video shown with 3D models of its machinery (a research paper): about as slow as its 3D stories would be
 MIN_3D_PARTS = 6         # fewer parts than this is a few plain blocks, not a model a viewer recognises
 _t("model3d", "3d", "a REAL 3D MODEL of a physical thing, built from 1-24 parts and lit like a product film: its shape, its inside "
    "and how its parts move together (machines, engines, pumps, the heart and other organs, buildings, bridges, vehicles, "
@@ -568,7 +569,9 @@ _t("object3d", "3d", "a READY-MADE 3D model of a classic object, lit like a prod
    {"object": "atom", "view": "orbit"},
    "3d model object atom nucleus electron dna helix gene solar system planets sun telescope astronomy greek temple ancient "
    "column architecture lab glassware flask beaker test tube salt crystal ionic lattice light bulb filament edison "
-   "hourglass time sand geometry solids cube sphere cone cylinder", (55, 60))
+   "hourglass time sand geometry solids cube sphere cone cylinder neural network neuron layer weights transformer "
+   "attention head query key embedding vector space cluster nearest gan generator discriminator adversarial diffusion "
+   "denoising noise convolutional cnn filter feature map rag retrieval retrieve vector database hnsw graph search paper", (55, 60))
 # ------------------------------------------------ more simulations and findings (viz/science3, mind3, maths3, history2)
 _t("pendulum", "physics", "pendulums run from their equations: 'wave' = 15 pendulums of slightly different lengths falling in "
    "and out of step; 'chaos' = two double pendulums started a thousandth of a radian apart that soon move nothing alike",

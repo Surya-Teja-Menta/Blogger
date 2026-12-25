@@ -285,7 +285,16 @@ def used_parts(scenes: List[dict]) -> set:
             if el["type"] in vizlib.TECH and el["type"] not in vizlib.LIVE}
 
 
-def prompt(scenes: List[dict], idx: List[int], title: str, mood: str, style: str = "") -> str:
+MODELS = """THIS VIDEO IS SHOWN WITH 3D MODELS (this comes before the "3D OR 2D" rule further down): its ideas are the inner workings
+of a machine or a method, so the viewer must SEE that machinery working. For a shot about how something is built or works, use an
+"object3d" when one of its objects is that thing (neural network, transformer block, attention map, embedding space, gan, diffusion
+steps, convolutional network, rag pipeline, vector search graph), else build a "model3d" of the machinery itself: layers as slabs,
+vectors as rows of cubes or points in space, data as glowing particles flowing along tubes, each part labelled on its word. Results,
+numbers and comparisons stay charts (leaderboard, ablation, losscurve, bars); formulas stay formulas.
+"""
+
+
+def prompt(scenes: List[dict], idx: List[int], title: str, mood: str, style: str = "", max3d: int = 0) -> str:
     used = used_parts(scenes)
     wanted = [scenes[i]["want"] for i in idx if scenes[i].get("want") in vizlib.TECH]
     per_shot = []                # each shot's own best fits, from the whole library, by what that shot says
@@ -299,7 +308,7 @@ def prompt(scenes: List[dict], idx: List[int], title: str, mood: str, style: str
     rows = "\n".join(f"{i} | {scenes[i].get('headline', '')} | {scenes[i].get('narration', '')}"
                      + (f" | WANTED: {scenes[i]['picture']}" if scenes[i].get("picture") else "") for i in idx)
     return PROMPT.format(title=title, mood=mood or "-", icons=" ".join(sorted(graphics.ICONS)), shots=rows,
-                         style=style + "\n" if style else "", library=vizlib.catalogue(names), max3d=vizlib.MAX_3D,
+                         style=style + "\n" if style else "", library=vizlib.catalogue(names), max3d=max3d or vizlib.MAX_3D,
                          live=", ".join(sorted(vizlib.LIVE - {"model3d", "object3d"})))
 
 
@@ -878,16 +887,18 @@ def check(raw, scene: dict, verified: Callable[[str, str], bool], tex_ok: Callab
 
 def design(complete_json: Callable, scenes: List[dict], idx: List[int], title: str, mood: str,
            verified: Callable[[str, str], bool], tex_ok: Callable[[str], bool], log: Callable[[str], None],
-           style: str = "") -> int:
+           style: str = "", models: bool = False) -> int:
     """Design diagrams for the shots in idx (a few per request); a design the checks refuse is asked for once more,
-    with the reason. Returns how many were usable."""
+    with the reason. Returns how many were usable. models: the lesson is shown with 3D models of its machinery (MODELS)."""
+    cap = vizlib.MAX_3D_MODELS if models else vizlib.MAX_3D
+    style = (MODELS + style) if models else style
     made = 0
     failed: Dict[int, List[str]] = {}
     batches = [(idx[start:start + BATCH], "") for start in range(0, len(idx), BATCH)]
     for attempt in range(2):
         for part, note in batches:
             try:
-                reply = complete_json(prompt(scenes, part, title, mood, style) + note, max_tokens=8000, temperature=0.8)
+                reply = complete_json(prompt(scenes, part, title, mood, style, cap) + note, max_tokens=8000, temperature=0.8)
             except Exception as exc:          # diagrams are an upgrade; a failed request leaves the shots as they are
                 log(f"[diagram] no designs for shots {part}: {str(exc)[:100]}")
                 continue
@@ -910,8 +921,8 @@ def design(complete_json: Callable, scenes: List[dict], idx: List[int], title: s
                                    "parts with its true shapes (lathe outlines, curved tubes, rotors), not a few plain blocks")
                         d = None
                     if d and "model3d" in parts and sum(1 for j, s in enumerate(scenes) if j != k and any(
-                            el["type"] == "model3d" for el in (s.get("diagram") or {}).get("elements", []))) >= vizlib.MAX_3D:
-                        why.append(f"this video already has {vizlib.MAX_3D} 3D models (each is slow to draw): show this one in 2D")
+                            el["type"] == "model3d" for el in (s.get("diagram") or {}).get("elements", []))) >= cap:
+                        why.append(f"this video already has {cap} 3D models (each is slow to draw): show this one in 2D")
                         d = None
                     if d:
                         scenes[k]["diagram"] = d

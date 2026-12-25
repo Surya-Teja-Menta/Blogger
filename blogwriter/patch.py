@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from typing import List, Optional, Tuple
 
@@ -497,6 +498,9 @@ def main() -> int:
             again = f"\n\nThe second check failed ({type(exc).__name__}): watch the changed places yourself."
         if unfixed:
             again += f"\nNOT FIXED: shot {', '.join(str(k + 1) for k in unfixed)}."
+        clean = again.strip().startswith("Checked again: nothing wrong found.") and not unfixed      # the publisher's gate (autopublish.py)
+        storage.put_text(s, f"{folder}/{video.VERDICT}", json.dumps({"clean": clean, "repaired": True, "at": int(time.time())}),
+                         "application/json; charset=utf-8", c)
     if edited:
         what.append(f"rewritten in shots {', '.join(str(k + 1) for k in edited)}")
     if cuts:

@@ -5,6 +5,7 @@ few and makes them in parallel with the news; a made topic moves to queue/done.j
 queued and is tried again next day, up to MAX_TRIES times.
 
 CLI (used by the workflows):
+  python blogwriter/videoqueue.py daily                  (today's scheduled video from queue/plan.tsv, once per Indian day)
   python blogwriter/videoqueue.py add "Topic one; Topic two" --style education --level basic --mode standard
   python blogwriter/videoqueue.py plan --news "geopolitics,technology" --take 2     (prints the run matrix as JSON)
   python blogwriter/videoqueue.py done ID --ok | --failed
@@ -13,6 +14,7 @@ CLI (used by the workflows):
   python blogwriter/videoqueue.py pop ID --ok | --failed  (that video is finished: it leaves the line)
 """
 import argparse
+import calendar
 import hashlib
 import json
 import os
@@ -133,17 +135,75 @@ def push(text: str, notes: str = "", **opts) -> dict:
 def next_up() -> dict:
     """The first video in the line ({} when the line is empty)."""
     items = read(LINE)
-    return {k: items[0].get(k, "") for k in FIELDS + ("notes",)} if items else {}
+    return {k: items[0].get(k, "") for k in FIELDS + ("notes", "auto")} if items else {}
 
 
-def pop(item_id: str, ok: bool) -> str:
-    """A finished (or failed) video leaves the line and is listed in queue/done.jsonl."""
+def pop(item_id: str, ok: bool, folder: str = "") -> str:
+    """A finished (or failed) video leaves the line and is listed in queue/done.jsonl (with its stored folder, for the publisher)."""
     items = read(LINE)
     gone = [i for i in items if i["id"] == item_id]
     write([i for i in items if i["id"] != item_id], LINE)
     stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    write(read(DONE) + [{**i, "status": "made" if ok else "failed", "finished": stamp} for i in gone], DONE)
+    write(read(DONE) + [{**i, "status": "made" if ok else "failed", "finished": stamp, **({"folder": folder} if folder else {})} for i in gone], DONE)
     return f"{'made' if ok else 'failed'}; {len(read(LINE))} waiting" if gone else "not in the line"
+
+
+PLAN = os.path.join(ROOT, "queue", "plan.tsv")      # the daily schedule: Technical, Academic, Research in turn
+IST = 5.5 * 3600                                    # the channel's viewers' clock (India): a "day" is an Indian day
+TRIES_PER_TOPIC = 2                                 # a scheduled topic that failed this often is skipped, never looped on
+PAPER_NOTES = ("Explain this paper from the paper itself (its link): {link} . The problem it solved and what people did before; its key idea; "
+               "how the method works, step by step, with its key equations; the experiments and the paper's own results and numbers; its "
+               "limits; what it led to. Credit its authors by name. Show the machinery as 3D models (networks, attention, vectors), not "
+               "stories with people.")
+
+
+def key(topic: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", str(topic).lower()).split())
+
+
+def same_topic(a: str, b: str) -> bool:
+    """The same topic in other words too: equal after cleaning, or nearly the same words (a re-typed title)."""
+    x, y = key(a), key(b)
+    if x == y:
+        return True
+    wa, wb = set(x.split()), set(y.split())
+    return len(wa) >= 4 and len(wa & wb) / len(wa | wb) >= 0.85
+
+
+def plan_rows(path: str = "") -> List[dict]:
+    path = path or PLAN
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        head, *lines = [ln.rstrip("\n").split("\t") for ln in f if ln.strip()]
+    return [dict(zip(head, ln)) for ln in lines]
+
+
+def ist_day(stamp: str) -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime(calendar.timegm(time.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ")) + IST))
+
+
+def daily(now: float = 0.0) -> dict:
+    """Today's scheduled video (once per Indian day): the first topic of queue/plan.tsv that was never made, is not waiting and
+    has not failed TRIES_PER_TOPIC times; it goes to the end of the line marked "auto" (published by itself once its checks pass).
+    {} when today's is already in, or the plan is used up."""
+    today = time.strftime("%Y-%m-%d", time.gmtime((now or time.time()) + IST))
+    line, done_ = read(LINE), read(DONE)
+    if any(i.get("auto") and ist_day(i["added"]) == today for i in line + done_):
+        return {}
+    made = [i["topic"] for i in done_ if i.get("status") == "made"] + [i["topic"] for i in line]
+    fails = [i["topic"] for i in done_ if i.get("status") == "failed"]
+    for row in plan_rows():
+        t = row["topic"]
+        if any(same_topic(t, m) for m in made) or sum(same_topic(t, f) for f in fails) >= TRIES_PER_TOPIC:
+            continue
+        research = row.get("track") == "Research"
+        item = {**entry(t, style="education", level=row.get("level") or "intermediate", mode="deep" if research else "standard"),
+                "notes": PAPER_NOTES.format(link=row["link"]) if research and row.get("link") else "", "auto": True, "track": row.get("track", ""),
+                "added": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now or time.time()))}
+        write(line + [item], LINE)
+        return item
+    return {}
 
 
 def main(argv: List[str]) -> int:
@@ -159,8 +219,10 @@ def main(argv: List[str]) -> int:
         p.add_argument("--notes", default="")
     p = sub.add_parser("next")
     p.add_argument("--out", default="")
+    sub.add_parser("daily")
     p = sub.add_parser("pop")
     p.add_argument("id")
+    p.add_argument("--folder", default="")
     p.add_argument("--ok", action="store_true")
     p.add_argument("--failed", action="store_true")
     p = sub.add_parser("plan")
@@ -183,12 +245,15 @@ def main(argv: List[str]) -> int:
         item = next_up()
         if a.out:            # GitHub step outputs; a value may hold anything, so each one is fenced
             with open(a.out, "a", encoding="utf-8") as f:
-                for k in FIELDS + ("notes",):
+                for k in FIELDS + ("notes", "auto"):
                     v = item.get(k, "")
                     f.write(f"{k}<<END_OF_VALUE\n{str(v).lower() if isinstance(v, bool) else v}\nEND_OF_VALUE\n")
         print(json.dumps(item, ensure_ascii=False) if item else "the line is empty")
     elif a.cmd == "pop":
-        print(pop(a.id, a.ok and not a.failed))
+        print(pop(a.id, a.ok and not a.failed, a.folder))
+    elif a.cmd == "daily":
+        item = daily()
+        print(f"today's video: {item['topic']}" if item else "today's video is already in the line (or the plan is used up)")
     elif a.cmd == "add":
         topics = split_topics(a.topics)
         if not topics:

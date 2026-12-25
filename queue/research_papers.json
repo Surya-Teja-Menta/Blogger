@@ -1,0 +1,932 @@
+[
+{
+"topic": "AI Research Paper: Attention Is All You Need (Vaswani et al., 2017), the Transformer",
+"link": "https://arxiv.org/abs/1706.03762",
+"what": "attention alone replaces recurrence; the base of every modern LLM",
+"cites": 212123
+},
+{
+"topic": "AI Research Paper: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (Lewis et al., 2020), RAG",
+"link": "https://arxiv.org/abs/2005.11401",
+"what": "a generator that looks documents up before it answers",
+"cites": 23691
+},
+{
+"topic": "AI Research Paper: Generative Adversarial Networks (Goodfellow et al., 2014), GANs",
+"link": "https://arxiv.org/abs/1406.2661",
+"what": "two networks, a forger and a detective, trained against each other",
+"cites": 7876
+},
+{
+"topic": "AI Research Paper: BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding (Devlin et al., 2018)",
+"link": "https://arxiv.org/abs/1810.04805",
+"what": "masked-word pre-training that reads both directions",
+"cites": 129180
+},
+{
+"topic": "AI Research Paper: Deep Residual Learning for Image Recognition (He et al., 2015), ResNet",
+"link": "https://arxiv.org/abs/1512.03385",
+"what": "skip connections that let networks go 150 layers deep",
+"cites": 254297
+},
+{
+"topic": "AI Research Paper: Denoising Diffusion Probabilistic Models (Ho et al., 2020), DDPM",
+"link": "https://arxiv.org/abs/2006.11239",
+"what": "images made by learning to undo noise step by step",
+"cites": 40030
+},
+{
+"topic": "AI Research Paper: Language Models are Few-Shot Learners (Brown et al., 2020), GPT-3",
+"link": "https://arxiv.org/abs/2005.14165",
+"what": "a 175B model that learns a task from a few examples in the prompt",
+"cites": 69196
+},
+{
+"topic": "AI Research Paper: LoRA: Low-Rank Adaptation of Large Language Models (Hu et al., 2021)",
+"link": "https://arxiv.org/abs/2106.09685",
+"what": "fine-tuning a giant model by training two thin matrices",
+"cites": 28811
+},
+{
+"topic": "AI Research Paper: Learning Transferable Visual Models From Natural Language Supervision (Radford et al., 2021), CLIP",
+"link": "https://arxiv.org/abs/2103.00020",
+"what": "images and captions placed in one shared space",
+"cites": 64300
+},
+{
+"topic": "AI Research Paper: Chain-of-Thought Prompting Elicits Reasoning in Large Language Models (Wei et al., 2022)",
+"link": "https://arxiv.org/abs/2201.11903",
+"what": "asking for the working makes models reason better",
+"cites": 25572
+},
+{
+"topic": "AI Research Survey: Retrieval-Augmented Generation for Large Language Models: A Survey (Gao et al., 2023)",
+"link": "https://arxiv.org/abs/2312.10997",
+"what": "naive, advanced and modular RAG mapped out",
+"cites": 4973
+},
+{
+"topic": "AI Research Paper: Efficient Estimation of Word Representations in Vector Space (Mikolov et al., 2013), word2vec",
+"link": "https://arxiv.org/abs/1301.3781",
+"what": "words as vectors where king - man + woman lands near queen",
+"cites": 36782
+},
+{
+"topic": "AI Research Paper: An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale (Dosovitskiy et al., 2020), Vision Transformer",
+"link": "https://arxiv.org/abs/2010.11929",
+"what": "images cut into patches and read like words",
+"cites": 78443
+},
+{
+"topic": "AI Research Paper: Training language models to follow instructions with human feedback (Ouyang et al., 2022), InstructGPT and RLHF",
+"link": "https://arxiv.org/abs/2203.02155",
+"what": "human rankings turned into a reward that shapes the model",
+"cites": 27293
+},
+{
+"topic": "AI Research Paper: High-Resolution Image Synthesis with Latent Diffusion Models (Rombach et al., 2021), Stable Diffusion",
+"link": "https://arxiv.org/abs/2112.10752",
+"what": "diffusion in a small latent space, cheap enough for a home GPU",
+"cites": 30687
+},
+{
+"topic": "AI Research Paper: Dense Passage Retrieval for Open-Domain Question Answering (Karpukhin et al., 2020), DPR",
+"link": "https://arxiv.org/abs/2004.04906",
+"what": "two encoders that find passages by meaning, not by keywords",
+"cites": 8560
+},
+{
+"topic": "AI Research Paper: Neural Machine Translation by Jointly Learning to Align and Translate (Bahdanau et al., 2014), Bahdanau attention",
+"link": "https://arxiv.org/abs/1409.0473",
+"what": "the first attention: the decoder looks back at every input word",
+"cites": 31344
+},
+{
+"topic": "AI Research Paper: Image-to-Image Translation with Conditional Adversarial Networks (Isola et al., 2016), pix2pix",
+"link": "https://arxiv.org/abs/1611.07004",
+"what": "a GAN that turns sketches, maps and labels into photos",
+"cites": 24215
+},
+{
+"topic": "AI Research Survey: A Survey of Large Language Models (Zhao et al., 2023)",
+"link": "https://arxiv.org/abs/2303.18223",
+"what": "pre-training, tuning, use and evaluation of LLMs in one map",
+"cites": 5585
+},
+{
+"topic": "AI Research Paper: Adam: A Method for Stochastic Optimization (Kingma et al., 2014)",
+"link": "https://arxiv.org/abs/1412.6980",
+"what": "the optimiser almost every network is trained with",
+"cites": 178587
+},
+{
+"topic": "AI Research Paper: Unpaired Image-to-Image Translation using Cycle-Consistent Adversarial Networks (Zhu et al., 2017), CycleGAN",
+"link": "https://arxiv.org/abs/1703.10593",
+"what": "horses to zebras without a single matching pair",
+"cites": 5610
+},
+{
+"topic": "AI Research Paper: Direct Preference Optimization: Your Language Model is Secretly a Reward Model (Rafailov et al., 2023), DPO",
+"link": "https://arxiv.org/abs/2305.18290",
+"what": "RLHF without a reward model or reinforcement learning",
+"cites": 12423
+},
+{
+"topic": "AI Research Paper: Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs (Malkov et al., 2016), HNSW",
+"link": "https://arxiv.org/abs/1603.09320",
+"what": "the layered graph inside most vector databases",
+"cites": 3219
+},
+{
+"topic": "AI Research Paper: Auto-Encoding Variational Bayes (Kingma et al., 2013), VAE",
+"link": "https://arxiv.org/abs/1312.6114",
+"what": "the variational autoencoder and the reparameterisation trick",
+"cites": 18935
+},
+{
+"topic": "AI Research Paper: ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 2022)",
+"link": "https://arxiv.org/abs/2210.03629",
+"what": "think, act with a tool, observe, repeat: the agent loop",
+"cites": null
+},
+{
+"topic": "AI Research Paper: A Style-Based Generator Architecture for Generative Adversarial Networks (Karras et al., 2018), StyleGAN",
+"link": "https://arxiv.org/abs/1812.04948",
+"what": "faces of people who do not exist, controlled style by style",
+"cites": 14388
+},
+{
+"topic": "AI Research Paper: Scaling Laws for Neural Language Models (Kaplan et al., 2020)",
+"link": "https://arxiv.org/abs/2001.08361",
+"what": "loss falls as a power law of model size, data and compute",
+"cites": 10192
+},
+{
+"topic": "AI Research Paper: Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection (Asai et al., 2023)",
+"link": "https://arxiv.org/abs/2310.11511",
+"what": "a model that decides when to retrieve and grades its own answer",
+"cites": 3539
+},
+{
+"topic": "AI Research Paper: Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift (Ioffe et al., 2015)",
+"link": "https://arxiv.org/abs/1502.03167",
+"what": "normalising each layer's inputs to train faster",
+"cites": 49495
+},
+{
+"topic": "AI Research Paper: FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (Dao et al., 2022)",
+"link": "https://arxiv.org/abs/2205.14135",
+"what": "the same attention, computed tile by tile in fast memory",
+"cites": 6483
+},
+{
+"topic": "AI Research Survey: Diffusion Models: A Comprehensive Survey of Methods and Applications (Yang et al., 2022)",
+"link": "https://arxiv.org/abs/2209.00796",
+"what": "every family of diffusion model and where it is used",
+"cites": 2656
+},
+{
+"topic": "AI Research Paper: Wasserstein GAN (Arjovsky et al., 2017)",
+"link": "https://arxiv.org/abs/1701.07875",
+"what": "a distance that keeps GAN training from collapsing",
+"cites": 5415
+},
+{
+"topic": "AI Research Paper: A Simple Framework for Contrastive Learning of Visual Representations (Chen et al., 2020), SimCLR",
+"link": "https://arxiv.org/abs/2002.05709",
+"what": "learning from unlabelled images by telling views apart",
+"cites": 28333
+},
+{
+"topic": "AI Research Paper: LLaMA: Open and Efficient Foundation Language Models (Touvron et al., 2023)",
+"link": "https://arxiv.org/abs/2302.13971",
+"what": "open models trained longer on more data beat bigger ones",
+"cites": 23374
+},
+{
+"topic": "AI Research Paper: ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT (Khattab et al., 2020)",
+"link": "https://arxiv.org/abs/2004.12832",
+"what": "late interaction: every query word meets every document word",
+"cites": 3093
+},
+{
+"topic": "AI Research Paper: Sequence to Sequence Learning with Neural Networks (Sutskever et al., 2014), seq2seq",
+"link": "https://arxiv.org/abs/1409.3215",
+"what": "an encoder and a decoder LSTM for translation",
+"cites": 23220
+},
+{
+"topic": "AI Research Paper: Classifier-Free Diffusion Guidance (Ho et al., 2022), classifier-free guidance",
+"link": "https://arxiv.org/abs/2207.12598",
+"what": "the dial that makes an image follow its prompt",
+"cites": 8401
+},
+{
+"topic": "AI Research Survey: A Survey on Large Language Model based Autonomous Agents (Wang et al., 2023)",
+"link": "https://arxiv.org/abs/2308.11432",
+"what": "profile, memory, planning and action of LLM agents",
+"cites": 5009
+},
+{
+"topic": "AI Research Paper: U-Net: Convolutional Networks for Biomedical Image Segmentation (Ronneberger et al., 2015)",
+"link": "https://arxiv.org/abs/1505.04597",
+"what": "the U-shaped network inside medical imaging and diffusion",
+"cites": 108884
+},
+{
+"topic": "AI Research Paper: Training Compute-Optimal Large Language Models (Hoffmann et al., 2022), Chinchilla",
+"link": "https://arxiv.org/abs/2203.15556",
+"what": "for a fixed budget, grow data as fast as model size",
+"cites": 4384
+},
+{
+"topic": "AI Research Paper: Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer (Shazeer et al., 2017), Mixture of Experts",
+"link": "https://arxiv.org/abs/1701.06538",
+"what": "a router sends each token to a few experts out of thousands",
+"cites": 6895
+},
+{
+"topic": "AI Research Paper: From Local to Global: A Graph RAG Approach to Query-Focused Summarization (Edge et al., 2024), GraphRAG",
+"link": "https://arxiv.org/abs/2404.16130",
+"what": "a knowledge graph of communities to answer whole-corpus questions",
+"cites": 2954
+},
+{
+"topic": "AI Research Paper: Progressive Growing of GANs for Improved Quality, Stability, and Variation (Karras et al., 2017), Progressive GAN",
+"link": "https://arxiv.org/abs/1710.10196",
+"what": "a GAN that starts at 4x4 pixels and grows to 1024x1024",
+"cites": 9210
+},
+{
+"topic": "AI Research Paper: RoFormer: Enhanced Transformer with Rotary Position Embedding (Su et al., 2021), RoPE",
+"link": "https://arxiv.org/abs/2104.09864",
+"what": "word positions as rotations: the position code of most LLMs",
+"cites": 8112
+},
+{
+"topic": "AI Research Paper: Playing Atari with Deep Reinforcement Learning (Mnih et al., 2013), DQN",
+"link": "https://arxiv.org/abs/1312.5602",
+"what": "one network learns Atari games from the pixels",
+"cites": 14426
+},
+{
+"topic": "AI Research Paper: Segment Anything (Kirillov et al., 2023)",
+"link": "https://arxiv.org/abs/2304.02643",
+"what": "one model that cuts out any object you point at",
+"cites": 18256
+},
+{
+"topic": "AI Research Paper: Distilling the Knowledge in a Neural Network (Hinton et al., 2015), knowledge distillation",
+"link": "https://arxiv.org/abs/1503.02531",
+"what": "a small student learns from a big teacher's soft answers",
+"cites": 29080
+},
+{
+"topic": "AI Research Paper: Lost in the Middle: How Language Models Use Long Contexts (Liu et al., 2023)",
+"link": "https://arxiv.org/abs/2307.03172",
+"what": "models miss what sits in the middle of a long prompt",
+"cites": 6824
+},
+{
+"topic": "AI Research Survey: Generative Adversarial Networks: An Overview (Creswell et al., 2017)",
+"link": "https://arxiv.org/abs/1710.07035",
+"what": "the GAN family, its training tricks and uses",
+"cites": 4042
+},
+{
+"topic": "AI Research Paper: QLoRA: Efficient Finetuning of Quantized LLMs (Dettmers et al., 2023)",
+"link": "https://arxiv.org/abs/2305.14314",
+"what": "fine-tuning a 65B model on one GPU with 4-bit weights",
+"cites": 7016
+},
+{
+"topic": "AI Research Paper: Denoising Diffusion Implicit Models (Song et al., 2020), DDIM",
+"link": "https://arxiv.org/abs/2010.02502",
+"what": "the same diffusion model, sampled in 50 steps instead of 1000",
+"cites": 15336
+},
+{
+"topic": "AI Research Paper: Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer (Raffel et al., 2019), T5",
+"link": "https://arxiv.org/abs/1910.10683",
+"what": "every NLP task as text in, text out",
+"cites": 29235
+},
+{
+"topic": "AI Research Paper: Precise Zero-Shot Dense Retrieval without Relevance Labels (Gao et al., 2022), HyDE",
+"link": "https://arxiv.org/abs/2212.10496",
+"what": "search with a made-up answer instead of the question",
+"cites": 1209
+},
+{
+"topic": "AI Research Paper: Deep reinforcement learning from human preferences (Christiano et al., 2017)",
+"link": "https://arxiv.org/abs/1706.03741",
+"what": "a reward learned from which of two clips a person prefers",
+"cites": 6662
+},
+{
+"topic": "AI Research Paper: Masked Autoencoders Are Scalable Vision Learners (He et al., 2021)",
+"link": "https://arxiv.org/abs/2111.06377",
+"what": "hide 75% of an image and learn by rebuilding it",
+"cites": 14461
+},
+{
+"topic": "AI Research Paper: Large Scale GAN Training for High Fidelity Natural Image Synthesis (Brock et al., 2018), BigGAN",
+"link": "https://arxiv.org/abs/1809.11096",
+"what": "GANs at scale and the truncation trick",
+"cites": 6508
+},
+{
+"topic": "AI Research Paper: Tree of Thoughts: Deliberate Problem Solving with Large Language Models (Yao et al., 2023)",
+"link": "https://arxiv.org/abs/2305.10601",
+"what": "a model that explores branches of reasoning and backtracks",
+"cites": 5733
+},
+{
+"topic": "AI Research Paper: Efficient Memory Management for Large Language Model Serving with PagedAttention (Kwon et al., 2023), vLLM and PagedAttention",
+"link": "https://arxiv.org/abs/2309.06180",
+"what": "the KV cache stored like pages of virtual memory",
+"cites": 11827
+},
+{
+"topic": "AI Research Survey: Efficient Transformers: A Survey (Tay et al., 2020)",
+"link": "https://arxiv.org/abs/2009.06732",
+"what": "the many ways to make attention cheaper",
+"cites": 1832
+},
+{
+"topic": "AI Research Paper: Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation (Cho et al., 2014), GRU and RNN encoder-decoder",
+"link": "https://arxiv.org/abs/1406.1078",
+"what": "the gated recurrent unit and the encoder-decoder",
+"cites": 29622
+},
+{
+"topic": "AI Research Paper: REALM: Retrieval-Augmented Language Model Pre-Training (Guu et al., 2020)",
+"link": "https://arxiv.org/abs/2002.08909",
+"what": "a retriever trained together with the language model",
+"cites": 3847
+},
+{
+"topic": "AI Research Paper: Improved Training of Wasserstein GANs (Gulrajani et al., 2017), WGAN-GP",
+"link": "https://arxiv.org/abs/1704.00028",
+"what": "the gradient penalty that made WGANs train well",
+"cites": 11798
+},
+{
+"topic": "AI Research Paper: Toolformer: Language Models Can Teach Themselves to Use Tools (Schick et al., 2023)",
+"link": "https://arxiv.org/abs/2302.04761",
+"what": "a model that learns when to call a calculator or search",
+"cites": 7507
+},
+{
+"topic": "AI Research Paper: Scalable Diffusion Models with Transformers (Peebles et al., 2022), Diffusion Transformers",
+"link": "https://arxiv.org/abs/2212.09748",
+"what": "a Transformer replaces the U-Net inside diffusion",
+"cites": 9183
+},
+{
+"topic": "AI Research Paper: You Only Look Once: Unified, Real-Time Object Detection (Redmon et al., 2015), YOLO",
+"link": "https://arxiv.org/abs/1506.02640",
+"what": "detection as one look at the whole image",
+"cites": 51755
+},
+{
+"topic": "AI Research Paper: Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity (Fedus et al., 2021)",
+"link": "https://arxiv.org/abs/2101.03961",
+"what": "one expert per token: trillion-parameter sparse models",
+"cites": 5895
+},
+{
+"topic": "AI Research Paper: Billion-scale similarity search with GPUs (Johnson et al., 2017), FAISS",
+"link": "https://arxiv.org/abs/1702.08734",
+"what": "the library that searches a billion vectors",
+"cites": 6983
+},
+{
+"topic": "AI Research Survey: Pre-train, Prompt, and Predict: A Systematic Survey of Prompting Methods in Natural Language Processing (Liu et al., 2021)",
+"link": "https://arxiv.org/abs/2107.13586",
+"what": "prompting as a new way to use language models",
+"cites": 6280
+},
+{
+"topic": "AI Research Paper: Mamba: Linear-Time Sequence Modeling with Selective State Spaces (Gu et al., 2023)",
+"link": "https://arxiv.org/abs/2312.00752",
+"what": "a state-space model that rivals Transformers in linear time",
+"cites": 11421
+},
+{
+"topic": "AI Research Paper: Photo-Realistic Single Image Super-Resolution Using a Generative Adversarial Network (Ledig et al., 2016), SRGAN",
+"link": "https://arxiv.org/abs/1609.04802",
+"what": "a GAN that adds believable detail when enlarging photos",
+"cites": 12868
+},
+{
+"topic": "AI Research Paper: Self-Consistency Improves Chain of Thought Reasoning in Language Models (Wang et al., 2022)",
+"link": "https://arxiv.org/abs/2203.11171",
+"what": "sample many reasoning paths and take the majority answer",
+"cites": 8832
+},
+{
+"topic": "AI Research Paper: Emerging Properties in Self-Supervised Vision Transformers (Caron et al., 2021), DINO",
+"link": "https://arxiv.org/abs/2104.14294",
+"what": "a ViT that learns to find objects with no labels",
+"cites": 11749
+},
+{
+"topic": "AI Research Paper: Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering (Izacard et al., 2020), Fusion-in-Decoder",
+"link": "https://arxiv.org/abs/2007.01282",
+"what": "the decoder reads many retrieved passages at once",
+"cites": 2414
+},
+{
+"topic": "AI Research Paper: Proximal Policy Optimization Algorithms (Schulman et al., 2017), PPO",
+"link": "https://arxiv.org/abs/1707.06347",
+"what": "the stable policy update behind RLHF",
+"cites": 35625
+},
+{
+"topic": "AI Research Survey: A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions (Huang et al., 2023)",
+"link": "https://arxiv.org/abs/2311.05232",
+"what": "why LLMs make things up and how it is measured and reduced",
+"cites": 4831
+},
+{
+"topic": "AI Research Paper: Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks (Radford et al., 2015), DCGAN",
+"link": "https://arxiv.org/abs/1511.06434",
+"what": "the convolutional GAN recipe that finally trained",
+"cites": 15653
+},
+{
+"topic": "AI Research Paper: GPT-4 Technical Report (OpenAI, 2023)",
+"link": "https://arxiv.org/abs/2303.08774",
+"what": "what was and was not disclosed about GPT-4",
+"cites": 29582
+},
+{
+"topic": "AI Research Paper: Improving language models by retrieving from trillions of tokens (Borgeaud et al., 2021), RETRO",
+"link": "https://arxiv.org/abs/2112.04426",
+"what": "a small model with a huge lookup table rivals giants",
+"cites": 2147
+},
+{
+"topic": "AI Research Paper: NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis (Mildenhall et al., 2020)",
+"link": "https://arxiv.org/abs/2003.08934",
+"what": "a 3D scene stored inside a small network",
+"cites": 3029
+},
+{
+"topic": "AI Research Paper: DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning (DeepSeek-AI, 2025)",
+"link": "https://arxiv.org/abs/2501.12948",
+"what": "reasoning learned through reinforcement learning on checkable answers",
+"cites": 6838
+},
+{
+"topic": "AI Research Paper: Deep contextualized word representations (Peters et al., 2018), ELMo",
+"link": "https://arxiv.org/abs/1802.05365",
+"what": "a word's vector depends on its sentence",
+"cites": 12656
+},
+{
+"topic": "AI Research Paper: Improved Techniques for Training GANs (Salimans et al., 2016), improved GAN training",
+"link": "https://arxiv.org/abs/1606.03498",
+"what": "feature matching, minibatch discrimination and the Inception Score",
+"cites": 11150
+},
+{
+"topic": "AI Research Paper: Visual Instruction Tuning (Liu et al., 2023), LLaVA",
+"link": "https://arxiv.org/abs/2304.08485",
+"what": "a language model taught to talk about images",
+"cites": 13002
+},
+{
+"topic": "AI Research Paper: RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval (Sarthi et al., 2024)",
+"link": "https://arxiv.org/abs/2401.18059",
+"what": "a tree of summaries to retrieve at every level of detail",
+"cites": 1024
+},
+{
+"topic": "AI Research Survey: Representation Learning: A Review and New Perspectives (Bengio et al., 2012)",
+"link": "https://arxiv.org/abs/1206.5538",
+"what": "what makes a good representation and how deep nets learn one",
+"cites": 15152
+},
+{
+"topic": "AI Research Paper: DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (Shao et al., 2024), GRPO (DeepSeekMath)",
+"link": "https://arxiv.org/abs/2402.03300",
+"what": "GRPO: reinforcement learning without a value network",
+"cites": 12546
+},
+{
+"topic": "AI Research Paper: Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks (Ren et al., 2015)",
+"link": "https://arxiv.org/abs/1506.01497",
+"what": "the network proposes where objects might be",
+"cites": 79409
+},
+{
+"topic": "AI Research Paper: Fast Inference from Transformers via Speculative Decoding (Leviathan et al., 2022)",
+"link": "https://arxiv.org/abs/2211.17192",
+"what": "a small model drafts, the big one checks several tokens at once",
+"cites": 2817
+},
+{
+"topic": "AI Research Paper: 3D Gaussian Splatting for Real-Time Radiance Field Rendering (Kerbl et al., 2023)",
+"link": "https://arxiv.org/abs/2308.04079",
+"what": "scenes as millions of coloured blobs, rendered in real time",
+"cites": 12794
+},
+{
+"topic": "AI Research Paper: Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks (Reimers et al., 2019)",
+"link": "https://arxiv.org/abs/1908.10084",
+"what": "sentence vectors fast enough for search",
+"cites": 23939
+},
+{
+"topic": "AI Research Survey: On the Opportunities and Risks of Foundation Models (Bommasani et al., 2021)",
+"link": "https://arxiv.org/abs/2108.07258",
+"what": "what one model for many tasks means for the world",
+"cites": 8411
+},
+{
+"topic": "AI Research Paper: Layer Normalization (Ba et al., 2016)",
+"link": "https://arxiv.org/abs/1607.06450",
+"what": "normalisation per example: the one inside Transformers",
+"cites": 14271
+},
+{
+"topic": "AI Research Paper: Mastering Chess and Shogi by Self-Play with a General Reinforcement Learning Algorithm (Silver et al., 2017), AlphaZero",
+"link": "https://arxiv.org/abs/1712.01815",
+"what": "superhuman chess from the rules alone, by self-play",
+"cites": 2288
+},
+{
+"topic": "AI Research Paper: Reflexion: Language Agents with Verbal Reinforcement Learning (Shinn et al., 2023)",
+"link": "https://arxiv.org/abs/2303.11366",
+"what": "an agent that writes notes on its own mistakes",
+"cites": 7861
+},
+{
+"topic": "AI Research Paper: Semi-Supervised Classification with Graph Convolutional Networks (Kipf et al., 2016)",
+"link": "https://arxiv.org/abs/1609.02907",
+"what": "convolution on graphs: each node learns from its neighbours",
+"cites": 39975
+},
+{
+"topic": "AI Research Paper: Diffusion Models Beat GANs on Image Synthesis (Dhariwal et al., 2021), diffusion beats GANs",
+"link": "https://arxiv.org/abs/2105.05233",
+"what": "the paper that turned the field from GANs to diffusion",
+"cites": 14356
+},
+{
+"topic": "AI Research Paper: Llama 2: Open Foundation and Fine-Tuned Chat Models (Touvron et al., 2023)",
+"link": "https://arxiv.org/abs/2307.09288",
+"what": "an open chat model and how its safety tuning was done",
+"cites": 19650
+},
+{
+"topic": "AI Research Paper: Constitutional AI: Harmlessness from AI Feedback (Bai et al., 2022)",
+"link": "https://arxiv.org/abs/2212.08073",
+"what": "a model critiques itself against written principles",
+"cites": 4314
+},
+{
+"topic": "AI Research Paper: Neural Machine Translation of Rare Words with Subword Units (Sennrich et al., 2015), BPE tokenisation",
+"link": "https://arxiv.org/abs/1508.07909",
+"what": "byte-pair encoding: how text becomes tokens",
+"cites": 9506
+},
+{
+"topic": "AI Research Survey: A Survey on Multimodal Large Language Models (Yin et al., 2023)",
+"link": "https://arxiv.org/abs/2306.13549",
+"what": "how LLMs were given eyes and ears",
+"cites": 1935
+},
+{
+"topic": "AI Research Paper: Robust Speech Recognition via Large-Scale Weak Supervision (Radford et al., 2022), Whisper",
+"link": "https://arxiv.org/abs/2212.04356",
+"what": "speech recognition trained on 680,000 hours from the web",
+"cites": 10467
+},
+{
+"topic": "AI Research Paper: Neural Ordinary Differential Equations (Chen et al., 2018), Neural ODEs",
+"link": "https://arxiv.org/abs/1806.07366",
+"what": "a network with infinitely many layers, solved like physics",
+"cites": 8859
+},
+{
+"topic": "AI Research Paper: Spectral Normalization for Generative Adversarial Networks (Miyato et al., 2018)",
+"link": "https://arxiv.org/abs/1802.05957",
+"what": "keeping the discriminator smooth to stabilise GANs",
+"cites": 5508
+},
+{
+"topic": "AI Research Paper: Flow Matching for Generative Modeling (Lipman et al., 2022)",
+"link": "https://arxiv.org/abs/2210.02747",
+"what": "generation as a straight flow from noise to data",
+"cites": 9367
+},
+{
+"topic": "AI Research Paper: Corrective Retrieval Augmented Generation (Yan et al., 2024), Corrective RAG",
+"link": "https://arxiv.org/abs/2401.15884",
+"what": "grade the retrieved documents and search again when they are poor",
+"cites": 447
+},
+{
+"topic": "AI Research Paper: The Curious Case of Neural Text Degeneration (Holtzman et al., 2019), nucleus sampling",
+"link": "https://arxiv.org/abs/1904.09751",
+"what": "top-p sampling and why greedy text repeats itself",
+"cites": 4978
+},
+{
+"topic": "AI Research Paper: Swin Transformer: Hierarchical Vision Transformer using Shifted Windows (Liu et al., 2021)",
+"link": "https://arxiv.org/abs/2103.14030",
+"what": "attention in shifted windows for big images",
+"cites": 39680
+},
+{
+"topic": "AI Research Survey: Transformers in Vision: A Survey (Khan et al., 2021)",
+"link": "https://arxiv.org/abs/2101.01169",
+"what": "where attention replaced convolution in vision",
+"cites": 4109
+},
+{
+"topic": "AI Research Paper: End-to-End Object Detection with Transformers (Carion et al., 2020), DETR",
+"link": "https://arxiv.org/abs/2005.12872",
+"what": "detection as a set prediction, no anchors",
+"cites": 22045
+},
+{
+"topic": "AI Research Paper: Generative Agents: Interactive Simulacra of Human Behavior (Park et al., 2023)",
+"link": "https://arxiv.org/abs/2304.03442",
+"what": "25 AI characters living in a small town",
+"cites": 7229
+},
+{
+"topic": "AI Research Paper: Analyzing and Improving the Image Quality of StyleGAN (Karras et al., 2019), StyleGAN2",
+"link": "https://arxiv.org/abs/1912.04958",
+"what": "the fixes for StyleGAN's blobs and artefacts",
+"cites": 7621
+},
+{
+"topic": "AI Research Paper: Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (Zheng et al., 2023)",
+"link": "https://arxiv.org/abs/2306.05685",
+"what": "using a strong model to grade others, and its biases",
+"cites": 14803
+},
+{
+"topic": "AI Research Paper: Very Deep Convolutional Networks for Large-Scale Image Recognition (Simonyan et al., 2014), VGG",
+"link": "https://arxiv.org/abs/1409.1556",
+"what": "depth with tiny 3x3 filters",
+"cites": 118562
+},
+{
+"topic": "AI Research Paper: Text Embeddings by Weakly-Supervised Contrastive Pre-training (Wang et al., 2022), E5 embeddings",
+"link": "https://arxiv.org/abs/2212.03533",
+"what": "general text embeddings from web pairs",
+"cites": 2062
+},
+{
+"topic": "AI Research Paper: Mastering Atari, Go, Chess and Shogi by Planning with a Learned Model (Schrittwieser et al., 2019), MuZero",
+"link": "https://arxiv.org/abs/1911.08265",
+"what": "planning with a model of the world it learned itself",
+"cites": 3016
+},
+{
+"topic": "AI Research Paper: Adding Conditional Control to Text-to-Image Diffusion Models (Zhang et al., 2023), ControlNet",
+"link": "https://arxiv.org/abs/2302.05543",
+"what": "steering diffusion with edges, poses and depth maps",
+"cites": 8833
+},
+{
+"topic": "AI Research Paper: RAGAS: Automated Evaluation of Retrieval Augmented Generation (Es et al., 2023)",
+"link": "https://arxiv.org/abs/2309.15217",
+"what": "measuring whether a RAG answer is faithful and relevant",
+"cites": 1681
+},
+{
+"topic": "AI Research Paper: Graph Attention Networks (Veličković et al., 2017)",
+"link": "https://arxiv.org/abs/1710.10903",
+"what": "attention over a node's neighbours",
+"cites": 31169
+},
+{
+"topic": "AI Research Survey: Instruction Tuning for Large Language Models: A Survey (Zhang et al., 2023)",
+"link": "https://arxiv.org/abs/2308.10792",
+"what": "how base models are taught to follow instructions",
+"cites": 1024
+},
+{
+"topic": "AI Research Paper: Measuring Massive Multitask Language Understanding (Hendrycks et al., 2020), MMLU",
+"link": "https://arxiv.org/abs/2009.03300",
+"what": "the 57-subject exam every LLM reports",
+"cites": 11179
+},
+{
+"topic": "AI Research Paper: Densely Connected Convolutional Networks (Huang et al., 2016), DenseNet",
+"link": "https://arxiv.org/abs/1608.06993",
+"what": "every layer connected to every later layer",
+"cites": 47409
+},
+{
+"topic": "AI Research Paper: Mixtral of Experts (Jiang et al., 2024)",
+"link": "https://arxiv.org/abs/2401.04088",
+"what": "an open sparse mixture-of-experts model",
+"cites": 2430
+},
+{
+"topic": "AI Research Paper: Let's Verify Step by Step (Lightman et al., 2023), process supervision",
+"link": "https://arxiv.org/abs/2305.20050",
+"what": "rewarding each reasoning step beats rewarding only the answer",
+"cites": 6131
+},
+{
+"topic": "AI Research Paper: Unsupervised Dense Information Retrieval with Contrastive Learning (Izacard et al., 2021), Contriever",
+"link": "https://arxiv.org/abs/2112.09118",
+"what": "a retriever trained without any labelled questions",
+"cites": 1986
+},
+{
+"topic": "AI Research Paper: InfoGAN: Interpretable Representation Learning by Information Maximizing Generative Adversarial Nets (Chen et al., 2016)",
+"link": "https://arxiv.org/abs/1606.03657",
+"what": "GAN codes that control one meaningful factor each",
+"cites": 4662
+},
+{
+"topic": "AI Research Paper: Evaluating Large Language Models Trained on Code (Chen et al., 2021), Codex and HumanEval",
+"link": "https://arxiv.org/abs/2107.03374",
+"what": "a code model and the benchmark that tests it by running tests",
+"cites": 13729
+},
+{
+"topic": "AI Research Survey: A Comprehensive Survey on Graph Neural Networks (Wu et al., 2019)",
+"link": "https://arxiv.org/abs/1901.00596",
+"what": "the families of GNNs and their uses",
+"cites": 13120
+},
+{
+"topic": "AI Research Paper: DeepSeek-V3 Technical Report (DeepSeek-AI, 2024)",
+"link": "https://arxiv.org/abs/2412.19437",
+"what": "a 671B mixture-of-experts model trained cheaply",
+"cites": 0
+},
+{
+"topic": "AI Research Paper: EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks (Tan et al., 2019)",
+"link": "https://arxiv.org/abs/1905.11946",
+"what": "scale depth, width and resolution together",
+"cites": 28999
+},
+{
+"topic": "AI Research Survey: A Survey on Evaluation of Large Language Models (Chang et al., 2023)",
+"link": "https://arxiv.org/abs/2307.03109",
+"what": "what to evaluate, where and how",
+"cites": 4302
+},
+{
+"topic": "AI Research Paper: Hierarchical Text-Conditional Image Generation with CLIP Latents (Ramesh et al., 2022), DALL-E 2",
+"link": "https://arxiv.org/abs/2204.06125",
+"what": "text to CLIP image embedding to picture",
+"cites": 9952
+},
+{
+"topic": "AI Research Paper: GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium (Heusel et al., 2017), FID",
+"link": "https://arxiv.org/abs/1706.08500",
+"what": "the Frechet Inception Distance used to score generated images",
+"cites": 534
+},
+{
+"topic": "AI Research Paper: SWE-bench: Can Language Models Resolve Real-World GitHub Issues? (Jimenez et al., 2023)",
+"link": "https://arxiv.org/abs/2310.06770",
+"what": "real GitHub issues as the test for coding agents",
+"cites": 5812
+},
+{
+"topic": "AI Research Paper: Mask R-CNN (He et al., 2017)",
+"link": "https://arxiv.org/abs/1703.06870",
+"what": "detection plus a pixel mask for every object",
+"cites": 34819
+},
+{
+"topic": "AI Research Paper: Consistency Models (Song et al., 2023)",
+"link": "https://arxiv.org/abs/2303.01469",
+"what": "diffusion-quality images in one step",
+"cites": 2741
+},
+{
+"topic": "AI Research Paper: MTEB: Massive Text Embedding Benchmark (Muennighoff et al., 2022)",
+"link": "https://arxiv.org/abs/2210.07316",
+"what": "how embedding models are compared",
+"cites": 1292
+},
+{
+"topic": "AI Research Paper: Deep Unsupervised Learning using Nonequilibrium Thermodynamics (Sohl-Dickstein et al., 2015), the first diffusion model",
+"link": "https://arxiv.org/abs/1503.03585",
+"what": "the physics idea that started diffusion models",
+"cites": 11652
+},
+{
+"topic": "AI Research Survey: A Survey on Mixture of Experts in Large Language Models (Cai et al., 2024)",
+"link": "https://arxiv.org/abs/2407.06204",
+"what": "routing, experts and training of MoE models",
+"cites": 482
+},
+{
+"topic": "AI Research Paper: Emergent Abilities of Large Language Models (Wei et al., 2022)",
+"link": "https://arxiv.org/abs/2206.07682",
+"what": "skills that appear suddenly at scale, and the debate about them",
+"cites": 4167
+},
+{
+"topic": "AI Research Paper: Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification (He et al., 2015), He initialisation and PReLU",
+"link": "https://arxiv.org/abs/1502.01852",
+"what": "the weight initialisation for ReLU networks",
+"cites": 21721
+},
+{
+"topic": "AI Research Survey: Survey of Vector Database Management Systems (Pan et al., 2023)",
+"link": "https://arxiv.org/abs/2310.14021",
+"what": "how vector databases store, index and search",
+"cites": 288
+},
+{
+"topic": "AI Research Paper: Training Verifiers to Solve Math Word Problems (Cobbe et al., 2021), GSM8K and verifiers",
+"link": "https://arxiv.org/abs/2110.14168",
+"what": "a verifier that ranks many attempted solutions",
+"cites": 13170
+},
+{
+"topic": "AI Research Paper: Inductive Representation Learning on Large Graphs (Hamilton et al., 2017), GraphSAGE",
+"link": "https://arxiv.org/abs/1706.02216",
+"what": "sampling neighbours so graphs of any size can be learned",
+"cites": 23050
+},
+{
+"topic": "AI Research Paper: Atlas: Few-shot Learning with Retrieval Augmented Language Models (Izacard et al., 2022)",
+"link": "https://arxiv.org/abs/2208.03299",
+"what": "retrieval lets an 11B model beat a 540B one",
+"cites": 1571
+},
+{
+"topic": "AI Research Paper: Active Retrieval Augmented Generation (Jiang et al., 2023), FLARE",
+"link": "https://arxiv.org/abs/2305.06983",
+"what": "retrieve again whenever the model becomes unsure mid-answer",
+"cites": 1101
+},
+{
+"topic": "AI Research Survey: Towards Reasoning in Large Language Models: A Survey (Huang et al., 2022)",
+"link": "https://arxiv.org/abs/2212.10403",
+"what": "what reasoning in LLMs means and how it is drawn out",
+"cites": 1028
+},
+{
+"topic": "AI Research Paper: Asynchronous Methods for Deep Reinforcement Learning (Mnih et al., 2016), A3C",
+"link": "https://arxiv.org/abs/1602.01783",
+"what": "many agents learning in parallel",
+"cites": 10886
+},
+{
+"topic": "AI Research Paper: Voyager: An Open-Ended Embodied Agent with Large Language Models (Wang et al., 2023)",
+"link": "https://arxiv.org/abs/2305.16291",
+"what": "an agent that writes its own skill library in Minecraft",
+"cites": 3336
+},
+{
+"topic": "AI Research Paper: Learning representations by back-propagating errors (Rumelhart et al., 1986), backpropagation",
+"link": "https://doi.org/10.1038/323533a0",
+"what": "how a network learns from its error",
+"cites": 34253
+},
+{
+"topic": "AI Research Paper: Long Short-Term Memory (Hochreiter et al., 1997), LSTM",
+"link": "https://doi.org/10.1162/neco.1997.9.8.1735",
+"what": "gates that let a network remember for long",
+"cites": 117728
+},
+{
+"topic": "AI Research Paper: Gradient-based learning applied to document recognition (LeCun et al., 1998), LeNet",
+"link": "https://doi.org/10.1109/5.726791",
+"what": "the convolutional network that read cheques",
+"cites": 65767
+},
+{
+"topic": "AI Research Survey: Deep learning (LeCun et al., 2015)",
+"link": "https://doi.org/10.1038/nature14539",
+"what": "the review of deep learning by three of its founders",
+"cites": null
+},
+{
+"topic": "AI Research Paper: ImageNet classification with deep convolutional neural networks (Krizhevsky et al., 2012), AlexNet",
+"link": "https://doi.org/10.1145/3065386",
+"what": "the GPU-trained network that started the deep-learning boom",
+"cites": 134501
+},
+{
+"topic": "AI Research Paper: Highly accurate protein structure prediction with AlphaFold (Jumper et al., 2021), AlphaFold 2",
+"link": "https://doi.org/10.1038/s41586-021-03819-2",
+"what": "protein shapes predicted from their sequence",
+"cites": 42801
+},
+{
+"topic": "AI Research Paper: Mastering the game of Go with deep neural networks and tree search (Silver et al., 2016), AlphaGo",
+"link": "https://doi.org/10.1038/nature16961",
+"what": "the program that beat a Go champion",
+"cites": 19998
+}
+]

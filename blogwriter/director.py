@@ -230,8 +230,11 @@ def _judged(second: Callable, found: List[dict], ks: List[int], title: str, log:
         return {}
 
 
+MODELS_GOAL, MODELS_LEAST = 0.25, 0.15  # a video shown with 3D models of its machinery: stories only where an analogy truly helps
+
+
 def direct(complete_json: Callable, second: Callable, scenes: List[dict], title: str, verified: Callable[[str, str], bool],
-           log: Callable[[str], None], example: str = "") -> Dict[int, int]:
+           log: Callable[[str], None], example: str = "", models: bool = False) -> Dict[int, int]:
     """Turn the core ideas of `scenes` into 3D stories, in place: the lines of one story become one longer shot. Returns
     where each old shot went (old index -> new index), for whatever points at shots by number.
     second: another AI model, which judges the scenes; example: the situation that runs through the lesson."""
@@ -251,9 +254,10 @@ def direct(complete_json: Callable, second: Callable, scenes: List[dict], title:
     def places() -> List[str]:
         return [s["place"] for s in sorted(found, key=lambda s: s["from"])]
 
+    goal, least = (MODELS_GOAL, MODELS_LEAST) if models else (GOAL, LEAST)
     whole = range(len(scenes))
     for go, rows in enumerate(halves + halves):
-        if go >= len(halves) and share(whole) >= LEAST:
+        if go >= len(halves) and share(whole) >= least:
             break
         if go == len(halves):
             log(f"[3d] only {round(100 * share(whole))}% of the words are told in 3D: the weak parts are worked through again")
@@ -263,7 +267,7 @@ def direct(complete_json: Callable, second: Callable, scenes: List[dict], title:
         rounds = ROUNDS if go < len(halves) else 2
         for attempt in range(rounds):            # what the checks refuse is asked for once more, with the reason
             left = [i for i in rows if i not in taken and scenes[i]["kind"] not in SKIP]
-            if share(rows) >= GOAL or not left:
+            if share(rows) >= goal or not left:
                 break
             want = max(1, round(len(left) / 2.6))
             ask = PROMPT.format(title=title, example=example or "choose one everyday situation and keep it", lines=_lines(scenes, rows), n=want, share=round(100 * MOST), most=LINES, low=LOW, high=HIGH,

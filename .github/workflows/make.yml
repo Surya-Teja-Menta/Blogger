@@ -17,6 +17,9 @@ on:
       queue_id: {type: string, default: ""}          # set when the topic came from the queue
       course: {type: string, default: ""}            # set for a course lesson: the course's slug ...
       lesson_id: {type: string, default: ""}         # ... and the lesson's id in courses/<slug>.json
+    outputs:
+      key:                                           # the video's stored folder (videos/<key>), for the publisher
+        value: ${{ jobs.make.outputs.key }}
 
 permissions:
   contents: write          # saves output/history.jsonl, queue/ and courses/ back to the repo

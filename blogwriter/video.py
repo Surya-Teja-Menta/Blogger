@@ -165,7 +165,10 @@ Reply with JSON:
     channel's Physics, Maths and Chemistry lessons: students preparing for JEE Main, JEE Advanced and the IITs; for any other subject work it
     out: a university exam, a system design or ML interview, UPSC, real work, their own life)",
   "practice": "problems" if the subject is practised by questions with one exact answer, "cases" if by reasoning through real situations
-    (design decisions, historical causes, human behaviour)}}"""
+    (design decisions, historical causes, human behaviour),
+  "show": "models" ONLY if this video explains one published research paper or survey (the machinery of its method is shown as working
+    3D models: layers, attention, vectors, data flowing); "stories" for every other video, lessons of any subject included (its ideas are
+    acted out by people and real objects)}}"""
 
 SHAPE = """You are the head writer of {persona}. Write the script and direct the visuals of a {minutes} minute
 video built ONLY from these verified facts. This video has its own voice: {narrator} Keep that voice in every
@@ -1256,6 +1259,7 @@ QUALITY = ["--muted", "--crf=12", "--x264-preset=fast", "--image-format=png"]   
 # one render machine's share of a long video: 90 s of video at 1440p, 40 s at 4K, 10 s at 8K (~30-40 min each)
 CHUNK_FRAMES = max(300, min(2700, round(2700 * (1440 / RESOLUTION) ** 2 / 100) * 100))
 SOUNDTRACK = "soundtrack_en.mp3"
+VERDICT = "verdict.json"               # beside the stored video: may it be published by itself? (autopublish.py)
 
 
 def render(composition: str, props: str, soundtrack: str, dest: str, log: Callable[[str], None]) -> None:
@@ -1989,7 +1993,7 @@ def check_brief(raw, style: str, level: str = "intermediate") -> dict:
             "narrator": narrator,
             "device": s("device", "one running example that grows with every shot."),
             "examples": s("examples", "an everyday situation the viewer has lived, chosen for this subject"),
-            "maths": bool(raw.get("maths"))}
+            "maths": bool(raw.get("maths")), "show": "models" if raw.get("show") == "models" else "stories"}
 
 
 def on_screen(scene: dict) -> List[str]:
@@ -2431,7 +2435,8 @@ class VideoMaker:
                            report=bool((meta.get("gumroad") or {}).get("url")), lesson=lesson)
         scenes = plan["scenes"]
         if brief["style"] in TOLD:         # the core ideas are acted out in 3D (director.py)
-            where = director.direct(self.design_json, self.second_json, scenes, plan["title"], _verified, self.log, brief.get("examples", ""))
+            where = director.direct(self.design_json, self.second_json, scenes, plan["title"], _verified, self.log, brief.get("examples", ""),
+                                    models=brief.get("show") == "models")
             for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]:
                 for b in part:
                     b["scene"] = where.get(b["scene"], b["scene"])
@@ -2838,6 +2843,10 @@ class VideoMaker:
         self.log(f"[video] done in {time.time() - st['t0']:.0f}s: {', '.join(files)}")
         self.deliver(st["run_dir"], out, files, plan, st["email"], verdict, st["meta"], st.get("notes_key", ""),
                      fact_text)
+        clean = bool(facts) and watch.complete(facts) and not facts["faults"]     # the publisher posts only a clean video (autopublish.py)
+        put_text(self.s, f"videos/{os.path.basename(os.path.normpath(st['run_dir']))}/{VERDICT}",
+                 json.dumps({"clean": clean, "repairing": bool(edits), "faults": len((facts or {}).get("faults", [])), "at": int(time.time())}),
+                 "application/json; charset=utf-8")
         if edits:                         # after the delivery: the repair starts from the stored video
             watch.send_repairs(self.s, edits, os.path.basename(os.path.normpath(st["run_dir"])), self.log)
         return {name: os.path.join(out, name) for name in files}
@@ -3081,7 +3090,7 @@ class VideoMaker:
             idx = sorted(asked + [rest[int(k * len(rest) / room)] for k in range(room)] if room > 0 else asked)
         made = diagram.design(self.design_json, scenes, idx, title, f"{brief['mood']} {brief['tone']}", _verified,
                               tex_complete, self.log, brief.get("look", "") + (
-                                  samplecode.screen_text(brief["code"]) if brief.get("code") else ""))
+                                  samplecode.screen_text(brief["code"]) if brief.get("code") else ""), models=brief.get("show") == "models")
         bad = typeset_errors([el["tex"] for s in scenes for el in (s.get("diagram") or {}).get("elements", [])
                               if el["type"] == "tex"])
         for s in scenes:
