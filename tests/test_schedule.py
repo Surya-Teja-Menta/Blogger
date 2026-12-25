@@ -51,7 +51,7 @@ def test_peak_times_follow_the_indian_day():
     got = {k: ist(t) for k, t in youtube.peak_times(at("2026-12-28T06:00:00Z")).items()}     # Monday 11:30 in India
     assert got == {"video": "Mon 18:30", "short": "Mon 21:00", "short2": "Tue 08:30", "short3": "Tue 13:00"}
     got = {k: ist(t) for k, t in youtube.peak_times(at("2026-12-26T03:00:00Z")).items()}     # Saturday morning
-    assert got["video"] == "Sat 11:00" and len(set(got.values())) == 4
+    assert got == {"video": "Sat 17:00", "short": "Sat 20:30", "short2": "Sun 09:30", "short3": "Sun 13:00"}
     late = youtube.peak_times(at("2026-12-28T12:45:00Z"))                                    # 18:15: too close to 18:30
     assert ist(late["video"]) == "Tue 18:30"
 

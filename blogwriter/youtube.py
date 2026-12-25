@@ -28,10 +28,11 @@ CHUNK = 32 * 1024 * 1024
 SHORT_HOURS = (1, 4, 7)        # the owner's schedule: each Short goes public this many hours after the click
 # a scheduled video (autopublish.py) goes public at its viewers' high times instead, Indian time (hour, minute, what):
 # weekdays the long video in the evening after school and work, Shorts on the morning commute, at lunch and late evening;
-# weekends the long video late morning. Each day gets one video and three Shorts that never land on the same minute.
+# weekends the long video late afternoon (a video takes 4-5 hours to make from the 05:10 start, so the morning is too early).
+# Each day gets one video and three Shorts that never land on the same minute.
 IST = 5.5 * 3600
 PEAKS = {"weekday": ((8, 30, "short"), (13, 0, "short"), (18, 30, "video"), (21, 0, "short")),
-         "weekend": ((9, 30, "short"), (11, 0, "video"), (14, 0, "short"), (20, 0, "short"))}
+         "weekend": ((9, 30, "short"), (13, 0, "short"), (17, 0, "video"), (20, 30, "short"))}
 LEAD = 3600                    # a time is used only this far ahead: YouTube needs the upload processed first
 
 
