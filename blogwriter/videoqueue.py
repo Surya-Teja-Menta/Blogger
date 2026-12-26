@@ -198,6 +198,22 @@ def planned() -> dict:
     return {}
 
 
+def retry(item_id: str) -> dict:
+    """A video that could not be fully verified (or failed): the same topic is made once more; after TRIES_PER_TOPIC failures it is
+    dropped and, for a planned topic, the next one of the plan comes instead. Returns what was put in the line ({} = nothing)."""
+    done_ = read(DONE)
+    item = next((i for i in reversed(done_) if i.get("id") == item_id), None)
+    if not item:
+        return {}
+    if sum(1 for i in done_ if i.get("status") == "failed" and same_topic(i["topic"], item["topic"])) < TRIES_PER_TOPIC:
+        again = {**entry(item["topic"], style=item.get("style", "auto"), level=item.get("level", "intermediate"), mode=item.get("mode", "standard")),
+                 **{k: item[k] for k in ("notes", "plan", "track") if k in item}}
+        again["id"] = hashlib.sha1(f"{item['id']}|again|{again['added']}".encode()).hexdigest()[:10]     # never the failed one's id
+        write(read(LINE) + [again], LINE)
+        return again
+    return planned() if item.get("plan") else {}
+
+
 def main(argv: List[str]) -> int:
     ap = argparse.ArgumentParser(prog="python blogwriter/videoqueue.py")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -212,6 +228,8 @@ def main(argv: List[str]) -> int:
     p = sub.add_parser("next")
     p.add_argument("--out", default="")
     sub.add_parser("planned")
+    p = sub.add_parser("retry")
+    p.add_argument("id")
     p = sub.add_parser("pop")
     p.add_argument("id")
     p.add_argument("--ok", action="store_true")
@@ -242,6 +260,9 @@ def main(argv: List[str]) -> int:
         print(json.dumps(item, ensure_ascii=False) if item else "the line is empty")
     elif a.cmd == "pop":
         print(pop(a.id, a.ok and not a.failed))
+    elif a.cmd == "retry":
+        item = retry(a.id)
+        print(f"made again: {item['topic']}" if item else "dropped after its tries")
     elif a.cmd == "planned":
         item = planned()
         print(f"next video: {item['topic']}" if item else "a planned video is already waiting (or the plan is used up)")

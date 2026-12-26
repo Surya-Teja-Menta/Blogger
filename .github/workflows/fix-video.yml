@@ -21,6 +21,8 @@ on:
     outputs:
       again:                                    # the first repair left something wrong: make.yml runs a second round
         value: ${{ jobs.fix.outputs.again }}
+      verified:                                 # checked again after the repair: nothing wrong
+        value: ${{ jobs.fix.outputs.verified }}
   workflow_dispatch:
     inputs:
       feedback:
@@ -45,6 +47,7 @@ jobs:
     timeout-minutes: 340          # a 3D shot takes its time on one machine
     outputs:
       again: ${{ steps.fix.outputs.again }}
+      verified: ${{ steps.fix.outputs.verified }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -118,10 +121,3 @@ jobs:
           PATCH_ROUND: ${{ inputs.round || '1' }}
           VOICE_FARM: "off"          # one or two lines: spoken on this machine
         run: python -u -m blogwriter.patch
-      # the repair of a new video failed: the owner still gets its one email, saying it is not ready
-      - name: Tell the owner the video is not ready
-        if: failure() && inputs.edits == 'checked'
-        env:
-          PATCH_RUN: ${{ inputs.video }}
-          WHY: "FACT CHECK: FAULT(S) LEFT. The automatic repair did not finish; the faults the check found are listed in the run. Watch the video, or run Fix a video."
-        run: python -u -m blogwriter.video held "$PATCH_RUN" "$WHY"

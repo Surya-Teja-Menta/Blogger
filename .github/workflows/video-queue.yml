@@ -65,18 +65,19 @@ jobs:
       - name: Out of the line
         env:
           ID: ${{ needs.next.outputs.id }}
-          OK: ${{ needs.make.result == 'success' }}
+          OK: ${{ needs.make.result == 'success' && needs.make.outputs.verified == 'true' }}
           MSG: "video line: ${{ needs.make.result }}"
           BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           export FLAG=$([ "$OK" = "true" ] && echo --ok || echo --failed)
-          export APPLY='python3 blogwriter/videoqueue.py pop "$ID" "$FLAG"'
+          # not verified: the owner gets nothing; the topic is made once more, then the next topic of the plan
+          export APPLY='python3 blogwriter/videoqueue.py pop "$ID" "$FLAG" && { [ "$OK" = "true" ] || python3 blogwriter/videoqueue.py retry "$ID"; }'
           cp .github/scripts/commit.sh "$RUNNER_TEMP/commit.sh"
           bash "$RUNNER_TEMP/commit.sh"
       # this run is started by github-actions[bot], so GitHub sends the owner no failure email, and the pipeline only
       # emails a finished video: without this a failed video simply never arrived
-      - name: Tell the owner the video failed
-        if: needs.make.result != 'success'
+      - name: Tell the owner the topic was dropped
+        if: needs.make.result != 'success' || needs.make.outputs.verified != 'true'
         continue-on-error: true
         env:
           TOPIC: ${{ needs.next.outputs.topic }}
@@ -89,6 +90,8 @@ jobs:
           MAIL_FROM: ${{ secrets.MAIL_FROM || vars.MAIL_FROM }}
           MAIL_TO: ${{ secrets.MAIL_TO || vars.MAIL_TO }}
         run: |
+          # being made once more: the owner hears nothing (only verified videos and dropped topics reach the inbox)
+          python3 -c "import os, sys; sys.path.insert(0, 'blogwriter'); import videoqueue as q; sys.exit(0 if any(q.same_topic(i['topic'], os.environ['TOPIC']) for i in q.read(q.LINE)) else 1)" && { echo "made once more: no email"; exit 0; }
           python3 - <<'EOF'
           import os, smtplib, ssl
           from email.message import EmailMessage
@@ -98,10 +101,9 @@ jobs:
               raise SystemExit("email is not set up: nothing sent")
           msg = EmailMessage()
           msg["From"], msg["To"] = e("MAIL_FROM") or e("SMTP_USER"), ", ".join(to)
-          msg["Subject"] = f"[Video FAILED] {e('TOPIC', '')[:120]}"
-          msg.set_content(f"The video \"{e('TOPIC')}\" was not made ({e('RESULT')}).\n\n"
-                          f"What went wrong is in the run: {e('RUN_URL')}\n\n"
-                          "It has left the line (listed as failed in queue/done.jsonl). Run Make a video again to retry.")
+          msg["Subject"] = f"[Topic dropped] {e('TOPIC', '')[:120]}"
+          msg.set_content(f"The video \"{e('TOPIC')}\" could not be made fully verified in two tries, so it was dropped and no video "
+                          f"was sent. The next topic of the plan has started.\n\nWhat went wrong is in the run: {e('RUN_URL')}")
           port, ctx = int(e("SMTP_PORT") or 587), ssl.create_default_context()
           s = smtplib.SMTP_SSL(e("SMTP_HOST"), port, context=ctx, timeout=60) if port == 465 else smtplib.SMTP(e("SMTP_HOST"), port, timeout=60)
           with s:

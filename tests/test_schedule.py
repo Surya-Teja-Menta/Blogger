@@ -104,3 +104,40 @@ def test_look_again_names_the_shots_still_wrong(monkeypatch):
     assert bad == [3] and text.startswith("CHECKED AGAIN, STILL WRONG")
     monkeypatch.setattr(patch.watch, "look", lambda *a, **k: {"faults": [], "seen": 1})
     assert patch.look_again(None, "", [{"frames": 30}] * 4, [0, 30, 60, 90], [2], "T", print) == ("Checked again: nothing wrong found.", [])
+
+
+def test_an_unverified_video_is_made_once_more_then_the_plan_moves_on(tmp_path, monkeypatch):
+    setup(tmp_path, monkeypatch)
+    first = q.planned()
+    q.pop(first["id"], False)
+    again = q.retry(first["id"])
+    assert again["topic"] == first["topic"] and again["plan"] and again["id"] != first["id"]
+    q.pop(again["id"], False)
+    nxt = q.retry(again["id"])                                   # two failures: dropped, the next planned topic instead
+    assert nxt["topic"] == "Physics: Newton's laws of motion"
+
+
+def test_a_manual_topic_is_retried_once_and_then_left(tmp_path, monkeypatch):
+    setup(tmp_path, monkeypatch)
+    item = q.push("Geography: monsoons")
+    q.pop(item["id"], False)
+    again = q.retry(item["id"])
+    q.pop(again["id"], False)
+    assert again["topic"] == "Geography: monsoons" and q.retry(again["id"]) == {}
+
+
+def test_a_video_still_wrong_after_its_repair_is_never_emailed(monkeypatch):
+    import io
+    from blogwriter import video
+    store = {"videos/F/mail.json": "{}"}
+
+    class C:
+        def get_object(self, Bucket, Key):
+            return {"Body": io.BytesIO(store[Key].encode())}
+
+        def delete_object(self, Bucket, Key):
+            store.pop(Key)
+    sent = []
+    monkeypatch.setattr("blogwriter.storage._client", lambda s: C())
+    monkeypatch.setattr(video, "video_mail", lambda *a: sent.append(a))
+    assert not video.held_mail(type("S", (), {"s3_bucket": "b"})(), "F", "x", False) and not sent and not store

@@ -2815,9 +2815,11 @@ class VideoMaker:
             self.log(f"[watch] the finished video could not be checked: {type(exc).__name__}: {str(exc)[:120]}")
         fact_text = "" if facts is None else watch.text(facts)         # None: not checked before the voice either
         edits = watch.repairs(facts or {}, len(st["shots"])) if os.environ.get("REPAIR_JOB") else []
-        if edits:
-            fact_text += (f"\n  {len(edits)} of these are being put right by themselves now: WAIT for the \"[Video fixed]\" email before you upload."
-                          " If it has not come after 6 hours, the repair failed: run \"Fix a video\" yourself.")
+        # the owner is sent ONLY a fully verified video: every part of the check ran and found nothing wrong (now, or after the repair)
+        verified = bool(facts) and watch.complete(facts) and not facts["faults"]
+        if verified and os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+                f.write("verified=true\n")
         with open(os.path.join(out, "posting_guide.txt"), "w", encoding="utf-8") as f:
             f.write((fact_text + "\n\n" if fact_text else "") + summary(verdict) + "\n\n" + posting_guide(plan, texts, st["n_lines"], st["credits"], st["product"],
                                                                 st["meta"], st["sources"], st.get("lesson"),
@@ -2841,8 +2843,10 @@ class VideoMaker:
         shutil.rmtree(os.path.join(out, "parts"), ignore_errors=True)
         shutil.rmtree(os.path.join(VIDEO_APP, "public", "job"), ignore_errors=True)
         self.log(f"[video] done in {time.time() - st['t0']:.0f}s: {', '.join(files)}")
-        self.deliver(st["run_dir"], out, files, plan, st["email"] and not edits, verdict, st["meta"], st.get("notes_key", ""),
+        self.deliver(st["run_dir"], out, files, plan, st["email"] and verified, verdict, st["meta"], st.get("notes_key", ""),
                      fact_text)
+        if not verified and not edits:    # nothing to repair by itself (a doubt, or a part of the check did not run): the topic is made again
+            self.log("[watch] not verified and nothing to repair: no email; the Video queue makes this topic again")
         if edits and st["email"]:         # the owner gets ONE email, from the repair job, once the video is checked again
             notes = [line.strip() for line in notes_section(st["meta"] or {}).strip().splitlines()[1:] if line.strip()]
             put_text(self.s, f"videos/{os.path.basename(os.path.normpath(st['run_dir']))}/{MAIL}",
@@ -3431,8 +3435,7 @@ class VideoMaker:
                 self.log("[mail] the upload key could not be stored: the email gets the GitHub-page buttons")
         notes = [line.strip() for line in notes_section(meta or {}).strip().splitlines()[1:] if line.strip()]
         video_mail(self.s, os.path.basename(os.path.normpath(run_dir)), out, names, links, plan["title"], summary(verdict or {}), notes,
-                   notes_at, upload_key, facts, "Video: FIX FIRST" if "FAULT(S)" in facts else "Video ready" if "FACT CHECK: passed" in facts else "Video",
-                   self.log)
+                   notes_at, upload_key, facts, "Video ready", self.log)
 
 
 def video_mail(s: Settings, folder: str, out: str, names: List[str], links: Dict[str, str], title: str, verdict: str, notes: List[str],
@@ -3455,14 +3458,19 @@ def video_mail(s: Settings, folder: str, out: str, names: List[str], links: Dict
 
 
 def held_mail(s: Settings, folder: str, facts: str, ready: bool, log: Callable[[str], None] = print) -> bool:
-    """The ONE email of a video whose check found faults, sent by the repair job when it is done: ready (checked again, nothing
-    wrong) or not ready (what is still wrong). Everything it shows comes from storage. False when there is nothing to send."""
+    """The ONE email of a video whose check found faults, sent by the repair job once it is checked again and nothing is wrong.
+    Not ready: nothing is sent (the owner gets only verified videos; the Video queue makes the topic again). Everything it shows
+    comes from storage. False when nothing was sent."""
     from .storage import _client
     c, name = _client(s), folder.rstrip("/").split("/")[-1]
     prefix = f"videos/{name}"
     try:
         info = json.loads(c.get_object(Bucket=s.s3_bucket, Key=f"{prefix}/{MAIL}")["Body"].read().decode("utf-8"))
     except Exception:                              # made before this email waited for the repair, or emailed already
+        return False
+    if not ready:
+        c.delete_object(Bucket=s.s3_bucket, Key=f"{prefix}/{MAIL}")
+        log("not verified after the repair: no email")
         return False
     out = tempfile.mkdtemp(prefix="mail_")
     links = {}
@@ -3478,7 +3486,7 @@ def held_mail(s: Settings, folder: str, facts: str, ready: bool, log: Callable[[
     key = secrets.token_urlsafe(24) if email_page.button_base() else ""
     key = key if key and put_text(s, f"{prefix}/upload_key.txt", key) else ""
     video_mail(s, name, out, info["names"], links, info["title"], info["verdict"], info["notes"], info["notes_at"], key, facts,
-               "Video ready" if ready else "Video NOT ready", log)
+               "Video ready", log)
     c.delete_object(Bucket=s.s3_bucket, Key=f"{prefix}/{MAIL}")
     return True
 
@@ -3646,9 +3654,6 @@ def posting_guide(plan: dict, texts: Dict[str, List[str]], n_lines: int, credits
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "finish":       # after a farmed render: python -m blogwriter.video finish <out>
         VideoMaker(Settings.from_env()).finish(sys.argv[2])
-        sys.exit(0)
-    if len(sys.argv) == 4 and sys.argv[1] == "held":         # the repair job failed: python -m blogwriter.video held <folder> <why>
-        held_mail(Settings.from_env(), sys.argv[2], sys.argv[3], ready=False)
         sys.exit(0)
     if len(sys.argv) < 2:
         sys.exit("usage: python -m blogwriter.video output/<run folder> [--no-email] [--style=auto|news|story|education|concept]")

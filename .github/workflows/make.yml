@@ -17,6 +17,9 @@ on:
       queue_id: {type: string, default: ""}          # set when the topic came from the queue
       course: {type: string, default: ""}            # set for a course lesson: the course's slug ...
       lesson_id: {type: string, default: ""}         # ... and the lesson's id in courses/<slug>.json
+    outputs:
+      verified:                                      # fully verified (at once or after the repair): only such a video is emailed
+        value: ${{ jobs.finish.outputs.verified || jobs.repair.outputs.verified || jobs.repair2.outputs.verified }}
 
 permissions:
   contents: write          # saves output/history.jsonl, queue/ and courses/ back to the repo
@@ -306,6 +309,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       repair: ${{ steps.deliver.outputs.repair }}
+      verified: ${{ steps.deliver.outputs.verified }}
     timeout-minutes: 300           # the one AV1 encode of a 4K (or 8K) video happens here
     steps:
       - uses: actions/checkout@v4
