@@ -310,14 +310,17 @@ def cure(scene: dict, edit: dict, ask, log) -> dict:
     return {"shot": edit["shot"], "cut": True}
 
 
-def look_again(s: Settings, path: str, scenes: List[dict], starts: List[int], shots: List[int], title: str, log) -> str:
-    """The new shots of the fixed video, read again and heard: one line for the email."""
+def look_again(s: Settings, path: str, scenes: List[dict], starts: List[int], shots: List[int], title: str, log) -> Tuple[str, List[int]]:
+    """The new shots of the fixed video, read again and heard: one line for the email, and the shots (from 1) still wrong."""
     rows = [{"at": a / FPS, "seconds": sc["frames"] / FPS, "say": str(sc.get("narration", ""))} for a, sc in zip(starts, scenes)]
     seen, heard = watch.look(s, path, rows, title, log, only=shots), watch.listen(s, path, rows, log)
     faults = seen["faults"] + heard["faults"]
     if faults:
-        return "CHECKED AGAIN, STILL WRONG: " + "; ".join(f"at {f['at']}: {f['what']}" for f in faults)
-    return "Checked again: nothing wrong found." if seen["seen"] >= len(shots) and heard["heard"] is not None else "The second check did not run completely: watch the changed places yourself."
+        return ("CHECKED AGAIN, STILL WRONG: " + "; ".join(f"at {f['at']}: {f['what']}" for f in faults),
+                sorted({f["shot"] for f in faults if f.get("shot")}))
+    if seen["seen"] >= len(shots) and heard["heard"] is not None:
+        return "Checked again: nothing wrong found.", []
+    return "The second check did not run completely: watch the changed places yourself.", [0]
 
 
 def main() -> int:
@@ -326,7 +329,8 @@ def main() -> int:
     c = storage._client(s)
     folder = pick_folder(c, s.s3_bucket, os.environ.get("PATCH_RUN", "").strip())
     given = (os.environ.get("PATCH_EDITS") or "").strip() or "[]"
-    if given == "checked":             # what the last check of this video found (watch.send_repairs)
+    from_check = given == "checked"
+    if from_check:                     # what the last check of this video found (watch.send_repairs)
         given = c.get_object(Bucket=s.s3_bucket, Key=f"{folder}/{watch.REPAIRS}")["Body"].read().decode("utf-8")
     edits = json.loads(given)
     feedback = (os.environ.get("PATCH_FEEDBACK") or "").strip() or (AUTO_NOTE if not edits else "")
@@ -352,7 +356,7 @@ def main() -> int:
             log("the review found nothing to change" if feedback == AUTO_NOTE else "the feedback did not map to any shot change")
             return 1
         log(f"feedback -> {len(edits)} edit(s): " + json.dumps(edits, ensure_ascii=False)[:600])
-    resolved, unfixed, checked = [], [], any(e.get("fault") or e.get("respeak") for e in edits)
+    resolved, unfixed, checked = [], [], from_check or any(e.get("fault") or e.get("respeak") for e in edits)
     for e in edits:
         try:
             k = locate(starts, frames, e)
@@ -489,14 +493,29 @@ def main() -> int:
     video.upload_state(s, JOB, folder, log)
     link = storage.link_for(s, key, c)
     from .mailer import send_email
-    what, again = [], ""
+    what, again, wrong = [], "", []
     if checked:
         try:
-            again = "\n\n" + look_again(s, new, kept, new_starts, [kept_idx.index(k) for k in edited], folder.split("/")[-1], log)
+            line, wrong = look_again(s, new, kept, new_starts, [kept_idx.index(k) for k in edited], folder.split("/")[-1], log)
+            again = "\n\n" + line
         except Exception as exc:       # the check must never cost the fixed video
-            again = f"\n\nThe second check failed ({type(exc).__name__}): watch the changed places yourself."
+            again, wrong = f"\n\nThe second check failed ({type(exc).__name__}): watch the changed places yourself.", [0]
         if unfixed:
             again += f"\nNOT FIXED: shot {', '.join(str(k + 1) for k in unfixed)}."
+    if from_check:                     # the repair of a new video: the owner's ONE email comes now, or after one more round
+        bad = [k for k in wrong if k] + [kept_idx.index(k) + 1 for k in unfixed if k in kept_idx]
+        if bad and os.environ.get("PATCH_ROUND", "1") == "1" and 0 not in wrong:
+            storage.put_text(s, f"{folder}/{watch.REPAIRS}", json.dumps([{"shot": k, "cut": True} for k in sorted(set(bad))]),
+                             "application/json", c)       # what is still wrong after a repair is cut out in the next round
+            if os.environ.get("GITHUB_OUTPUT"):
+                with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+                    f.write("again=true\n")
+            log(f"still wrong in shot(s) {sorted(set(bad))}: they are cut in a second round")
+            return 0
+        ready = not wrong and not unfixed
+        video.held_mail(s, folder, ("FACT CHECK: passed. " if ready else "FACT CHECK: FAULT(S) LEFT. ") + again.strip(), ready, log)
+        log(f"done: {link}")
+        return 0
     if edited:
         what.append(f"rewritten in shots {', '.join(str(k + 1) for k in edited)}")
     if cuts:

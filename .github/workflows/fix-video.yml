@@ -17,6 +17,10 @@ on:
       feedback: {type: string, default: ""}
       edits: {type: string, default: ""}
       video: {type: string, default: ""}
+      round: {type: string, default: "1"}       # 2: what the first repair left wrong is cut out
+    outputs:
+      again:                                    # the first repair left something wrong: make.yml runs a second round
+        value: ${{ jobs.fix.outputs.again }}
   workflow_dispatch:
     inputs:
       feedback:
@@ -39,6 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: ${{ inputs.edits == 'checked' }}      # the video is delivered already: a repair that fails must not call it a failure
     timeout-minutes: 340          # a 3D shot takes its time on one machine
+    outputs:
+      again: ${{ steps.fix.outputs.again }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -104,9 +110,18 @@ jobs:
             { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg; }
 
       - name: Fix the video
+        id: fix
         env:
           PATCH_EDITS: ${{ inputs.edits }}
           PATCH_FEEDBACK: ${{ inputs.feedback }}
           PATCH_RUN: ${{ inputs.video }}
+          PATCH_ROUND: ${{ inputs.round || '1' }}
           VOICE_FARM: "off"          # one or two lines: spoken on this machine
         run: python -u -m blogwriter.patch
+      # the repair of a new video failed: the owner still gets its one email, saying it is not ready
+      - name: Tell the owner the video is not ready
+        if: failure() && inputs.edits == 'checked'
+        env:
+          PATCH_RUN: ${{ inputs.video }}
+          WHY: "FACT CHECK: FAULT(S) LEFT. The automatic repair did not finish; the faults the check found are listed in the run. Watch the video, or run Fix a video."
+        run: python -u -m blogwriter.video held "$PATCH_RUN" "$WHY"

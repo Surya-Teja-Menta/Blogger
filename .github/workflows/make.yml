@@ -370,6 +370,17 @@ jobs:
       video: ${{ needs.make.outputs.key }}
     secrets: inherit
 
+  # what the repair left wrong is cut out, once, and checked again; then the owner gets the video's one email
+  repair2:
+    needs: [make, repair]
+    if: needs.repair.outputs.again == 'true'
+    uses: ./.github/workflows/fix-video.yml
+    with:
+      edits: checked
+      video: ${{ needs.make.outputs.key }}
+      round: "2"
+    secrets: inherit
+
   # a course lesson reports back whether its video was made
   record:
     needs: [make, render, finish]

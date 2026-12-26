@@ -1,5 +1,6 @@
 """The plan's next topic after an upload (videoqueue.planned), the viewers' high times (youtube.peak_times)."""
 import calendar
+import json
 import time
 
 from blogwriter import objects3d, videoqueue as q, youtube
@@ -68,3 +69,38 @@ def test_research_models_are_complete_presets():
         parts = objects3d.PRESETS[name]()
         assert 6 <= len(parts) <= 24 and any(p.get("label") for p in parts)
         assert all(len(p.get("path", [])) <= 30 for p in parts)          # a tube takes at most 10 points
+
+
+def test_a_repaired_video_sends_its_one_email_from_storage(monkeypatch):
+    import io
+    from blogwriter import video
+    store = {"videos/F/mail.json": json.dumps({"title": "T", "verdict": "ok", "notes": [], "notes_at": "", "names": ["long_video_en.mp4", "youtube.json"]})}
+
+    class C:
+        def get_object(self, Bucket, Key):
+            return {"Body": io.BytesIO(store[Key].encode())}
+
+        def download_file(self, bucket, key, path):
+            open(path, "w").write("{}")
+
+        def delete_object(self, Bucket, Key):
+            store.pop(Key)
+    sent = []
+    monkeypatch.setattr("blogwriter.storage._client", lambda s: C())
+    monkeypatch.setattr(video, "link_for", lambda s, k, c=None: "https://x/" + k)
+    monkeypatch.setattr(video.email_page, "button_base", lambda: "")
+    monkeypatch.setattr(video, "video_mail", lambda *a: sent.append(a))
+    s = type("S", (), {"s3_bucket": "b"})()
+    assert video.held_mail(s, "videos/F", "FACT CHECK: passed.", True)
+    assert sent[0][11] == "Video ready" and "long_video_en.mp4" in sent[0][4]
+    assert not video.held_mail(s, "F", "x", True)              # sent once: nothing left to send
+
+
+def test_look_again_names_the_shots_still_wrong(monkeypatch):
+    from blogwriter import patch
+    monkeypatch.setattr(patch.watch, "look", lambda *a, **k: {"faults": [{"shot": 3, "at": "1:00", "what": "wrong label"}], "seen": 1})
+    monkeypatch.setattr(patch.watch, "listen", lambda *a, **k: {"faults": [], "heard": 1.0})
+    text, bad = patch.look_again(None, "", [{"frames": 30}] * 4, [0, 30, 60, 90], [2], "T", print)
+    assert bad == [3] and text.startswith("CHECKED AGAIN, STILL WRONG")
+    monkeypatch.setattr(patch.watch, "look", lambda *a, **k: {"faults": [], "seen": 1})
+    assert patch.look_again(None, "", [{"frames": 30}] * 4, [0, 30, 60, 90], [2], "T", print) == ("Checked again: nothing wrong found.", [])

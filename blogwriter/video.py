@@ -1259,6 +1259,7 @@ QUALITY = ["--muted", "--crf=12", "--x264-preset=fast", "--image-format=png"]   
 # one render machine's share of a long video: 90 s of video at 1440p, 40 s at 4K, 10 s at 8K (~30-40 min each)
 CHUNK_FRAMES = max(300, min(2700, round(2700 * (1440 / RESOLUTION) ** 2 / 100) * 100))
 SOUNDTRACK = "soundtrack_en.mp3"
+MAIL = "mail.json"                     # beside a stored video whose repair runs: what its one email needs (held_mail)
 
 
 def render(composition: str, props: str, soundtrack: str, dest: str, log: Callable[[str], None]) -> None:
@@ -2840,8 +2841,13 @@ class VideoMaker:
         shutil.rmtree(os.path.join(out, "parts"), ignore_errors=True)
         shutil.rmtree(os.path.join(VIDEO_APP, "public", "job"), ignore_errors=True)
         self.log(f"[video] done in {time.time() - st['t0']:.0f}s: {', '.join(files)}")
-        self.deliver(st["run_dir"], out, files, plan, st["email"], verdict, st["meta"], st.get("notes_key", ""),
+        self.deliver(st["run_dir"], out, files, plan, st["email"] and not edits, verdict, st["meta"], st.get("notes_key", ""),
                      fact_text)
+        if edits and st["email"]:         # the owner gets ONE email, from the repair job, once the video is checked again
+            notes = [line.strip() for line in notes_section(st["meta"] or {}).strip().splitlines()[1:] if line.strip()]
+            put_text(self.s, f"videos/{os.path.basename(os.path.normpath(st['run_dir']))}/{MAIL}",
+                     json.dumps({"title": plan["title"], "verdict": summary(verdict or {}), "notes": notes, "notes_at": st.get("notes_key", ""),
+                                 "names": list(files) + ["posting_guide.txt"]}, ensure_ascii=False), "application/json; charset=utf-8")
         if edits:                         # after the delivery: the repair starts from the stored video
             watch.send_repairs(self.s, edits, os.path.basename(os.path.normpath(st["run_dir"])), self.log)
         return {name: os.path.join(out, name) for name in files}
@@ -3423,23 +3429,58 @@ class VideoMaker:
                 upload_key = key
             else:
                 self.log("[mail] the upload key could not be stored: the email gets the GitHub-page buttons")
-        pdf_url = link_for(self.s, notes_at)      # the study notes in Cloudflare storage; made here, never in the artifact
-        shown = {**links, **({"study_notes.pdf": pdf_url} if pdf_url else {})}
-        yt = None
-        try:
-            with open(os.path.join(out, "youtube.json"), encoding="utf-8") as f:
-                yt = json.load(f)
-        except (OSError, ValueError):
-            pass
         notes = [line.strip() for line in notes_section(meta or {}).strip().splitlines()[1:] if line.strip()]
-        page, body = email_page.build(plan["title"], shown, yt, summary(verdict or {}), notes,
-                                      email_page.repository(), os.path.basename(os.path.normpath(run_dir)),
-                                      KEEP_VIDEOS, upload_key, facts)
-        small = [os.path.join(out, n) for n in names if n.endswith((".txt", ".srt", ".png", ".jpg"))]
-        pdf = fetch_notes(self.s, notes_at, os.path.join(out, "study_notes.pdf"), self.log)
-        if pdf:
-            small.append(pdf)
-        send_email(self.s, f"[Video{': FIX FIRST' if 'FAULT(S)' in facts else ''}] {plan['title'][:120]}", body, small, self.log, html=page)
+        video_mail(self.s, os.path.basename(os.path.normpath(run_dir)), out, names, links, plan["title"], summary(verdict or {}), notes,
+                   notes_at, upload_key, facts, "Video: FIX FIRST" if "FAULT(S)" in facts else "Video ready" if "FACT CHECK: passed" in facts else "Video",
+                   self.log)
+
+
+def video_mail(s: Settings, folder: str, out: str, names: List[str], links: Dict[str, str], title: str, verdict: str, notes: List[str],
+               notes_at: str, upload_key: str, facts: str, tag: str, log: Callable[[str], None]) -> None:
+    """The video email with its Upload buttons: from the run that made the video, or from the repair job once it is checked again."""
+    pdf_url = link_for(s, notes_at)               # the study notes in Cloudflare storage; made here, never in the artifact
+    shown = {**links, **({"study_notes.pdf": pdf_url} if pdf_url else {})}
+    yt = None
+    try:
+        with open(os.path.join(out, "youtube.json"), encoding="utf-8") as f:
+            yt = json.load(f)
+    except (OSError, ValueError):
+        pass
+    page, body = email_page.build(title, shown, yt, verdict, notes, email_page.repository(), folder, KEEP_VIDEOS, upload_key, facts)
+    small = [os.path.join(out, n) for n in names if n.endswith((".txt", ".srt", ".png", ".jpg")) and os.path.exists(os.path.join(out, n))]
+    pdf = fetch_notes(s, notes_at, os.path.join(out, "study_notes.pdf"), log)
+    if pdf:
+        small.append(pdf)
+    send_email(s, f"[{tag}] {title[:120]}", body, small, log, html=page)
+
+
+def held_mail(s: Settings, folder: str, facts: str, ready: bool, log: Callable[[str], None] = print) -> bool:
+    """The ONE email of a video whose check found faults, sent by the repair job when it is done: ready (checked again, nothing
+    wrong) or not ready (what is still wrong). Everything it shows comes from storage. False when there is nothing to send."""
+    from .storage import _client
+    c, name = _client(s), folder.rstrip("/").split("/")[-1]
+    prefix = f"videos/{name}"
+    try:
+        info = json.loads(c.get_object(Bucket=s.s3_bucket, Key=f"{prefix}/{MAIL}")["Body"].read().decode("utf-8"))
+    except Exception:                              # made before this email waited for the repair, or emailed already
+        return False
+    out = tempfile.mkdtemp(prefix="mail_")
+    links = {}
+    for n in info["names"]:
+        if n.endswith((".txt", ".srt", ".png", ".jpg", ".json")):
+            try:
+                c.download_file(s.s3_bucket, f"{prefix}/{n}", os.path.join(out, n))
+            except Exception:
+                continue
+        url = link_for(s, f"{prefix}/{n}", c)
+        if url:
+            links[n] = url
+    key = secrets.token_urlsafe(24) if email_page.button_base() else ""
+    key = key if key and put_text(s, f"{prefix}/upload_key.txt", key) else ""
+    video_mail(s, name, out, info["names"], links, info["title"], info["verdict"], info["notes"], info["notes_at"], key, facts,
+               "Video ready" if ready else "Video NOT ready", log)
+    c.delete_object(Bucket=s.s3_bucket, Key=f"{prefix}/{MAIL}")
+    return True
 
 
 SR_SILENCE = sound.SR // 2
@@ -3605,6 +3646,9 @@ def posting_guide(plan: dict, texts: Dict[str, List[str]], n_lines: int, credits
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "finish":       # after a farmed render: python -m blogwriter.video finish <out>
         VideoMaker(Settings.from_env()).finish(sys.argv[2])
+        sys.exit(0)
+    if len(sys.argv) == 4 and sys.argv[1] == "held":         # the repair job failed: python -m blogwriter.video held <folder> <why>
+        held_mail(Settings.from_env(), sys.argv[2], sys.argv[3], ready=False)
         sys.exit(0)
     if len(sys.argv) < 2:
         sys.exit("usage: python -m blogwriter.video output/<run folder> [--no-email] [--style=auto|news|story|education|concept]")
