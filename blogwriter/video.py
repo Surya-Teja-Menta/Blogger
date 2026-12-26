@@ -996,14 +996,18 @@ def remotion(args: List[str], log: Callable[[str], None], timeout: int = 3600) -
     extra = [] if args[0] == "ffmpeg" else ["--log=error"]
     if args[0] in ("render", "still"):
         extra += ["--timeout=240000", "--gl=swangle"]          # software WebGL: the shader backdrops draw on a machine without a graphics card
+    # a flag given twice reaches Remotion as a list and it refuses to start ("should be a number, but is: [..]")
+    extra = [x for x in extra if not any(a.split("=")[0] == x.split("=")[0] for a in args)]
     for attempt in range(2):             # the headless browser occasionally fails to start; once more then
         r = subprocess.run([npx, "remotion", *args, *extra], cwd=VIDEO_APP, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=timeout)
         if r.returncode == 0:
             return
-        log(f"[video] remotion {args[0]} failed (attempt {attempt + 1}): {(r.stderr or r.stdout)[-200:].strip()}")
+        out = r.stderr or r.stdout
+        why = next((ln.strip() for ln in out.splitlines() if "Error" in ln and " at " not in ln), "")   # the message, not the stack
+        log(f"[video] remotion {args[0]} failed (attempt {attempt + 1}): {why[:300]} {out[-200:].strip()}")
     if r.returncode != 0:
-        raise RuntimeError(f"remotion {args[0]} failed: {(r.stderr or r.stdout)[-600:]}")
+        raise RuntimeError(f"remotion {args[0]} failed: {why[:300]} {out[-400:]}")
 
 
 def ffmpeg(args: List[str], timeout: int = 900) -> None:

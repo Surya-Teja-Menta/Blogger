@@ -141,3 +141,16 @@ def test_a_video_still_wrong_after_its_repair_is_never_emailed(monkeypatch):
     monkeypatch.setattr("blogwriter.storage._client", lambda s: C())
     monkeypatch.setattr(video, "video_mail", lambda *a: sent.append(a))
     assert not video.held_mail(type("S", (), {"s3_bucket": "b"})(), "F", "x", False) and not sent and not store
+
+
+def test_remotion_never_gives_a_flag_twice(monkeypatch):
+    """The repair passes --timeout itself; given twice, Remotion refuses to start (every repair failed 24-26 Dec)."""
+    from blogwriter import video
+    seen = []
+
+    class R:
+        returncode, stderr, stdout = 0, "", ""
+    monkeypatch.setattr(video.subprocess, "run", lambda cmd, **kw: seen.append(cmd) or R())
+    video.remotion(["render", "src/index.jsx", "Long", "x.mp4", "--timeout=240000"], print)
+    flags = [a.split("=")[0] for a in seen[0] if a.startswith("--")]
+    assert flags.count("--timeout") == 1 and "--gl" in flags and "--log" in flags
