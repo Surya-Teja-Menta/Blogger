@@ -38,9 +38,27 @@ and asks again only for scenes its checks refused. Its log line `[3d] N 3D scene
 - Everything that is set moving (carried, put down, gliding, lifted, orbiting) follows a critically damped spring (`follow`
   in acts.mjs): it starts and stops gently. People turn with limited acceleration. Thrown things carry a computed `spin`
   and settle on their base when they land.
-- A thing told to join, drop or lift by itself is done BY a person in the scene (`_by_hand` in vizlib), unless it is a card,
-  floats, hangs out of reach, is too heavy, is in space, or a machine was named as doing it.
+- A thing told to join, drop or lift by itself is done BY a person in the scene (`_by_hand` in vizlib), unless it floats,
+  hangs out of reach, is too heavy, is in space, or a machine was named as doing it. A card joining a thing is carried there
+  and hangs just over it; a card joining a card still glides.
+- `write` (a card: it appears as they write, beside it) and `count` (what is in a basket, or a group of the same things:
+  pointed at and lit one by one, left to right) are person actions.
+- A person who starts a new gesture, or needs their hands for another thing, first sets down what they hold (`setDown`).
+- Facing something behind them, a person opens up to its side instead of turning their back on the viewer (`facing`).
 - The camera path is worked out for the whole story (`shot` in Play.jsx) and smoothed (`smooth`): it glides between angles.
+  It never frames what has vanished, never a thing without a person, and goes close only on a person who talks, thinks,
+  cheers, worries or holds, never while something travels or is shown.
+
+## What the viewer reads must be what they see
+
+- Names: "RosterCard" is shown as "Roster Card"; no tag over a thing called what it is (a gear called "gear").
+- `_play` refuses a thing that is not what it is called (a box called "chocolates", a table called "Shelf"); a box called
+  "basket" becomes the basket. `color` (a name in `COLORS`, or #hex) tints a thing's painted parts; metal, glass and light
+  keep their look; a lamp gives light of its colour.
+- Robes and crowns (`WEAR`) only when everyone is in costume and the place is not one of today (`NEW_PLACES`).
+- Chart bars take the theme's most vivid colour (`vivid`), never near-black. Small things standing close share one table.
+- No reaction sticker over a 3D story (`punchlines` in video.py). The director refuses a scene whose words say someone
+  writes, counts, sorts or stacks when no beat does it (`DONE_BY`).
 
 ## Rules
 

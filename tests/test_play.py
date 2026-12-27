@@ -65,6 +65,21 @@ assert.equal(moment(f, 5)[2].by, 1, "a ball is thrown over what stands between t
 f = act([man({x: 0}), man({x: 2}), man({x: -2})], [{...none, do: "talk", who: 0, to: 1}, {...none, do: "talk", who: 0, to: 2}], [0, 1], 3, "park");
 const turn = f.slice(121).map((s, k) => Math.abs(s[0].face - f[120 + k][0].face));
 assert(turn[0] < 0.2 * Math.max(...turn) && Math.abs(Math.cos(moment(f, 3)[0].face) + 1) < 0.01, "a person turns round smoothly and ends facing whoever they speak to");
+const card = (o) => ball({is: "card", floats: true, y: 1.05, z: -1.4, wide: 0.42, tall: 0.45, mass: 0.2, ...o});
+f = act([man({x: -2}), card({x: 1})], [{...none, do: "write", who: 0, what: 1}], [0], 6, "classroom");
+q = moment(f, 6);
+assert(f[0][1].scale === 0 && q[1].scale > 0.95 && Math.hypot(q[0].x - q[1].x, q[0].z - q[1].z) < 1 && -Math.sin(q[0].face) > 0, "a card appears as it is written, the writer beside it, face to the viewer");
+f = act([man({x: -2}), ball({x: 1, holds: true, wide: 0.5}), ball({in: 1}), ball({in: 1}), ball({in: 1})], [{...none, do: "count", who: 0, what: 1}], [0], 3, "shop");
+const counted = [0.3, 1, 1.7].map((t) => moment(f, t)[0].to);
+assert(new Set(counted).size === 3 && counted.every((i) => i >= 2) && moment(f, 1.05)[counted[1]].glow > 0.5 && counted.map((i) => moment(f, 3)[i].x).every((x, j, a) => !j || x >= a[j - 1]),
+       "each thing in the basket is pointed at and lights up as it is counted, left to right");
+f = act([man({x: -2}), man({x: 2}), ball({x: -1})], [{...none, do: "lift", who: 0, what: 2}, {...none, do: "talk", who: 0, to: 1}], [0, 3], 6, "park");
+assert(moment(f, 2.9)[2].by === 0 && moment(f, 3.3)[2].lay === 0 && moment(f, 6)[2].by === -1 && moment(f, 6)[2].y < 0.01 && Math.hypot(moment(f, 6)[2].x - moment(f, 6)[0].x, moment(f, 6)[2].z - moment(f, 6)[0].z) < 1.3,
+       "what is held is set down in front of them before they do something else");
+f = act([man({x: 0}), ball({x: 0.3, z: -2.5})], [{...none, do: "point", who: 0, to: 1}], [0], 3, "park");
+assert(-Math.sin(f[0][0].face) > 0 && -Math.sin(moment(f, 3)[0].face) > 0.3 && Math.cos(moment(f, 3)[0].face) > 0.5, "pointing at what is behind them, they open up to the viewer instead of turning their back");
+f = act([man({x: -2}), card({x: -1, y: 1.95}), ball({x: 1.5, wide: 0.3, tall: 0.6})], [{...none, do: "give", who: 0, what: 1, to: 2}], [0], 7, "classroom");
+assert(Math.abs(moment(f, 7)[1].x - 1.5) < 0.05 && Math.abs(moment(f, 7)[1].y - 0.72) < 0.03 && moment(f, 7)[1].by === -1, "a word card is carried over and hangs just over what it names");
 """
 
 
@@ -91,8 +106,8 @@ def test_names_become_cast_numbers_and_impossible_beats_are_left_out():
     el = play([{"name": "Asha", "is": "woman"}, {"name": "robot", "is": "robot"}, {"name": "ball", "is": "ball"}],
               [{"do": "lift", "who": "robot", "what": "ball"}, {"do": "throw", "who": "Asha", "what": "ball", "to": "ball"}])[0]
     assert [(b["who"], b["what"], b["to"]) for b in el["beats"]] == [(2, -1, -1), (0, 2, -1)]      # slips put right
-    el = play([{"name": "Asha", "is": "woman"}, {"name": "salt", "is": "box"}, {"name": "scales", "is": "scales"}, {"name": "kg card", "is": "card"}],
-              [{"do": "drop", "who": "Asha", "what": "salt", "to": "scales"}, {"do": "appear", "who": "kg card"}])[0]
+    el = play([{"name": "Asha", "is": "woman"}, {"name": "salt packet", "is": "box"}, {"name": "scales", "is": "scales"}, {"name": "kg card", "is": "card"}],
+              [{"do": "drop", "who": "Asha", "what": "salt packet", "to": "scales"}, {"do": "appear", "who": "kg card"}])[0]
     assert el["cast"][3]["name"] == "kg" and [(b["do"], b["who"], b["to"]) for b in el["beats"]] == [("give", 0, 2), ("appear", 3, -1)]
     assert play([{"name": "a", "is": "box"}, {"name": "A", "is": "ball"}], [{"do": "glow", "who": "a"}])[1]      # two of one name
 
@@ -123,7 +138,36 @@ def test_a_thing_is_moved_by_the_person_in_the_scene():
     """Things gliding about by themselves while people stand by looked lifeless (2026-12-27): a person picks them up instead."""
     cast = [{"name": "Asha", "is": "woman", "x": -2}, {"name": "apple", "is": "apple", "x": 0}, {"name": "basket", "is": "basket", "x": 2},
             {"name": "x", "is": "card", "x": 3}, {"name": "y", "is": "card", "x": 4}]
-    el, bad, why = play(cast, [{"do": "join", "who": "apple", "to": "basket"}, {"do": "drop", "who": "apple"}, {"do": "join", "who": "x", "to": "y"}])
-    assert not bad and [(b["do"], b["who"], b["what"], b["to"]) for b in el["beats"]] == [("give", 0, 1, 2), ("drop", 0, 1, -1), ("join", 3, -1, 4)]
+    el, bad, why = play(cast, [{"do": "join", "who": "apple", "to": "basket"}, {"do": "drop", "who": "apple"}, {"do": "join", "who": "x", "to": "y"},
+                               {"do": "join", "who": "x", "to": "basket"}])
+    assert not bad and [(b["do"], b["who"], b["what"], b["to"]) for b in el["beats"]] == [("give", 0, 1, 2), ("drop", 0, 1, -1), ("join", 3, -1, 4), ("give", 0, 3, 2)]
     el = play(cast[1:3], [{"do": "join", "who": "apple", "to": "basket"}])[0]      # nobody there: it still moves by itself
     assert [(b["do"], b["who"]) for b in el["beats"]] == [("join", 0)]
+
+
+def test_what_the_viewer_reads_matches_what_they_see():
+    """Bugs seen in the 3D stories of "Maths: sets" (2026-12-27): CamelCase tags, a box called "basket", a shelf that was a table, robes beside
+    a shirt, chocolate in yellow paint, cards far off to one side."""
+    el, bad, why = play([{"name": "Asha", "is": "woman"}, {"name": "RosterCard", "is": "card", "x": 6}, {"name": "box", "is": "basket", "x": 1},
+                         {"name": "Dark", "is": "ball", "x": -1, "color": "dark chocolate"}, {"name": "lamp", "is": "lamp", "x": 2, "color": "red"}, {"name": "ball", "is": "red ball", "x": 3}],
+                        [{"do": "write", "who": "Asha", "what": "RosterCard"}, {"do": "give", "who": "Asha", "what": "Dark", "to": "box"}, {"do": "glow", "who": "lamp"}])
+    assert not bad, why
+    c = el["cast"]
+    assert c[1]["name"] == "Roster" and c[1]["y"] == 1.05 and c[1]["x"] == 3.8 and c[2]["is"] == "basket" and c[5]["is"] == "red ball"
+    tints = {p["material"]: p.get("tint") for p in c[3]["parts"]}
+    assert tints["yellow paint"] == vizlib.COLORS["dark chocolate"] and tints["black plastic"] is None and c[4]["color"] == vizlib.COLORS["red"]
+    assert play([{"name": "Ben", "is": "man"}, {"name": "box", "is": "box"}], [{"do": "lift", "who": "Ben", "what": "box"}])[0]["cast"][1]["is"] == "box"
+    for name, is_ in (("chocolates", "box"), ("Shelf", "table")):
+        el, bad, why = play([{"name": "Ben", "is": "man"}, {"name": name, "is": is_, "x": 2}], [{"do": "point", "who": "Ben", "to": name}])
+        assert bad and any("cannot be a" in w for w in why), (name, why)
+    robes = lambda people, place: [x.get("wear") for x in play([{"name": n, "is": i, "x": k * 2} for k, (n, i) in enumerate(people)], [{"do": "talk", "who": people[0][0]}], place=place)[0]["cast"]]
+    assert robes([("Bolzano", "sage"), ("Cantor", "man in shirt")], "palace") == [None, None] and robes([("Rama", "prince")], "forest") == ["prince"]
+    assert robes([("Rama", "prince")], "classroom") == [None]
+    assert play([{"name": "Asha", "is": "woman"}], [{"do": "write", "who": "Asha"}])[1]      # writing needs something to write
+
+
+def test_no_sticker_over_a_3d_story():
+    from blogwriter import video
+    story = {"diagram": {"elements": [{"type": "play"}]}}
+    scenes = [{"tone": "deadpan", "react": "lol", "narration": "So. That happened.", **story}]
+    assert video.punchlines([{"frames": 300, **story}], scenes, {}, [0]) == []

@@ -167,3 +167,13 @@ def test_a_short_that_could_not_be_written_still_shows_the_3d_scenes(monkeypatch
     monkeypatch.setattr(video.truth, "correct", lambda *a: 0)
     maker.story_shorts(plan, None)
     assert plan["short"][-1]["narration"] == "c end" and plan["more_shorts"][0]["beats"][0]["diagram"] is d
+
+
+def test_what_the_words_say_someone_does_is_done():
+    """"She counts them" over a scene where nobody counts (Maths: sets, 2026-12-27): the words promised what the picture never showed."""
+    said = SAID.replace("holds them for a moment", "counts them one by one")
+    why = []
+    assert director._scene({"from": 1, "to": 2, "narration": said, "play": STORY}, script(), set(), [], lambda a, b: True, why, strict=True) is None
+    assert '"count' in why[0], why
+    counted = {**STORY, "beats": STORY["beats"][:1] + [{"do": "count", "who": "Asha", "what": "weight", "when": "counts"}] + STORY["beats"][1:]}
+    assert director._scene({"from": 1, "to": 2, "narration": said, "play": counted}, script(), set(), [], lambda a, b: True, [], strict=True)

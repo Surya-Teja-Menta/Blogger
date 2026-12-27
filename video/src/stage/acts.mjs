@@ -28,6 +28,13 @@ export const HANDS = {lift: 45, give: 45, drop: 45, break: 45, throw: 15, toss: 
 // too heavy to be lifted; only the hero of an old story, asked for with power 9 or 10, lifts it all the same
 export const tooHeavy = (p, o, power, g) => (o.mass * Math.max(g, 0.5)) / 9.8 > HANDS.lift && !(p.wear && power >= 9);
 
+// the way to face something: straight at it, unless it lies behind them, which would turn their back on the viewer; then they open up
+// to its side and the head turns the rest of the way
+export const facing = (dx, dz, was) => {
+  const d = Math.hypot(dx, dz) || 1;
+  return dz / d > -0.1 ? Math.atan2(-dz, dx) : Math.atan2(-0.45, Math.abs(dx / d) > 0.2 ? Math.sign(dx) : Math.cos(was) < 0 ? -1 : 1);
+};
+
 export const act = (cast, beats, starts, total, place) => {
   const {g, air} = WORLD[place] || EARTH;
   let now = 0;
@@ -48,12 +55,12 @@ export const act = (cast, beats, starts, total, place) => {
   const first = (i) => beats.find((b) => b.who === i || b.what === i || b.with === i);
   all.forEach((b) => { if (all[b.in] && all[b.in].holds) { b.inside = room(all[b.in]); b.on = all[b.in]; b.hung = true; } });
   all.forEach((b, i) => {
-    if (first(i) && first(i).do === "appear") b.scale = b.size = 0;
+    if (first(i) && (first(i).do === "appear" || (first(i).do === "write" && first(i).what === i))) b.scale = b.size = 0;      // a card yet to be written is not there
     if (b.gauge === "bars" && !beats.some((k) => k.who === i && k.do === "grow")) b.reads = b.want = 1;      // never told to grow: it is there from the start
     // people start out facing whoever they first deal with, else whoever acts; a thing placed over a table stands on it
     const met = beats.filter((k) => [k.who, k.what, k.to].includes(i)).flatMap((k) => [k.to, k.who, k.what]).find((k) => k >= 0 && k !== i);
     const other = all[met] || all[beats.map((k) => k.who).find((k) => k >= 0 && k !== i)] || all.filter((o) => o.i !== i).sort((p, q) => apart(b, p) - apart(b, q))[0];
-    if (b.person && other) b.face = Math.atan2(-(other.z - b.z), other.x - b.x);
+    if (b.person && other) b.face = facing(other.x - b.x, other.z - b.z, 0);
     if (!b.person && !b.hung) all.forEach((o) => { if (o.flat && o.i !== i && !b.flat && apart(o, b) < o.wide) b.y = Math.max(b.y, o.y + o.tall); });
   });
   const floor = (b) => all.reduce((h, o) => (o.flat && o !== b && o.by < 0 && apart(o, b) < o.wide && b.y >= o.y + o.tall - 0.06 ? Math.max(h, o.y + o.tall) : h), 0);
@@ -99,6 +106,14 @@ export const act = (cast, beats, starts, total, place) => {
     p.face += p.fv * DT;
     p.looked = now;
   };
+  const face = (p, dx, dz) => { const a = facing(dx, dz, p.face); look(p, Math.cos(a), -Math.sin(a)); };
+  const ground = (x, z, b) => all.reduce((h, o) => (o.flat && o !== b && o.by < 0 && Math.hypot(o.x - x, o.z - z) < o.wide ? Math.max(h, o.y + o.tall) : h), 0);
+  // what they hold goes down in front of them, a little to the right, onto a table if there is one; a card goes back up behind them
+  const setDown = (p, o) => {
+    const r = ARM + o.wide + 0.1, x = p.x + r * Math.cos(p.face) + 0.25 * Math.sin(p.face), z = p.z - r * Math.sin(p.face) + 0.25 * Math.cos(p.face);
+    loose(o);
+    o.put = o.floats ? {x: p.x, z: Math.min(p.z - 0.6, -1.4), y: 1.95, t: now, stay: true} : {x, z, y: ground(x, z, o), t: now, by: p.i};
+  };
   const near = (p, o, gap) => {                                  // the spot beside `o` on the side the person comes from
     const [dx, dz] = toward(p, o);
     return [o.x - dx * gap, o.z - dz * gap];
@@ -111,6 +126,8 @@ export const act = (cast, beats, starts, total, place) => {
     if (!second) all.forEach((p) => { if (p.person) p.task = p === who ? null : p.task && p.task.do === "hold" ? p.task : null; });
     const thing = who.person ? what : who;                       // things can be told to move by themselves
     if (who.person) who.task = {do: b.do, what, to, power, t, also: b.do === "drop" ? all[b.with] : null};
+    // a new gesture, or a hand needed for something else: what they still hold is set down first, nobody carries a thing for ever
+    if (who.person && b.do !== "walk" && b.do !== "run") all.forEach((o) => { if (o.by === who.i && o !== what && o !== all[b.with]) setDown(who, o); });
     if (b.with >= 0 && !second && !(who.person && what)) start({...b, who: b.with}, t, true);      // two do the same at the same moment
     if (b.do === "appear") who.size = 1;
     if (b.do === "vanish") who.size = 0;
@@ -200,8 +217,9 @@ export const act = (cast, beats, starts, total, place) => {
             const r = to.holds && room(to);
             what.on = to;
             const by = Math.sign(p.x - to.x) || 1;                 // on top of what is flat, into a cup or a pot, else down beside it
-            what.put = to.flat ? {x: to.x + side * to.wide * 0.55, z: to.z, y: top(to), t} : r ? {x: to.x + r.x, z: to.z + r.z, y: to.y + r.y, t, stay: true, in: r}
-              : {x: to.x + by * (to.wide + what.wide + 0.05), z: to.z, y: to.y, t, stay: true};
+            what.put = {...(what.floats && !r ? {x: to.x, z: to.z + 0.05, y: top(to) + 0.12, t, stay: true}      // a word card hangs just over what it names
+              : to.flat ? {x: to.x + side * to.wide * 0.55, z: to.z, y: top(to), t} : r ? {x: to.x + r.x, z: to.z + r.z, y: to.y + r.y, t, stay: true, in: r}
+              : {x: to.x + by * (to.wide + what.wide + 0.05), z: to.z, y: to.y, t, stay: true}), by: p.i};
           }
         }
       } else if (!k.done && since > (k.do === "lift" ? 1e9 : 0.7)) {
@@ -236,6 +254,30 @@ export const act = (cast, beats, starts, total, place) => {
       }
       return;
     }
+    if (k.do === "write" && what && !what.person) {               // they walk up beside the card, and it appears as they write
+      if (!k.there) {
+        const side = p.x < what.x ? -1 : 1;
+        if (walk(p, what.x + side * (what.wide + 0.4), what.z + 0.35, 1.6)) { k.there = true; k.got = t; }
+        return;
+      }
+      p.vx = p.vz = 0;
+      face(p, what.x - p.x, what.z - p.z);
+      what.size = Math.max(what.size, clamp((t - k.got) / 1.4));
+      return;
+    }
+    if (k.do === "count" && what && !what.person) {               // one by one, left to right: they point at each, and it lights up as it is counted
+      if (!k.items) {
+        const of = all.filter((o) => o.on === what && !o.person), same = all.filter((o) => !o.person && o.is === what.is && o.scale > 0.3);
+        const x = (o) => (o.inside ? o.inside.to.x + o.inside.x : o.x);
+        k.items = (of.length ? of : same.length ? same : [what]).sort((a, b) => x(a) - x(b));
+      }
+      const n = Math.min(k.items.length - 1, Math.floor((t - k.t) / 0.7));
+      k.to = k.items[n];
+      if (t - k.t < 0.7 * k.items.length) k.to.hit = t;              // lit while it is counted, then it fades
+      p.vx = p.vz = 0;
+      face(p, k.to.x - p.x, k.to.z - p.z);
+      return;
+    }
     if (k.do === "catch" && what.by < 0 && apart(p, what) < ARM + 0.25 && Math.abs(what.y - HAND) < 0.45) {
       take(p, what);
       k.do = "hold";
@@ -246,7 +288,8 @@ export const act = (cast, beats, starts, total, place) => {
     }
     p.vx = p.vz = 0;
     const at = k.do === "catch" ? what : to || (what !== p && what);
-    if (at && k.do !== "hold") look(p, at.x - p.x, at.z - p.z);
+    if (at && k.do === "catch") look(p, at.x - p.x, at.z - p.z);      // a catch faces the ball, whatever the camera sees
+    else if (at && k.do !== "hold") face(p, at.x - p.x, at.z - p.z);
     else if (!at) look(p, 0.7 * (Math.cos(p.face) < 0 ? -1 : 1), 1);   // nobody to face: they turn to the viewer
   };
 
@@ -354,7 +397,7 @@ export const act = (cast, beats, starts, total, place) => {
     });
     for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) collide(all[a], all[b], t);
     out.push(all.map((b) => ({x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, face: b.face, scale: b.scale, glow: b.glow, turn: b.turn, reads: b.reads,
-                              went: b.went, jolt: b.jolt, by: b.by, force: b.force, air: free(b) && b.y > floor(b) + 0.02, spin: b.spin,
+                              went: b.went, jolt: b.jolt, by: b.by, lay: b.put && b.put.by != null ? b.put.by : -1, force: b.force, air: free(b) && b.y > floor(b) + 0.02, spin: b.spin,
                               task: b.task && b.task.do, on: b.task && b.task.what ? b.task.what.i : -1, to: b.task && b.task.to ? b.task.to.i : -1,
                               pushing: !!(b.task && b.task.do === "push" && b.task.got != null), strain: !!(b.task && b.task.strain), broken: b.broken == null ? 0 : t - b.broken + DT})));
   }

@@ -163,7 +163,7 @@ const geometry = (p) => {
 };
 
 const material = (p, shell, view) => {
-  const L = look(p), col = new THREE.Color(L.c), tex = L.grain && grain(L.grain);
+  const L = look(p), col = new THREE.Color(p.tint || L.c), tex = L.grain && grain(L.grain);      // tint: the colour the words give it
   const m = new THREE.MeshPhysicalMaterial({color: col, metalness: L.m, roughness: L.r, side: shell ? THREE.DoubleSide : THREE.FrontSide,
                                             clearcoat: L.cc || 0, clearcoatRoughness: 0.12, envMapIntensity: L.m ? 1.25 : 0.9});
   if (tex) Object.assign(m, {roughnessMap: tex, bumpMap: tex, bumpScale: L.grain === "coarse" ? 1.6 : 0.6});

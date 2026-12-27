@@ -35,6 +35,12 @@ export const rehearse = (given, beats, starts, total, place) => {
       if (b.do === "push") {
         if (!span.some((s) => s[who].pushing)) late(what, Math.max(0.3, gap(z, who, what)));
         else facts.push(`${done}pushes ${name(what)} (${n1(cast[what].mass)} kg): it moves ${n1(moved)} m, ${n1(top)} m/s at most`);
+      } else if (b.do === "write") {
+        if (!span.some((s) => s[what].scale > 0.5 && gap(s, who, what) < 0.75)) late(what, Math.max(0.3, gap(z, who, what) - 0.4));
+        else facts.push(`${done}writes ${name(what)}`);
+      } else if (b.do === "count") {
+        const seen = [...new Set(span.filter((s) => s[who].task === "count" && s[who].to >= 0).map((s) => s[who].to))];
+        facts.push(`${done}counts ${seen.length}: ${seen.map(name).join(", ")}`);
       } else {
         const got = a[what].by === who || span.some((s) => s[what].by === who), after = film.slice(Math.round(from / DT), Math.round(Math.min(total, end + 1.2) / DT));
         if (vain) {

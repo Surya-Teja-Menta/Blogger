@@ -1376,7 +1376,7 @@ def punchlines(long_scenes: List[dict], scenes: List[dict], spoken: dict, starts
     out = []
     for i, ls in enumerate(long_scenes):
         sc = scenes[i]
-        if sc.get("tone") != "deadpan" and not sc.get("react"):
+        if (sc.get("tone") != "deadpan" and not sc.get("react")) or is_story(ls) or is_story(sc):      # a sticker on a 3D story covers the action
             continue
         at = punchline_frame(sc.get("narration", ""), spoken.get(("en", "long", i), []), ls["frames"])
         if at is None:

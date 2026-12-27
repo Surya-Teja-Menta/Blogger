@@ -631,7 +631,7 @@ PROPS: Dict[str, dict] = {
         for a, b in ((0.3, 0.4), (1.7, 0.1), (3.2, 0.5), (4.3, -0.4), (5.3, 0.2), (2.4, -0.6))], 1.3, 6000, round=True, floats=True),
     "moon": _prop(_one("sphere", (1,), material="stone"), 0.5, 800, round=True, floats=True),
     "sun": _prop(_one("sphere", (1,), material="fire"), 1.9, 99999, round=True, floats=True, light=True),
-    "card": _prop(_one("box", (1.7, 0.9, 0.12), material="white paint"), 0.62, 1, 0.2, 0.3, floats=True), "clock": _prop(_clock, 0.9, 3, gauge="spin", needle=-2), "ruler": _prop(_ruler, 0.1, 0.3),
+    "card": _prop(_one("box", (1.7, 0.9, 0.12), material="white paint"), 0.45, 1, 0.2, 0.3, floats=True), "clock": _prop(_clock, 0.9, 3, gauge="spin", needle=-2), "ruler": _prop(_ruler, 0.1, 0.3),
     "thermometer": _prop(_thermometer, 0.8, 0.5, gauge="level", needle=2), "weight": _prop(lambda: [
         _part("lathe", (0.8,), (0, 0.4, 0), "brass", path=[0.4, 0.42, 0.42, 0.42, 0.4, 0.16, 0.14]), _part("sphere", (0.2,), (0, 0.92, 0), "brass")], 0.35, 5),
     "candle": _prop(lambda: [_part("cylinder", (0.2, 0.9), (0, 0.45, 0), "bone"), _part("cylinder", (0.42, 0.06), (0, 0.03, 0), "brass"),

@@ -17,19 +17,12 @@ NARROW = 0.6                           # a Short is tall: its cast stands this m
 ROUNDS = 3                             # requests per stretch of script: the first, then again only for scenes the checks refused
 ORDER = re.compile(r"(show|demonstrate|illustrate|depict|explain|visuali[sz]e|combine)\b", re.I)
 STRETCH = 13                           # script lines per request: a few scenes at a time are written with care
-BOXES = re.compile(r"\bset\b|cache|contain|storage|drawer|basket|\bbin\b|\btray|box|pizza|crate|parcel|packag|packet|carton|gift|load|luggage|block|cargo|goods|deliver|order")
-# objects that may carry another name: machines stand for parts of a system, a ball for any body, a card for any word
-STANDS_FOR = {"beaker", "box", "heavy box", "card", "ball", "red ball", "blue ball", "bowling ball", "server", "database", "laptop", "phone", "robot", "cloud", "meter", "particles",
-              "weight", "earth", "moon", "sun", "galaxy", "atom", "cell", "germ", "sack", "flask", "letter", "money", "motor", "wire", "salt crystal", "jar of marbles", "cup", "pot", "pill",
-              "bow", "sword", "throne", "crown", "chariot", "arrow", "chest", "chart"}
-ALSO = {"table": ("counter", "desk", "bench"), "clock": ("timer", "watch", "alarm"), "scales": ("scale",), "book": ("clipboard", "notebook", "diary", "ledger", "recipe", "menu"),
-        "bread": ("loaf", "bun", "roll", "sandwich"), "coin": ("penny", "rupee"), "die": ("dice",), "jar of marbles": ("jar", "marble")}      # other everyday names of the same object
+BOXES = vizlib.BOXES
+_true_name = vizlib.true_name
 
 
-def _true_name(name: str, is_: str) -> bool:
-    return is_ in STANDS_FOR or is_ not in objects3d.PROPS or any(w in name for w in (*is_.split(), *ALSO.get(is_, ())))
-
-
+DONE_BY = [(re.compile(r"\b(writ(e|es|ing|ten)|wrote)\b"), ("write",)), (re.compile(r"\bcount(s|ed|ing)?\b"), ("count",)),
+           (re.compile(r"\b(sort|arrange|stack)(s|ed|ing)?\b|\bputs? (it|them|\w+) (in|into|on)\b"), ("give", "join", "drop"))]      # said, so it must be seen
 IDLE = {"point", "talk", "think", "cheer", "worry", "glow", "appear"}      # a scene of nothing but these shows labels, not an idea
 SKIP = {"hook", "derive", "graph", "surface", "check", "plot"}       # shots that must stay what they are
 
@@ -66,7 +59,8 @@ the viewer through the example WHILE it happens. The viewer meets this for the f
 - 3 to 5 beats, in the order the narration says things; every beat's "when" is a word copied from your narration, at the moment
   it is said. Something moves in every beat, and it is what the words say.
 - A set, a list or a count is shown COMPLETE and right: all its members are in the cast (the odd numbers under ten are 1, 3, 5, 7 and 9), else choose a smaller one.
-- In most scenes a PERSON does it with their hands: lifts, gives, drops, throws, pushes, walks the distance, reacts to the result.
+- In most scenes a PERSON does it with their hands: lifts, gives, drops, throws, pushes, walks the distance, writes a card, counts what is in a basket, reacts to the result.
+  What the narration says someone does (writes, counts, sorts, stacks, puts in) is a beat, at that word.
 - Things behave as in life: scales never shrink, a clock never flies, a thing is only what it is called (no moon named Mars, no box named
   "mountain"). Whatever the narration mentions as being there IS in the cast, from the list; what is not on the list is not mentioned.
 - The place is where this really happens: cooking in the kitchen, a race on the sports track, shopping in the shop, repairs in the workshop,
@@ -79,7 +73,8 @@ the viewer through the example WHILE it happens. The viewer meets this for the f
   thing (a unit, a symbol, a variable, a class, a message) is a "card": its name is printed on it in 3D. Cards "join" to show
   things combining (a "m" card joins a "s" card to make speed), and "appear" for a result.
 - A myth, an epic or history is told as it is told in its best-known traditional text, event by event: the people of that time (prince, princess, king, queen, warrior,
-  sage), their things (bow, sword, arrow, crown, throne, chariot) and places (palace, forest, battlefield), nothing modern beside them. What the text calls a wonder is
+  sage), their things (bow, sword, arrow, crown, throne, chariot) and places (palace, forest, battlefield), nothing modern beside them. Those costumes are for
+  nothing else: a mathematician or a scientist of the last 500 years is a man or a woman. What the text calls a wonder is
   said to be told so ("the poem says..."); hands, weights and falls still behave as in life. It is told with respect, never as a joke about a faith.
 - Different scenes: never the same place twice in a row, no place more than {same} times in the whole video (so far: {places}); change the actions and what is at stake too.
 - "say" is a full short sentence, max 9 words; numbers only when the narration says them.
@@ -201,6 +196,10 @@ def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Ca
             return None
         if len(lost) > 1:
             why.append(f"lines {a}-{b}: \"when\" words your narration does not say: {', '.join(map(str, lost))}")
+            return None
+        undone = [m[0] for rx, acts in DONE_BY for m in [rx.search(text.lower())] if m and not any(x["do"] in acts for x in el.get("beats", []))]
+        if strict and d and undone:
+            why.append(f"lines {a}-{b}: the narration says \"{undone[0]}\" but no beat does it; let someone do it on that word, or say what happens")
             return None
         if strict and problems:
             why.append(f"lines {a}-{b}: {'; '.join(problems[:3])}")

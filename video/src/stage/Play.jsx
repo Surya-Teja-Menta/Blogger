@@ -41,11 +41,19 @@ const printed = (text) => {
   return t;
 };
 
+// the theme's most vivid colour that is neither near black nor near white: bars in a graphite theme were black
+export const vivid = (cols) => {
+  const hsl = {h: 0, s: 0, l: 0};
+  const ok = cols.filter(Boolean).map((c) => [c, new THREE.Color(c).getHSL(hsl) && hsl.s, hsl.l]).filter(([, , l]) => l >= 0.18 && l <= 0.75);
+  return ok.length ? ok.sort((a, b) => b[1] - a[1])[0][0] : "#c0892e";
+};
+
 // a chart's bars, each with its name on the wooden foot under it; tick(0..1) lets them rise to their values
 const barsOf = (items, curve) => {
+  const tone = vivid([C.accent, C.hot, C.cool, C.violet]);
   const g = new THREE.Group(), step = 2.1 / items.length, top = Math.max(...items.map((x) => x.value)), wide = Math.min(0.42, step * 0.7);
   const bars = items.map((x, i) => {
-    const at = -1.05 + step * (i + 0.5), bar = mesh(new THREE.BoxGeometry(wide, 1, 0.22), mat(C.accent, {roughness: 0.45}));
+    const at = -1.05 + step * (i + 0.5), bar = mesh(new THREE.BoxGeometry(wide, 1, 0.22), mat(tone, {roughness: 0.45}));
     const cv = document.createElement("canvas"), c = cv.getContext("2d"), long = Math.round((256 * step * 0.96) / 0.2);
     cv.width = long;
     cv.height = 256;
@@ -77,7 +85,7 @@ const barsOf = (items, curve) => {
       shape.lineTo(X[i] + u * w, Math.max(0.002, (2 * u3 - 3 * u2 + 1) * Y[i] + (u3 - 2 * u2 + u) * w * m[i] + (3 * u2 - 2 * u3) * Y[i + 1] + (u3 - u2) * w * m[i + 1]));
     }
     shape.lineTo(X[X.length - 1], 0);
-    const hill = mesh(new THREE.ExtrudeGeometry(shape, {depth: 0.16, bevelEnabled: false}), mat(C.accent, {roughness: 0.45}));
+    const hill = mesh(new THREE.ExtrudeGeometry(shape, {depth: 0.16, bevelEnabled: false}), mat(tone, {roughness: 0.45}));
     hill.position.set(0, 0.26, 0.04);
     g.add(hill);
     return {g, tick: (u) => { hill.visible = u > 0.004; hill.scale.y = Math.max(0.004, ease(clamp(u))); }};
@@ -220,12 +228,19 @@ const build = (e, assets) => {
     return {...o, wide: c.person ? 0.25 : o.wide, c};
   });
   const body = spread(e.cast.map((c, i) => ({...c, wide: cast[i].wide})));
-  body.forEach((c, i) => {                                         // a small table under each small thing, with room for what is put beside it
+  // a small table under small things, with room for what is put beside them; things standing close share one table, not a row of stools
+  const tables = [];
+  body.forEach((c, i) => {
     if (!c.stand) return;
     const room = Math.max(0, ...e.beats.filter((b) => b.do === "give" && b.to === i && b.what >= 0 && !c.holds).map((b) => 2 * cast[b.what].wide + 0.05));
-    const w = 2 * (c.wide + 0.12 + room), d = 2 * (cast[i].deep + 0.14), wood = mat(TOPS[e.place] || "#a9764a", {roughness: 0.6}), leg = mat(TOPS[e.place] ? "#4a5058" : "#7d5433", {roughness: 0.6});
-    scene.add(box(w, 0.06, d, wood, c.x, c.y - 0.03, c.z, 0.02), ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) =>
-      box(0.055, c.y - 0.06, 0.055, leg, c.x + a * (w / 2 - 0.06), (c.y - 0.06) / 2, c.z + b * (d / 2 - 0.06), 0.01)));
+    const r = c.wide + 0.12 + room, q = cast[i].deep + 0.14, near = tables.find((g) => g.y === c.y && c.x - r < g.x1 + 0.7 && c.x + r > g.x0 - 0.7 && Math.abs(c.z - (g.z0 + g.z1) / 2) < 1.1);
+    if (near) Object.assign(near, {x0: Math.min(near.x0, c.x - r), x1: Math.max(near.x1, c.x + r), z0: Math.min(near.z0, c.z - q), z1: Math.max(near.z1, c.z + q)});
+    else tables.push({y: c.y, x0: c.x - r, x1: c.x + r, z0: c.z - q, z1: c.z + q});
+  });
+  tables.forEach(({y, x0, x1, z0, z1}) => {
+    const w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2, wood = mat(TOPS[e.place] || "#a9764a", {roughness: 0.6}), leg = mat(TOPS[e.place] ? "#4a5058" : "#7d5433", {roughness: 0.6});
+    scene.add(box(w, 0.06, d, wood, x, y - 0.03, z, 0.02), ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) =>
+      box(0.055, y - 0.06, 0.055, leg, x + a * (w / 2 - 0.06), (y - 0.06) / 2, z + b * (d / 2 - 0.06), 0.01)));
   });
   const packets = Array.from({length: 7}, () => mesh(new THREE.IcosahedronGeometry(0.085, 1), mat(C.accent, {emissive: C.accent, emissiveIntensity: 1.8})));
   const trail = Array.from({length: 26}, () => mesh(new THREE.SphereGeometry(0.022, 8, 6), mat("#ffffff", {emissive: "#ffffff", emissiveIntensity: 0.9})));
@@ -248,7 +263,7 @@ const build = (e, assets) => {
 // ---- people --------------------------------------------------------------------------------------------------------
 const act1 = (p, s, film, t, i, idea) => {
   const o = s[i], task = o.task, v = Math.hypot(o.vx, o.vz), fwd = V(Math.cos(o.face), 0, -Math.sin(o.face)), right = V(Math.sin(o.face), 0, Math.cos(o.face));
-  const held = s.findIndex((q) => q.by === i), what = held >= 0 ? s[held] : null, aim = o.to >= 0 ? s[o.to] : null;
+  const held = s.findIndex((q) => q.by === i || (q.lay === i && q.y > 0.5)), what = held >= 0 ? s[held] : null, aim = o.to >= 0 ? s[o.to] : null;      // hands go down with what they set down
   p.root.position.set(o.x, o.y, o.z);
   p.root.rotation.y = o.face;
   p.root.scale.setScalar(Math.max(0.001, o.scale));
@@ -293,7 +308,13 @@ const act1 = (p, s, film, t, i, idea) => {
     p.reach("L", back.clone().addScaledVector(right, -0.17));
     p.reach("R", back.clone().addScaledVector(right, 0.17));
   }
-  else if (task === "point" && aim) {
+  else if (task === "write" && o.on >= 0 && s[o.on].scale > 0.05) {      // the hand nearer the card writes across it
+    const q = s[o.on], side = (q.x - o.x) * right.x + (q.z - o.z) * right.z > 0 ? "R" : "L", near = Math.sign(o.x - q.x) || 1;
+    const goal = V(q.x + near * p.sizes[o.on] * (0.45 - 0.35 * (0.5 + 0.5 * Math.sin(t * 2.1))), q.y + p.talls[o.on] * (0.55 + 0.05 * Math.sin(t * 9)), q.z + 0.12);
+    to(side === "R" ? "L" : "R", rest(side === "R" ? "L" : "R"));
+    to(side, goal);
+    p.curl(side, 0.7);
+  } else if ((task === "point" || task === "count") && aim) {
     const goal = V(aim.x, aim.y + p.talls[o.to] * 0.6, aim.z).sub(S.R).setLength(0.52).add(S.R);
     to("L", rest("L"));
     to("R", goal);
@@ -305,7 +326,7 @@ const act1 = (p, s, film, t, i, idea) => {
   else if (task === "catch") { both(0.4, -0.18, -0.04); }
   else ["L", "R"].forEach((side) => p.reach(side, from(side, 0.08 + (side === "L" ? 1 : -1) * swing * (0.24 + 0.14 * run), -0.54 + 0.2 * run, 0.05), [-0.7, -0.4, side === "R" ? 0.4 : -0.4]));
   // eyes on the action: what they handle, the thing in the air, or whoever this beat is about
-  const at = what ? [what.x, what.y + 0.2, what.z] : o.on >= 0 ? [s[o.on].x, s[o.on].y + p.talls[o.on] * 0.6, s[o.on].z] : idea.look && idea.look.i !== i ? [idea.look.x, idea.look.y, idea.look.z] : null;
+  const at = what ? [what.x, what.y + 0.2, what.z] : task === "count" && aim ? [aim.x, aim.y + p.talls[o.to] * 0.6, aim.z] : o.on >= 0 ? [s[o.on].x, s[o.on].y + p.talls[o.on] * 0.6, s[o.on].z] : idea.look && idea.look.i !== i ? [idea.look.x, idea.look.y, idea.look.z] : null;
   let yaw = headTurn(t, i) * 0.5, pitch = 0;
   if (at) {
     const h = p.where("Head"), d = V(at[0] - h.x, at[1] - h.y, at[2] - h.z).applyAxisAngle(V(0, 1, 0), -o.face);
@@ -332,19 +353,26 @@ export const shot = ({film, starts, body, beats, total}, t, aspect, tall) => {
   const lookAt = b.what >= 0 ? b.what : b.who, sends = b.do === "send";
   // the shot: wide for the first part of a beat, closer on the one who acts for the rest of a long one
   const near = len > 3.2 && tb > len * 0.55 && k < beats.length, who = b.who, crowded = body.some((x, i) => x.person && i !== b.who && !body[lookAt].person && Math.hypot(s[i].x - s[lookAt].x, s[i].z - s[lookAt].z) < 1.7);
-  const close = near && !crowded && !sends && !["orbit", "push", "walk", "run", "give", "drop", "break", "throw", "toss", "roll", "lift", "join"].includes(b.do);      // never close while something travels: the catch is the point
+  // close only on a person, and never while something travels (the catch is the point) or while they show something (what they show must be seen)
+  const close = near && body[who].person && !crowded && !sends && !["orbit", "push", "walk", "run", "give", "drop", "break", "throw", "toss", "roll", "lift", "join", "point", "count", "write"].includes(b.do);
   const pts = [];
   let facing = null;
   if (close) {
-    const f = body[who].person ? who : lookAt;
-    if (body[f].person) facing = s[f].face;
-    const c = mid(s[f], f, body[f].person ? 0.84 : 0.5), r = body[f].person ? 0.62 : Math.max(0.7, body[f].tall * 0.8);
+    facing = s[who].face;
+    const c = mid(s[who], who, 0.84), r = 0.62;
     pts.push(c.clone().add(V(-r, r * 0.8, 0)), c.clone().add(V(r, -r * 0.8, 0)));
   } else for (let j = 0; j <= 6; j++) {
     const q = moment(film, Math.min(from + len, Math.max(from, t - 0.5) + (1.6 * j) / 6));    // the camera follows, a little ahead
     const seen = body.map((x, i) => i).filter((i) => body[i].person && !inIt.includes(i) && inIt.some((n) => Math.hypot(s[i].x - s[n].x, s[i].z - s[n].z) < 1.7));    // whoever stands by is shown whole
-    [...inIt, ...seen].forEach((i) => { const r = body[i].wide * Math.max(q[i].scale, 0.3), H = body[i].tall * Math.max(q[i].scale, 0.3); pts.push(V(q[i].x - r, q[i].y, q[i].z), V(q[i].x + r, q[i].y + H + 0.25, q[i].z)); });
+    let framed = [...inIt, ...seen].filter((i) => body[i].person || q[i].scale >= 0.3);      // what has vanished is not framed: an empty shot
+    if (!framed.length) framed = body.map((x, i) => i).filter((i) => body[i].person || q[i].scale >= 0.3);
+    if (framed.length && !framed.some((i) => body[i].person)) {      // a thing alone (a card, a chart) is shown with whoever stands nearest to it
+      const ppl = body.map((x, i) => i).filter((i) => body[i].person), c0 = framed[0];
+      if (ppl.length) framed.push(ppl.sort((a, z) => Math.hypot(q[a].x - q[c0].x, q[a].z - q[c0].z) - Math.hypot(q[z].x - q[c0].x, q[z].z - q[c0].z))[0]);
+    }
+    framed.forEach((i) => { const r = body[i].wide * Math.max(q[i].scale, 0.3), H = body[i].tall * Math.max(q[i].scale, 0.3); pts.push(V(q[i].x - r, q[i].y, q[i].z), V(q[i].x + r, q[i].y + H + 0.25, q[i].z)); });
   }
+  if (!pts.length) pts.push(V(-1, 0, 0), V(1, 1.8, 0));
   pts.forEach((v) => { v.x = Math.max(-7.5, Math.min(7.5, v.x)); v.z = Math.max(-3.5, Math.min(3.5, v.z)); });   // what leaves the place is let go
   const boxed = new THREE.Box3().setFromPoints(pts), c = boxed.getCenter(V(0, 0, 0)), size = boxed.getSize(V(0, 0, 0));
   const [yaw, pitch, back] = b.do === "orbit" ? [0.2, 0.5, 1.1] : ANGLES[(k * 2 + (close || near ? 1 : 0)) % ANGLES.length], half = HALF;
@@ -418,12 +446,13 @@ export const Play = ({e, w, h, frame, end}) => {
         o.pivot.quaternion.setFromAxisAngle(last, q.went / (o.c.tall / 2));
       } else o.pivot.rotation.z = q.spin || 0;                       // a thrown thing turns over as computed, and settles on its base
       const got = b.do === "send" && b.to === i ? clamp((tb - 1.1) / 0.3) * (0.75 + 0.25 * Math.sin(tb * 9)) : 0, lit = Math.max(q.glow, got);   // it lights up as things arrive
-      o.skins.forEach(([m, was, k0]) => { m.emissive.copy(was).lerp(new THREE.Color(o.c.light ? "#ffc65a" : C.accent), lit * (o.c.light ? 0.9 : 0.3)); m.emissiveIntensity = Math.max(k0, (o.c.light ? 2.2 : 0.5) * lit); });
+      o.skins.forEach(([m, was, k0]) => { m.emissive.copy(was).lerp(new THREE.Color(o.c.light ? o.c.color || "#ffc65a" : C.accent), lit * (o.c.light ? 0.9 : 0.3)); m.emissiveIntensity = Math.max(k0, (o.c.light ? 2.2 : 0.5) * lit); });
+      o.halo.material.color.set(o.c.light && o.c.color ? o.c.color : "#ffffff");      // a red lamp gives red light
       o.halo.visible = lit > 0.02 && o.root.visible;
       o.halo.position.copy(mid(q, i, o.c.light ? 0.62 : 0.5)).add(V(0, 0, o.c.light ? 0.02 : -body[i].wide - 0.05));
       o.halo.scale.setScalar(Math.max(o.c.tall, body[i].wide * 2) * (o.c.light ? 2.8 : 2) * (0.6 + 0.4 * lit));
       o.halo.material.opacity = lit * (o.c.light ? 0.95 : 0.7);
-      if (o.c.light && lit > 0.02) { lamp.position.copy(o.halo.position).add(V(0, 0, 0.3)); lamp.intensity = 9 * lit; }
+      if (o.c.light && lit > 0.02) { lamp.position.copy(o.halo.position).add(V(0, 0, 0.3)); lamp.intensity = 9 * lit; lamp.color.set(o.c.color || "#ffd9a0"); }
     });
     // packets fly from who to whom, one after another, in an arc
     const sends = b.do === "send";
@@ -463,7 +492,8 @@ export const Play = ({e, w, h, frame, end}) => {
     cam.lookAt(cx, lookY, cz);
     cam.updateMatrixWorld();
     // name tags over whoever is in this beat
-    inIt.filter((i, j) => inIt.indexOf(i) === j && s[i].scale > 0.3 && cast[i].is !== "card").forEach((i) => tags.push({text: cast[i].name, at: mid(s[i], i, 1).add(V(0, 0.2, 0)), c: C.text}));
+    const plain = (c) => [c.name.toLowerCase(), c.name.toLowerCase().replace(/s$/, "")].includes(c.is);      // a gear called "gear" says nothing a viewer cannot see
+    inIt.filter((i, j) => inIt.indexOf(i) === j && s[i].scale > 0.3 && cast[i].is !== "card" && !plain(cast[i])).forEach((i) => tags.push({text: cast[i].name, at: mid(s[i], i, 1).add(V(0, 0.2, 0)), c: C.text}));
   }
   const canvas = useCanvas({scene: set && set.scene, cam, hdr: set && set.place.outdoor ? assets.world.hdr : null, w, h,
                             light: !set ? 1 : set.place.black ? 0.12 : set.place.dim ? 0.55 : set.place.outdoor ? 0.7 : 0.45, exposure: 0.95});

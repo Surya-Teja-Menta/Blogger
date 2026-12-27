@@ -1163,7 +1163,7 @@ WEAR = ("prince", "king", "warrior", "sage", "princess", "queen")      # dressed
 PLAY_PLACES = ["park", "street", "classroom", "lab", "server room", "studio", "moon", "space", "kitchen", "living room", "workshop", "shop", "hospital",
                "mountain", "beach", "sports track", "forest", "palace", "battlefield"]
 STAND = 0.8               # metres: small things stand on a plinth this high, as high as a table
-PLAY_ACTS = {"person": ("walk", "run", "push", "throw", "toss", "drop", "lift", "give", "break", "point", "talk", "think", "cheer", "worry"),
+PLAY_ACTS = {"person": ("walk", "run", "push", "throw", "toss", "drop", "lift", "give", "break", "write", "count", "point", "talk", "think", "cheer", "worry"),
              "thing": ("roll", "drop", "lift", "orbit", "spin", "grow", "shrink", "appear", "vanish", "glow", "join", "break"), "any": ("send",)}
 _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real people and objects in a real place act the idea out while "
    "the camera cuts between angles. You only say who does what; the physics is computed (weight, gravity, bounces, momentum, air). "
@@ -1171,8 +1171,12 @@ _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real pe
    "right) and \"z\" (towards the camera) in metres, things 1.5 or more apart, \"up\" = metres above the floor (it hangs there until an action "
    "moves it), \"kg\" = its mass, when the words call it heavy or light or give its weight (two things compared by weight need it; people lift up to 45 kg; above that a \"lift\" is a try that fails and it stays on the ground, except with \"power\" 10 for the hero of an old story). \"beats\", in order, 1-7, at least 2.5 seconds each: \"who\" does it, \"what\" thing they do it with, \"to\" whom or what (all cast "
    "names), \"with\" = a second one that does the same at the same moment (Asha drops the ball \"with\" the feather: one in each hand; the red car rolls \"with\" the blue car: a race), \"power\" = how hard, \"say\" = the caption, a full short sentence, \"when\" = the narration word, copied exactly, on which it happens. A PERSON can walk, run "
-   "(to), push (what, to), throw (what, to), toss (what, up), drop (what), lift (what), break (what: it snaps in two in their hands), give (what, to: to a person, or put down on the scales or a table, or into a basket, cart, bucket, pot or cup: things only go INTO those; one that is in it from the start says so with \"in\"), point (to), talk (to), think, "
-   "cheer, worry. A THING can roll (to), drop, lift, orbit (to), spin, grow, shrink, appear, vanish, glow, break (snaps in two), join (to: it glides over and stays beside it, or inside a basket, cart, bucket, pot or cup). A \"card\" is a 3D tile with its own name printed large on it: "
+   "(to), push (what, to), throw (what, to), toss (what, up), drop (what), lift (what), break (what: it snaps in two in their hands), give (what, to: to a person, or put down on the scales or a table, or into a basket, cart, bucket, pot or cup: things only go INTO those; one that is in it from the start says so with \"in\"), "
+   "write (what: a card: they walk up and write it, it appears as they write), count (what: a basket or cart, or one of a group of the same things: they point at each one in turn "
+   "and each lights up as it is counted), point (to), talk (to), think, "
+   "cheer, worry. A THING can roll (to), drop, lift, orbit (to), spin, grow, shrink, appear, vanish, glow, break (snaps in two), join (to: it glides over and stays beside it, or inside a basket, cart, bucket, pot or cup). \"color\" = its true colour when the words name one or it matters (dark chocolate \"dark brown\", a red lamp \"red\"). To show that something is "
+   "empty or full use a basket, bucket, cart or pot you can see into, never a closed box. The costumes prince, king, warrior, sage, princess and queen are only for "
+   "myths, epics and ancient history: anyone of the last 500 years (a scientist, a mathematician) is a man or a woman. A \"card\" is a 3D tile with its own name printed large on it: "
    "use it for units, symbols, numbers and words. Measuring tools read by themselves: the needle of the \"scales\" swings when something is put on them, the hands of a \"clock\" "
    "race when it spins, a \"thermometer\" and the needle of a \"meter\" (speed, current, pressure: you name it) rise when they grow and fall when they shrink, \"particles\" (a glass box of atoms or molecules, for gas, heat, pressure, anything too small to see) fly faster when they grow and slower when they shrink. A \"chart\" is a real bar chart standing in the room, for chances, shares, counts, totals and curves. Its \"bars\": 2 to 9 of {\"name\": what stands under the bar (\"0\", \"one head\"), \"value\": its true height}; chances are written as chances (0.25, 0.5, 0.25: they add up to 1), a cumulative chart climbs to 1; \"smooth\": true draws the curve through these heights with the area under it filled (a density, a trend: at least 5 points, a bell is low, high, low). It rises when it grows, so first the thing really happens (coins are tossed, pizzas are timed), then the chart grows. A \"lamp\" lights the room when it glows or when a battery or switch sends to it, along a real cable. Small things stand on a plinth by themselves. Anything can send (to): glowing packets "
    "fly from who to it, labelled \"what it sends\" by \"say\". Tell a small story a child could follow, with a cause and its effect: a "
@@ -1180,7 +1184,7 @@ _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real pe
    "canvas alone; best for a story, an analogy or an experiment",
    {"place": ("choice", PLAY_PLACES, "studio"), "arrows": ("bool", False), "rule": ("text", 12),
     "cast": ("list", 1, 7, {"name": ("text", 3), "is": ("choice", list(PEOPLE) + list(objects3d.PROPS), ""), "x": ("num", -6, 6, 0),
-                            "z": ("num", -2.5, 2.5, 0), "up": ("num", 0, 4, 0), "in": ("text", 3), "kg": ("num", 0, 5000, 0), "bars": ("bars", 9), "smooth": ("bool", False)}),
+                            "z": ("num", -2.5, 2.5, 0), "up": ("num", 0, 4, 0), "in": ("text", 3), "kg": ("num", 0, 5000, 0), "color": ("text", 2), "bars": ("bars", 9), "smooth": ("bool", False)}),
     "beats": ("list", 1, 7, {"do": ("choice", [a for v in PLAY_ACTS.values() for a in v], "glow"), "who": ("text", 3), "what": ("text", 3),
                              "to": ("text", 3), "with": ("text", 3), "power": ("num", 0, 10, 0), "say": ("text", 9), "when": ("text", 1)})},
    {"place": "park", "arrows": True, "rule": "The same push moves a heavier thing less",
@@ -1205,6 +1209,29 @@ def as_written(el: dict) -> dict:
     return raw
 
 
+# objects that may carry another name: machines stand for parts of a system, a ball for any body, a card for any word
+STANDS_FOR = {"beaker", "box", "heavy box", "card", "ball", "red ball", "blue ball", "bowling ball", "server", "database", "laptop", "phone", "robot", "cloud", "meter", "particles",
+              "weight", "earth", "moon", "sun", "galaxy", "atom", "cell", "germ", "sack", "flask", "letter", "money", "motor", "wire", "salt crystal", "jar of marbles", "cup", "pot", "pill",
+              "bow", "sword", "throne", "crown", "chariot", "arrow", "chest", "chart"}
+ALSO = {"table": ("counter", "desk", "bench"), "clock": ("timer", "watch", "alarm"), "scales": ("scale",), "book": ("clipboard", "notebook", "diary", "ledger", "recipe", "menu"),
+        "bread": ("loaf", "bun", "roll", "sandwich"), "coin": ("penny", "rupee"), "die": ("dice",), "jar of marbles": ("jar", "marble"),
+        "basket": ("box", "bin", "hamper", "container"), "bucket": ("pail", "bin", "container"), "cart": ("trolley",)}      # other everyday names of the same object
+BOXES = re.compile(r"\bset\b|cache|contain|storage|drawer|basket|\bbin\b|\btray|box|pizza|crate|parcel|packag|packet|carton|gift|load|luggage|block|cargo|goods|deliver|order")
+
+
+def true_name(name: str, is_: str) -> bool:
+    """Is `name` what the object `is_` may be called (a box called \"volcano\" is not)?"""
+    return is_ in STANDS_FOR or is_ not in objects3d.PROPS or any(w in name for w in (*is_.split(), *ALSO.get(is_, ())))
+
+
+NEW_PLACES = ("street", "classroom", "lab", "server room", "kitchen", "living room", "workshop", "shop", "hospital", "sports track", "moon", "space")      # no robes and crowns here
+COLORS = {"red": "#b3261e", "dark red": "#6e1414", "blue": "#1f4fa3", "dark blue": "#16305f", "light blue": "#7fb2e5", "green": "#2e7d3a", "dark green": "#1d4a26",
+          "light green": "#8cc68a", "yellow": "#e3b51c", "orange": "#e07a1f", "purple": "#6c3fa0", "violet": "#7b4fc4", "pink": "#e58fb0", "white": "#f1efe9",
+          "black": "#1c1d20", "grey": "#8a8d91", "gray": "#8a8d91", "silver": "#c0c4c8", "gold": "#d4a52c", "brown": "#7a4a26", "dark brown": "#3e2514",
+          "light brown": "#b07a4a", "cream": "#efe3c4", "beige": "#d8c7a3", "milk": "#f3efe4", "chocolate": "#4a2c18", "dark chocolate": "#2f1b0f", "milk chocolate": "#7b4a2a"}
+NATURAL = {"steel", "aluminium", "chrome", "cast iron", "titanium", "brass", "copper", "gold", "glass", "water", "fire", "plasma", "light", "rubber",
+           "black plastic", "concrete", "stone", "soil"}      # what keeps its own look when a thing is given a colour
+_human = lambda n: " ".join(re.sub(r"(?<=[a-z]{2})(?=[A-Z][a-z]|[A-Z]$)|_", " ", str(n)).split())      # noqa: E731    "RosterCard" -> "Roster Card"
 BY_HAND = {"join": "give", "drop": "drop", "lift": "lift"}      # what a thing would do by itself, and what a person does with it instead
 REACH_UP, CARRY_KG = 1.2, 20
 
@@ -1212,12 +1239,13 @@ REACH_UP, CARRY_KG = 1.2, 20
 def _by_hand(b: dict, cast: List[dict], done: List[dict], place: str) -> None:
     """A thing told to move by itself ("the apple joins the basket") is moved by a person in the scene: picked up, carried, put there or
     let go. Things gliding about on their own while people stand by looked lifeless (the owner, 2026-12-27). Cards, things that float,
-    hang out of reach or are too heavy to carry, and anything in space keep moving by themselves."""
+    hang out of reach or are too heavy to carry, and anything in space keep moving by themselves; a card joining a thing is carried there."""
     it = cast[b["who"]] if b["who"] >= 0 else None
     to = cast[b["to"]] if b["to"] >= 0 else None
     hands = [k for k, c in enumerate(cast) if c.get("person")]
-    if (not it or it.get("person") or b["do"] not in BY_HAND or b["what"] >= 0 or not hands or place == "space" or it["is"] == "card" or it.get("floats")
-            or it.get("y", 0) > REACH_UP or it.get("mass", 1) > CARRY_KG or (to and (to.get("person") or to["is"] == "card" or to.get("y", 0) > REACH_UP))):
+    card = it and it["is"] == "card" and b["do"] == "join"           # a word card is carried over and hung by the thing it names
+    if (not it or it.get("person") or b["do"] not in BY_HAND or b["what"] >= 0 or not hands or place == "space" or (it.get("floats") and not card)
+            or (it.get("y", 0) > REACH_UP and not card) or it.get("mass", 1) > CARRY_KG or (to and (to.get("person") or to["is"] == "card" or to.get("y", 0) > REACH_UP))):
         return
     last = next((x["who"] for x in reversed(done) if x["who"] in hands), None)      # whoever acted last carries on, else whoever stands nearest
     by = last if last is not None else min(hands, key=lambda k: math.hypot(cast[k]["x"] - it["x"], cast[k].get("z", 0) - it.get("z", 0)))
@@ -1238,10 +1266,16 @@ def _play(el: dict, why: List[str]) -> bool:
             c.pop(k)
             if c["is"] != "chart":
                 was.pop(k)
+        if not was.get("color"):
+            was.pop("color", None)
         if not c["items"]:
             c.pop("items")
             c.pop("curve")
     bare = lambda n: re.sub(r"\s+card$", "", n, flags=re.I)          # noqa: E731    a "kg card" has "kg" printed on it
+    for c in el["cast"]:                                      # a name as the viewer reads it: "RosterCard" is "Roster Card"
+        c["name"], c["in"] = _human(c["name"]), _human(c.get("in", ""))
+    for b in el["beats"]:
+        b.update({k: _human(b[k]) for k in ("who", "what", "to", "with")})
     cards = {c["name"].lower() for c in el["cast"] if c["is"] == "card"}
     for c in el["cast"]:
         c["name"] = bare(c["name"]) if c["is"] == "card" else c["name"]
@@ -1254,17 +1288,29 @@ def _play(el: dict, why: List[str]) -> bool:
     if any(not c["is"] for c in cast):
         why.append("play: not on the list of people and objects: " + ", ".join(c["name"] for c in cast if not c["is"]) + "; choose one that is, or leave it out")
         return True
+    for c in cast:                                            # a box called "basket" is the basket
+        named = next((w for w in (c["name"].lower(), c["name"].lower().split()[-1]) if w in objects3d.PROPS and w != "card"), None)
+        if named and named not in c["is"] and c["is"] in STANDS_FOR and c["is"] not in ("card", "chart") and not objects3d.PROPS[c["is"]].get("gauge"):
+            c["is"] = named
+    wrong = [c for c in cast if c["is"] in objects3d.PROPS and (not true_name(c["name"].lower(), c["is"]) or c["is"] in ("box", "heavy box") and not BOXES.search(c["name"].lower()))]
+    if wrong:                                                 # the viewer sees what it is, and reads what it is called: they must agree
+        why.append("play: a thing is only what it is called: " + ", ".join(f'"{c["name"]}" cannot be a {c["is"]}' for c in wrong) + "; put its true name in, take the true object from the list, or choose another example")
+        return True
+    old = el["place"] not in NEW_PLACES and all(c["is"] in WEAR for c in cast if c["is"] in PEOPLE)      # robes and crowns only in an old story, all in costume
     for c in cast:
         prop = objects3d.PROPS.get(c["is"])
         c["y"] = c.pop("up")
         if not prop:
             c.pop("kg", 0)
-            c.update(person=PEOPLE[c["is"]], tall=1.75, wide=0.25, mass=70, y=0, **({"wear": c["is"]} if c["is"] in WEAR else {}))
+            c.pop("color", "")
+            c.update(person=PEOPLE[c["is"]], tall=1.75, wide=0.25, mass=70, y=0, **({"wear": c["is"]} if c["is"] in WEAR and old else {}))
             continue
         model = {"type": "model3d"}
         fill(model, {"parts": prop["parts"](), "view": "still"}, "", lambda *a: True, [])
-        kg = c.pop("kg", 0)
-        c.update({k: v for k, v in prop.items() if k != "parts"}, **({"mass": kg} if kg else {}), parts=[{**p, "label": "", "on": ""} for p in model["parts"]])
+        kg, tint = c.pop("kg", 0), str(c.pop("color", "") or "").strip().lower()
+        tint = "" if c["is"] in ("card", "chart") else tint if re.fullmatch(r"#[0-9a-f]{6}", tint) else COLORS.get(tint, "")      # dark chocolate is dark brown
+        c.update({k: v for k, v in prop.items() if k != "parts"}, **({"mass": kg} if kg else {}), **({"color": tint} if tint else {}),
+                 parts=[{**p, "label": "", "on": "", **({"tint": tint} if tint and p.get("material") not in NATURAL else {})} for p in model["parts"]])
     find = lambda n: names.index(n.lower()) if n.lower() in names else -1          # noqa: E731
     beats = []
     for b in el["beats"]:
@@ -1292,7 +1338,7 @@ def _play(el: dict, why: List[str]) -> bool:
             why.append(f'play: "{named[0]}" is not in the cast')
         elif b["do"] not in PLAY_ACTS[kind] + PLAY_ACTS["any"]:
             why.append(f'play: a {kind} cannot "{b["do"]}"')
-        elif kind == "person" and b["do"] in ("push", "throw", "toss", "drop", "lift", "give", "break") and not thing:
+        elif kind == "person" and b["do"] in ("push", "throw", "toss", "drop", "lift", "give", "break", "write", "count") and not thing:
             why.append(f'play: "{b["do"]}" needs "what": a thing in the cast')
         elif b["do"] in ("send", "orbit", "give", "join") and (b["to"] < 0 or b["to"] == b["who"]):
             why.append(f'play: "{b["do"]}" needs "to": another member of the cast')
@@ -1305,9 +1351,12 @@ def _play(el: dict, why: List[str]) -> bool:
     for c in cast:                                            # what lies in the basket from the start
         k = find(c.pop("in", ""))
         c["in"] = k if k >= 0 and cast[k].get("holds") and not c.get("person") and not cast[k] is c else -1
-    for c in cast:                                            # word cards hang behind and above the actors, never over a face
+    span = [c["x"] for c in cast if c["is"] != "card"] or [0]
+    for i, c in enumerate(cast):                              # word cards hang behind and above the actors, never over a face, never off to one side
         if c["is"] == "card":
-            c["y"], c["z"] = max(c["y"], 1.95), -1.4
+            written = any(b["do"] == "write" and b["what"] == i for b in beats)      # a card being written hangs where a hand writes
+            c["y"], c["z"] = (1.05 if written else max(c["y"], 1.95)), -1.4
+            c["x"] = min(max(c["x"], min(span) - 0.8), max(span) + 0.8)
     for i, c in enumerate(cast):                              # nothing hangs in the air that would not in life
         if c.get("person") or c.get("floats") or c["in"] >= 0 or el["place"] == "space":
             continue
