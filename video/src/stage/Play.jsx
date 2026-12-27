@@ -321,6 +321,50 @@ const act1 = (p, s, film, t, i, idea) => {
 
 // ---- camera: [yaw, pitch, how far back] ------------------------------------------------------------------------------
 const ANGLES = [[0.32, 0.16, 1.12], [-0.42, 0.1, 1], [0.12, 0.42, 1.15], [0.62, 0.07, 1], [-0.2, 0.24, 1.08], [-0.66, 0.14, 1.02]];
+const HALF = Math.tan((32 / 2) * (Math.PI / 180));                 // the lens: 32 degrees high
+
+// where the camera wants to be at time t: [centre x, y, z, yaw, pitch, distance, height looked at]. Wide for the first part of a beat,
+// closer on the one who acts for the rest of a long one; the path is smoothed afterwards, so the camera glides from shot to shot
+export const shot = ({film, starts, body, beats, total}, t, aspect, tall) => {
+  const s = moment(film, t), k = Math.max(0, starts.filter((x) => t >= x).length - 1);
+  const b = beats[k], from = starts[k], len = (starts[k + 1] ?? total) - from, tb = t - from;
+  const inIt = [b.who, b.what, b.to, b.with ?? -1].filter((i) => i >= 0), mid = (o, i, q = 0.5) => V(o.x, o.y + body[i].tall * q * Math.max(0.2, o.scale), o.z);
+  const lookAt = b.what >= 0 ? b.what : b.who, sends = b.do === "send";
+  // the shot: wide for the first part of a beat, closer on the one who acts for the rest of a long one
+  const near = len > 3.2 && tb > len * 0.55 && k < beats.length, who = b.who, crowded = body.some((x, i) => x.person && i !== b.who && !body[lookAt].person && Math.hypot(s[i].x - s[lookAt].x, s[i].z - s[lookAt].z) < 1.7);
+  const close = near && !crowded && !sends && !["orbit", "push", "walk", "run", "give", "drop", "break", "throw", "toss", "roll", "lift", "join"].includes(b.do);      // never close while something travels: the catch is the point
+  const pts = [];
+  let facing = null;
+  if (close) {
+    const f = body[who].person ? who : lookAt;
+    if (body[f].person) facing = s[f].face;
+    const c = mid(s[f], f, body[f].person ? 0.84 : 0.5), r = body[f].person ? 0.62 : Math.max(0.7, body[f].tall * 0.8);
+    pts.push(c.clone().add(V(-r, r * 0.8, 0)), c.clone().add(V(r, -r * 0.8, 0)));
+  } else for (let j = 0; j <= 6; j++) {
+    const q = moment(film, Math.min(from + len, Math.max(from, t - 0.5) + (1.6 * j) / 6));    // the camera follows, a little ahead
+    const seen = body.map((x, i) => i).filter((i) => body[i].person && !inIt.includes(i) && inIt.some((n) => Math.hypot(s[i].x - s[n].x, s[i].z - s[n].z) < 1.7));    // whoever stands by is shown whole
+    [...inIt, ...seen].forEach((i) => { const r = body[i].wide * Math.max(q[i].scale, 0.3), H = body[i].tall * Math.max(q[i].scale, 0.3); pts.push(V(q[i].x - r, q[i].y, q[i].z), V(q[i].x + r, q[i].y + H + 0.25, q[i].z)); });
+  }
+  pts.forEach((v) => { v.x = Math.max(-7.5, Math.min(7.5, v.x)); v.z = Math.max(-3.5, Math.min(3.5, v.z)); });   // what leaves the place is let go
+  const boxed = new THREE.Box3().setFromPoints(pts), c = boxed.getCenter(V(0, 0, 0)), size = boxed.getSize(V(0, 0, 0));
+  const [yaw, pitch, back] = b.do === "orbit" ? [0.2, 0.5, 1.1] : ANGLES[(k * 2 + (close || near ? 1 : 0)) % ANGLES.length], half = HALF;
+  // a close-up of a person is taken from their front, three-quarters, as far as the open side of the place allows
+  const front = facing == null ? yaw : Math.max(-1.15, Math.min(1.15, Math.atan2(Math.cos(facing), -Math.sin(facing)) * 0.72));
+  // titles sit at the top and captions at the bottom, so the picture is composed into the middle two thirds
+  const dist = Math.max(1.7, (size.y / 2 / 0.6) / half, (Math.max(size.x, size.z) / 2 / 0.8) / (half * aspect)) * back + size.z / 2;
+  const drift = 0.05 * (tb / Math.max(1, len) - 0.5), A = front + drift, D = dist * (1.05 - 0.07 * ease(clamp(tb / len)));
+  return [c.x, c.y, c.z, A, pitch, D, c.y + size.y * 0.04 - (tall ? 0.1 * D * half : 0)];
+};
+
+// three passes of a moving average (close to a bell-shaped blur), centred, so the camera is never late: r frames each side
+export const smooth = (track, r) => {
+  let out = track;
+  for (let pass = 0; pass < 3; pass++) out = out.map((_, n) => {
+    const lo = Math.max(0, n - r), hi = Math.min(out.length - 1, n + r);
+    return out[n].map((_, j) => { let sum = 0; for (let m = lo; m <= hi; m++) sum += out[m][j]; return sum / (hi - lo + 1); });
+  });
+  return out;
+};
 
 export const Play = ({e, w, h, frame, end}) => {
   const {fps} = useVideoConfig();
@@ -338,8 +382,10 @@ export const Play = ({e, w, h, frame, end}) => {
     if (!assets || assets.failed) return null;
     const m = build(e, assets), body = m.body;
     const starts = schedule(beats.map((b) => (b.at == null ? null : (b.at - t0) / fps)), total);
-    return {...m, starts, film: act(body, beats, starts, total, e.place)};
-  }, [assets, key]);   // eslint-disable-line react-hooks/exhaustive-deps
+    const film = act(body, beats, starts, total, e.place), raw = [];
+    for (let n = 0; n <= Math.ceil(total * fps); n++) raw.push(shot({film, starts, body, beats, total}, n / fps, w / Math.max(1, h), h > w));
+    return {...m, starts, film, track: smooth(raw, Math.round(0.22 * fps))};
+  }, [assets, key, w, h]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const aspect = w / Math.max(1, h), cam = new THREE.PerspectiveCamera(32, aspect, 0.1, 400), tags = [];
   let k = 0;
@@ -370,7 +416,7 @@ export const Play = ({e, w, h, frame, end}) => {
       if (o.c.round && q.went > 0) {                                // rolls exactly as far as it travels
         const last = o.axis || V(0, 0, -1);
         o.pivot.quaternion.setFromAxisAngle(last, q.went / (o.c.tall / 2));
-      } else if (q.air && v > 0.5) o.pivot.rotation.z = -t * 5;       // a thrown thing tumbles
+      } else o.pivot.rotation.z = q.spin || 0;                       // a thrown thing turns over as computed, and settles on its base
       const got = b.do === "send" && b.to === i ? clamp((tb - 1.1) / 0.3) * (0.75 + 0.25 * Math.sin(tb * 9)) : 0, lit = Math.max(q.glow, got);   // it lights up as things arrive
       o.skins.forEach(([m, was, k0]) => { m.emissive.copy(was).lerp(new THREE.Color(o.c.light ? "#ffc65a" : C.accent), lit * (o.c.light ? 0.9 : 0.3)); m.emissiveIntensity = Math.max(k0, (o.c.light ? 2.2 : 0.5) * lit); });
       o.halo.visible = lit > 0.02 && o.root.visible;
@@ -410,32 +456,11 @@ export const Play = ({e, w, h, frame, end}) => {
         tags.push({text: "force", at: a.clone().addScaledVector(d, pull / 130).add(V(0, 0.16, 0)), c: "#e8543f", small: true});
       }
     }
-    // the shot: wide for the first part of a beat, closer on the one who acts for the rest of a long one
-    const near = len > 3.2 && tb > len * 0.55 && k < beats.length, who = b.who, crowded = body.some((x, i) => x.person && i !== b.who && !body[lookAt].person && Math.hypot(s[i].x - s[lookAt].x, s[i].z - s[lookAt].z) < 1.7);
-    const close = near && !crowded && !sends && !["orbit", "push", "walk", "run", "give", "drop", "break"].includes(b.do);
-    const pts = [];
-    let facing = null;
-    if (close) {
-      const f = body[who].person ? who : lookAt;
-      if (body[f].person) facing = s[f].face;
-      const c = mid(s[f], f, body[f].person ? 0.84 : 0.5), r = body[f].person ? 0.62 : Math.max(0.7, body[f].tall * 0.8);
-      pts.push(c.clone().add(V(-r, r * 0.8, 0)), c.clone().add(V(r, -r * 0.8, 0)));
-    } else for (let j = 0; j <= 6; j++) {
-      const q = moment(film, Math.min(from + len, Math.max(from, t - 0.5) + (1.6 * j) / 6));    // the camera follows, a little ahead
-      const seen = body.map((x, i) => i).filter((i) => body[i].person && !inIt.includes(i) && inIt.some((n) => Math.hypot(s[i].x - s[n].x, s[i].z - s[n].z) < 1.7));    // whoever stands by is shown whole
-      [...inIt, ...seen].forEach((i) => { const r = body[i].wide * Math.max(q[i].scale, 0.3), H = body[i].tall * Math.max(q[i].scale, 0.3); pts.push(V(q[i].x - r, q[i].y, q[i].z), V(q[i].x + r, q[i].y + H + 0.25, q[i].z)); });
-    }
-    pts.forEach((v) => { v.x = Math.max(-7.5, Math.min(7.5, v.x)); v.z = Math.max(-3.5, Math.min(3.5, v.z)); });   // what leaves the place is let go
-    const boxed = new THREE.Box3().setFromPoints(pts), c = boxed.getCenter(V(0, 0, 0)), size = boxed.getSize(V(0, 0, 0));
-    const [yaw, pitch, back] = b.do === "orbit" ? [0.2, 0.5, 1.1] : ANGLES[(k * 2 + (close || near ? 1 : 0)) % ANGLES.length], half = Math.tan((cam.fov / 2) * (Math.PI / 180));
-    // a close-up of a person is taken from their front, three-quarters, as far as the open side of the place allows
-    const front = facing == null ? yaw : Math.max(-1.15, Math.min(1.15, Math.atan2(Math.cos(facing), -Math.sin(facing)) * 0.72));
-    // titles sit at the top and captions at the bottom, so the picture is composed into the middle two thirds
-    const dist = Math.max(1.7, (size.y / 2 / 0.6) / half, (Math.max(size.x, size.z) / 2 / 0.8) / (half * aspect)) * back + size.z / 2;
-    const drift = 0.05 * (tb / Math.max(1, len) - 0.5), A = front + drift, D = dist * (1.05 - 0.07 * ease(clamp(tb / len)));
-    cam.position.set(c.x + Math.sin(A) * Math.cos(pitch) * D, Math.max(0.35, c.y + Math.sin(pitch) * D), c.z + Math.cos(A) * Math.cos(pitch) * D);
+    // the shot comes from the camera path worked out for the whole story, smoothed: it moves, it never jumps
+    const [cx, cy, cz, A, pitch, D, lookY] = set.track[clamp(Math.round(t * fps), 0, set.track.length - 1)];
+    cam.position.set(cx + Math.sin(A) * Math.cos(pitch) * D, Math.max(0.35, cy + Math.sin(pitch) * D), cz + Math.cos(A) * Math.cos(pitch) * D);
     if (!place.outdoor && !place.black) cam.position.x = Math.max(-8.8, Math.min(8.8, cam.position.x));
-    cam.lookAt(c.x, c.y + size.y * 0.04 - (h > w ? 0.1 * D * half : 0), c.z);       // in a Short the picture sits a little higher: its captions are large
+    cam.lookAt(cx, lookY, cz);
     cam.updateMatrixWorld();
     // name tags over whoever is in this beat
     inIt.filter((i, j) => inIt.indexOf(i) === j && s[i].scale > 0.3 && cast[i].is !== "card").forEach((i) => tags.push({text: cast[i].name, at: mid(s[i], i, 1).add(V(0, 0.2, 0)), c: C.text}));

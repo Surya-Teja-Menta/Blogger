@@ -6,7 +6,7 @@
 export const DT = 1 / 120;
 export const WORLD = {moon: {g: 1.62, air: 0}, space: {g: 0, air: 0}};      // every other place: the Earth, with its air
 const EARTH = {g: 9.8, air: 1}, ROOMS = ["classroom", "lab", "server room", "kitchen", "living room", "workshop", "shop", "hospital"], WALL = 8.9;
-const HAND = 1.12, ARM = 0.45, FIXED = 1000;                    // hand height, reach; from FIXED kg on a thing cannot be moved
+const HAND = 1.12, ARM = 0.45, FIXED = 1000, CHIN = 1.3;        // hand height, reach; from FIXED kg on a thing cannot be moved; what is carried stays under the chin
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 // neighbours that would stand inside each other are moved apart, half the way each; what lies on a table stays on it
@@ -32,7 +32,12 @@ export const act = (cast, beats, starts, total, place) => {
   const {g, air} = WORLD[place] || EARTH;
   let now = 0;
   const all = cast.map((c, i) => ({...c, i, y: c.y || 0, vx: 0, vy: 0, vz: 0, face: 0, scale: 1, size: 1, glow: 0, turn: 0, rate: 0, went: 0,
-                                   jolt: 0, by: -1, hung: !c.person && (c.y || 0) > 0, orbit: null, rise: null, glide: null, put: null, reads: 0, want: 0, task: null, force: 0}));
+                                   jolt: 0, by: -1, hung: !c.person && (c.y || 0) > 0, orbit: null, rise: null, glide: null, put: null, reads: 0, want: 0, task: null, force: 0,
+                                   sv: {x: 0, y: 0, z: 0}, fv: 0, spin: 0, spinV: 0}));
+  // critically damped spring: a thing set moving starts gently and comes to rest gently, never overshoots (a plain lag jumps off at full speed)
+  const follow = (b, axis, goal, w) => { b.sv[axis] += (w * w * (goal - b[axis]) - 2 * w * b.sv[axis]) * DT; b[axis] += b.sv[axis] * DT; };
+  const still = (b) => { b.sv.x = b.sv.y = b.sv.z = 0; };
+  const settle = (b) => { const rest = Math.round(b.spin / Math.PI) * Math.PI; b.spinV += (100 * (rest - b.spin) - 20 * b.spinV) * DT; b.spin += b.spinV * DT; };      // turns the short way back onto its base
   // where the next thing goes in a basket, a cart or a pot: beside what is there
   const room = (to) => {
     const [x, z] = (to.holds === true ? [[0, 0], [0.5, 0.3], [-0.5, -0.3]] : [[-1, 0], [1, 0], [0, 0.5], [-0.5, -0.8], [0.5, -0.8]]).at(all.filter((o) => o.on === to).length % (to.holds === true ? 3 : 5));
@@ -57,7 +62,7 @@ export const act = (cast, beats, starts, total, place) => {
     const d = Math.max(1e-6, apart(a, b));
     return [(b.x - a.x) / d, (b.z - a.z) / d, d];
   };
-  const loose = (b) => { if (b.by >= 0) b.left = now; b.hung = false; b.orbit = b.rise = b.glide = b.put = null; b.on = b.inside = null; b.by = -1; };
+  const loose = (b) => { if (b.by >= 0) b.left = now; b.hung = false; b.orbit = b.rise = b.glide = b.put = null; b.on = b.inside = null; b.by = -1; still(b); };
 
   // what a person cannot stand in: everything solid at body height that nobody carries and that is not in or on something
   const girth = (o) => o.wide * (o.person ? 1 : o.scale) + (o.stand ? 0.12 : 0);
@@ -88,15 +93,17 @@ export const act = (cast, beats, starts, total, place) => {
     const [nx, nz, d] = toward(o, p), deep = girth(o) + p.wide - d;
     if (deep > 0) { p.x += nx * Math.min(deep, 2.5 * DT); p.z += nz * Math.min(deep, 2.5 * DT); }
   });
-  const look = (p, dx, dz) => {                                  // turns the short way round, at most about 400 degrees a second
+  const look = (p, dx, dz) => {                                  // turns the short way round, the body's own weight easing it in and out
     const want = Math.atan2(-dz, dx), off = Math.atan2(Math.sin(want - p.face), Math.cos(want - p.face));
-    p.face += clamp(off, -7 * DT, 7 * DT);
+    p.fv = clamp(p.fv + clamp(90 * off - 19 * p.fv, -30, 30) * DT, -6, 6);      // a body winds up into a turn: at most 30 rad/s² and 6 rad/s
+    p.face += p.fv * DT;
+    p.looked = now;
   };
   const near = (p, o, gap) => {                                  // the spot beside `o` on the side the person comes from
     const [dx, dz] = toward(p, o);
     return [o.x - dx * gap, o.z - dz * gap];
   };
-  const take = (p, o) => { loose(o); o.by = p.i; o.vx = o.vy = o.vz = 0; };
+  const take = (p, o) => { loose(o); o.by = p.i; o.vx = o.vy = o.vz = 0; o.spinV = 0; };
 
   const start = (b, t, second) => {
     const who = all[b.who], what = all[b.what], to = all[b.to], power = b.power || 0;
@@ -202,13 +209,25 @@ export const act = (cast, beats, starts, total, place) => {
         loose(what);
         if (k.also) loose(k.also);
         if (k.do === "break") Object.assign(what, {broken: t, vx: 1.9 * Math.cos(p.face), vz: -1.9 * Math.sin(p.face)});      // the pieces fly off, away from the hands
-        if (k.do === "toss") what.vy = Math.min(g ? 5.2 : 1, 2 + (k.power || 4) * 0.5);
+        if (k.do === "toss") { what.vy = Math.min(g ? 5.2 : 1, 2 + (k.power || 4) * 0.5); what.spinV = -(5 + (k.power || 4)); }
         if (k.do === "throw") {                                  // aimed: the arc that meets the target
           const goal = to ? {x: to.x, z: to.z, y: to.person ? HAND : to.y + to.tall * 0.4} : {x: p.x + 4 * Math.cos(p.face), z: p.z - 4 * Math.sin(p.face), y: 0};
-          const T = clamp(Math.hypot(goal.x - what.x, goal.z - what.z) / (2 + (k.power || 4)), 0.45, 1.6);
+          const span = Math.hypot(goal.x - what.x, goal.z - what.z), base = clamp(span / (2 + (k.power || 4)), 0.45, 1.6);
+          const inWay = all.filter((o) => o !== what && o !== p && o !== to && solid(p, o) && !o.person);
+          // a person throws OVER what stands in the way: the flight takes longer, so the arc rises, until it clears everything by 15 cm
+          const clears = (T) => inWay.every((o) => {
+            const along = ((o.x - what.x) * (goal.x - what.x) + (o.z - what.z) * (goal.z - what.z)) / Math.max(1e-6, span), off = Math.abs((o.z - what.z) * (goal.x - what.x) - (o.x - what.x) * (goal.z - what.z)) / Math.max(1e-6, span);
+            if (along <= 0 || along >= span || off > o.wide * o.scale + what.wide + 0.05) return true;
+            const tau = (along / span) * T, vy = (goal.y - what.y) / T + (g * T) / 2;
+            return what.y + vy * tau - (g * tau * tau) / 2 > top(o) + 0.15;
+          });
+          let T = base;
+          while (!clears(T) && T < 2.2) T += 0.05;
+          if (!clears(T)) T = base;
           what.vx = (goal.x - what.x) / T;
           what.vz = (goal.z - what.z) / T;
           what.vy = (goal.y - what.y) / T + (g * T) / 2;
+          what.spinV = -clamp(2.2 * Math.hypot(what.vx, what.vz), 3, 9);      // it leaves the hand turning over, faster the harder it goes
           if (to && to.person) to.task = {do: "catch", what, t};
         }
       } else if (k.do === "toss" && k.done && t - k.done > 0.25 && what.y <= HAND && what.vy < 0 && what.by < 0 && apart(p, what) < 0.9) {
@@ -253,7 +272,11 @@ export const act = (cast, beats, starts, total, place) => {
   for (let k = 0; k < n; k++) {
     const t = now = k * DT;
     while (i < beats.length - 1 && t >= starts[i + 1]) start(beats[++i], t);
-    all.forEach((p) => p.person && people(p, t));
+    all.forEach((p) => {
+      if (!p.person) return;
+      people(p, t);
+      if (p.looked !== t) { p.fv -= 19 * p.fv * DT; p.face += p.fv * DT; }      // a turn runs out gently
+    });
     all.forEach((b) => {
       if (b.gauge === "load") {                                  // what rests on the scales, in kilograms; heavier swings further
         const kg = all.reduce((n, o) => n + (o !== b && !o.person && o.by < 0 && !o.hung && !o.put && apart(o, b) < b.wide && Math.abs(o.y - top(b)) < 0.06 ? o.mass : 0), 0);
@@ -265,42 +288,44 @@ export const act = (cast, beats, starts, total, place) => {
       b.jolt = Math.max(0, b.jolt - DT / 1.2);
       b.glow = b.lit != null ? clamp((t - b.lit) / 0.3) * (b.light ? 1 : 0.7 + 0.3 * Math.sin((t - b.lit) * 5)) : b.hit != null ? Math.max(0, 1 - (t - b.hit) / 0.4) : 0;
       if (b.by >= 0) {                                           // carried: in the hands, in front of the chest
-        const p = all[b.by], q = Math.min(1, 9 * DT), reach = ARM + b.wide * 0.6;
+        const p = all[b.by], reach = ARM + b.wide * 0.6;
+        settle(b);
         const up = p.task && p.task.do === "lift" ? 0.28 : 0, pair = p.task && p.task.also && (b === p.task.also ? 1 : b === p.task.what ? -1 : 0);
         if (pair) {                                              // side by side, their lowest points at one height: a fair race
           const s = pair * (0.14 + b.wide), r = ARM + 0.12;
-          b.x += (p.x + r * Math.cos(p.face) + s * Math.sin(p.face) - b.x) * q;
-          b.z += (p.z - r * Math.sin(p.face) + s * Math.cos(p.face) - b.z) * q;
-          b.y += (HAND - b.y) * q;
+          follow(b, "x", p.x + r * Math.cos(p.face) + s * Math.sin(p.face), 12);
+          follow(b, "z", p.z - r * Math.sin(p.face) + s * Math.cos(p.face), 12);
+          follow(b, "y", HAND, 12);
           return;
         }
-        b.x += (p.x + reach * Math.cos(p.face) - b.x) * q;
-        b.z += (p.z - reach * Math.sin(p.face) - b.z) * q;
-        b.y += (HAND + up - b.tall * 0.4 - b.y) * q;
+        follow(b, "x", p.x + reach * Math.cos(p.face), 12);
+        follow(b, "z", p.z - reach * Math.sin(p.face), 12);
+        follow(b, "y", Math.max(0.3, Math.min(HAND + up - b.tall * 0.4, CHIN + up - b.tall)), 12);      // a big thing is hugged low: the face stays seen
         return;
       }
       if (b.orbit) {
         const o = b.orbit, mid = o.to.y + o.to.tall / 2 - b.tall / 2;
         o.a += o.w * DT;
-        b.x += (o.to.x + o.r * Math.cos(o.a) - b.x) * Math.min(1, 8 * DT);
-        b.z += (o.to.z + o.r * Math.sin(o.a) - b.z) * Math.min(1, 8 * DT);
-        b.y += (Math.max(0, mid) - b.y) * Math.min(1, 3 * DT);
+        follow(b, "x", o.to.x + o.r * Math.cos(o.a), 8);
+        follow(b, "z", o.to.z + o.r * Math.sin(o.a), 8);
+        follow(b, "y", Math.max(0, mid), 4);
         return;
       }
       if (b.glide) {
-        const q = b.glide, u = 1 - Math.exp(-Math.max(0, t - q.t) * 1.6), pull = Math.min(1, (0.6 + 5 * u) * DT);
-        b.x += (q.to.x + q.side * (q.to.wide + b.wide + 0.04) - b.x) * pull;
-        b.y += (q.to.y + (q.to.tall - b.tall) / 2 - b.y) * pull;
-        b.z += (q.to.z - b.z) * pull;
+        const q = b.glide;
+        follow(b, "x", q.to.x + q.side * (q.to.wide + b.wide + 0.04), 3.2);
+        follow(b, "y", q.to.y + (q.to.tall - b.tall) / 2, 3.2);
+        follow(b, "z", q.to.z, 3.2);
         return;
       }
       if (b.put) {                                               // hands lower it into place
-        const q = Math.min(1, 9 * DT), over = t - b.put.t < 0.25 ? 0.1 : 0;
-        b.x += (b.put.x - b.x) * q; b.z += (b.put.z - b.z) * q; b.y += (b.put.y + over - b.y) * q;
-        if (t - b.put.t > 0.8) { b.y = b.put.y; b.vx = b.vy = b.vz = 0; b.hung = !!b.put.stay; b.inside = b.put.in || null; b.put = null; }
+        const over = t - b.put.t < 0.25 ? 0.1 : 0;
+        settle(b);
+        follow(b, "x", b.put.x, 11); follow(b, "z", b.put.z, 11); follow(b, "y", b.put.y + over, 11);
+        if (t - b.put.t > 0.8) { b.y = b.put.y; b.vx = b.vy = b.vz = 0; still(b); b.hung = !!b.put.stay; b.inside = b.put.in || null; b.put = null; }
         return;
       }
-      if (b.rise) { b.y += (b.rise - b.y) * Math.min(1, 2 * DT); return; }
+      if (b.rise) { follow(b, "y", b.rise, 4); return; }
       if (b.inside) { const q = b.inside; b.x = q.to.x + q.x; b.y = q.to.y + q.y; b.z = q.to.z + q.z; return; }
       if (b.hung) return;
       const x0 = b.x, z0 = b.z;
@@ -314,7 +339,9 @@ export const act = (cast, beats, starts, total, place) => {
           b.vy = b.vy < -0.7 ? -b.vy * b.bounce : 0;
           const flat = Math.hypot(b.vx, b.vz), slow = Math.max(0, flat - b.grip * g * DT);
           if (flat > 0) { b.vx *= slow / flat; b.vz *= slow / flat; }
-        }
+          // on the ground it stops turning over and tips onto its base or its top, whichever is nearer
+          if (!b.round) settle(b);
+        } else if (!b.round) b.spin += b.spinV * DT;
       }
       b.x += b.vx * DT;
       b.z += b.vz * DT;
@@ -327,7 +354,7 @@ export const act = (cast, beats, starts, total, place) => {
     });
     for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) collide(all[a], all[b], t);
     out.push(all.map((b) => ({x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, face: b.face, scale: b.scale, glow: b.glow, turn: b.turn, reads: b.reads,
-                              went: b.went, jolt: b.jolt, by: b.by, force: b.force, air: free(b) && b.y > floor(b) + 0.02,
+                              went: b.went, jolt: b.jolt, by: b.by, force: b.force, air: free(b) && b.y > floor(b) + 0.02, spin: b.spin,
                               task: b.task && b.task.do, on: b.task && b.task.what ? b.task.what.i : -1, to: b.task && b.task.to ? b.task.to.i : -1,
                               pushing: !!(b.task && b.task.do === "push" && b.task.got != null), strain: !!(b.task && b.task.strain), broken: b.broken == null ? 0 : t - b.broken + DT})));
   }

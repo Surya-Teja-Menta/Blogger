@@ -1205,6 +1205,25 @@ def as_written(el: dict) -> dict:
     return raw
 
 
+BY_HAND = {"join": "give", "drop": "drop", "lift": "lift"}      # what a thing would do by itself, and what a person does with it instead
+REACH_UP, CARRY_KG = 1.2, 20
+
+
+def _by_hand(b: dict, cast: List[dict], done: List[dict], place: str) -> None:
+    """A thing told to move by itself ("the apple joins the basket") is moved by a person in the scene: picked up, carried, put there or
+    let go. Things gliding about on their own while people stand by looked lifeless (the owner, 2026-12-27). Cards, things that float,
+    hang out of reach or are too heavy to carry, and anything in space keep moving by themselves."""
+    it = cast[b["who"]] if b["who"] >= 0 else None
+    to = cast[b["to"]] if b["to"] >= 0 else None
+    hands = [k for k, c in enumerate(cast) if c.get("person")]
+    if (not it or it.get("person") or b["do"] not in BY_HAND or b["what"] >= 0 or not hands or place == "space" or it["is"] == "card" or it.get("floats")
+            or it.get("y", 0) > REACH_UP or it.get("mass", 1) > CARRY_KG or (to and (to.get("person") or to["is"] == "card" or to.get("y", 0) > REACH_UP))):
+        return
+    last = next((x["who"] for x in reversed(done) if x["who"] in hands), None)      # whoever acted last carries on, else whoever stands nearest
+    by = last if last is not None else min(hands, key=lambda k: math.hypot(cast[k]["x"] - it["x"], cast[k].get("z", 0) - it.get("z", 0)))
+    b["who"], b["what"], b["do"] = by, b["who"], BY_HAND[b["do"]]
+
+
 def _play(el: dict, why: List[str]) -> bool:
     """A 3D story made playable: names turned into cast numbers, every prop given its parts, weight and bounce, and a beat
     whose actor or action cannot work left out (with the reason)."""
@@ -1251,10 +1270,13 @@ def _play(el: dict, why: List[str]) -> bool:
     for b in el["beats"]:
         named = [b["who"], b["what"], b["to"]]
         b["who"], b["what"], b["to"], b["with"] = map(find, named + [b["with"]])
-        if b["who"] >= 0 and not cast[b["who"]].get("person") and b["what"] >= 0 and b["do"] != "send":
+        machine = b["who"] >= 0 and not cast[b["who"]].get("person") and b["what"] >= 0 and b["do"] != "send"
+        if machine:
             b["who"], b["what"] = b["what"], -1           # "the robot lifts the apple": a thing has no hands, the apple rises
         if b["to"] in (b["who"], b["what"]):              # thrown "to" itself: simply thrown
             b["to"] = -1
+        if not machine:                                   # what a machine does stays the machine's
+            _by_hand(b, cast, beats, el["place"])
         if b["do"] == "push" and b["what"] >= 0 and cast[b["what"]].get("wired"):      # a switch is pressed, not shoved along the floor
             b["do"], b["to"], b["what"] = "point", b["what"], -1
         if b["do"] == "drop" and b["what"] >= 0 and b["to"] >= 0:      # "drops the salt on the scales": put there, not let go beside it

@@ -53,6 +53,18 @@ f = act([ball({gauge: "heat"}), ball({x: 2, light: true})], [{...none, do: "grow
 assert(moment(f, 5)[0].turn - moment(f, 4)[0].turn > 2.5 && moment(f, 2.5)[1].glow === 0 && moment(f, 5)[1].glow === 1, "heat speeds the particles; a lamp lights when the first packet arrives");
 f = act([ball({x: 6, grip: 0, bounce: 0.5})], [{...none, do: "roll", who: 0, power: 8}], [0], 3, "lab");
 assert(Math.max(...f.map((s) => s[0].x)) < 8.9 && moment(f, 3)[0].vx < 0, "a wall sends it back");
+f = act([ball({x: -3, y: 1}), ball({x: 0, y: 1})], [{...none, do: "join", who: 0, to: 1}], [0], 4, "studio");
+const steps = f.slice(1).map((s, k) => Math.abs(s[0].x - f[k][0].x)), top = Math.max(...steps);
+assert(steps[0] < 0.2 * top && steps[steps.length - 1] < 0.01 * top, "a gliding thing starts and stops gently, never at full speed");
+f = act([man({x: -2}), man({x: 2}), ball({x: -1.5, round: false})], [{...none, do: "throw", who: 0, what: 2, to: 1}], [0], 5, "park");
+assert(Math.max(...f.map((s) => Math.abs(s[2].spin))) > 1 && Math.abs(Math.sin(moment(f, 5)[2].spin)) < 0.05, "a thrown thing turns over in the air and comes to rest on its base");
+f = act([man({x: -2}), ball({x: -1, tall: 0.8, wide: 0.4, mass: 5})], [{...none, do: "lift", who: 0, what: 1}], [0], 4, "lab");
+assert(moment(f, 4)[1].by === 0 && moment(f, 4)[1].y + 0.8 < 1.3 + 0.28 + 0.01, "a big thing is carried low, under the chin");
+f = act([man({x: -2}), man({x: 2}), ball({x: -1.5}), ball({x: 0, tall: 1.6, wide: 0.3, mass: 30})], [{...none, do: "throw", who: 0, what: 2, to: 1}], [0], 5, "park");
+assert.equal(moment(f, 5)[2].by, 1, "a ball is thrown over what stands between them, and caught");
+f = act([man({x: 0}), man({x: 2}), man({x: -2})], [{...none, do: "talk", who: 0, to: 1}, {...none, do: "talk", who: 0, to: 2}], [0, 1], 3, "park");
+const turn = f.slice(121).map((s, k) => Math.abs(s[0].face - f[120 + k][0].face));
+assert(turn[0] < 0.2 * Math.max(...turn) && Math.abs(Math.cos(moment(f, 3)[0].face) + 1) < 0.01, "a person turns round smoothly and ends facing whoever they speak to");
 """
 
 
@@ -105,3 +117,13 @@ def test_story_beats_start_on_their_words():
     d = {"elements": [{"type": "play", "on": "", "beats": [{"do": "push", "when": "pushes"}, {"do": "think", "when": ""}]}]}
     el = diagram.timed(d, [(0.0, 0.5, "Ravi"), (1.0, 1.5, "pushes")], 300, 30, 10)["elements"][0]
     assert [b["at"] for b in el["beats"]] == [40, None]
+
+
+def test_a_thing_is_moved_by_the_person_in_the_scene():
+    """Things gliding about by themselves while people stand by looked lifeless (2026-12-27): a person picks them up instead."""
+    cast = [{"name": "Asha", "is": "woman", "x": -2}, {"name": "apple", "is": "apple", "x": 0}, {"name": "basket", "is": "basket", "x": 2},
+            {"name": "x", "is": "card", "x": 3}, {"name": "y", "is": "card", "x": 4}]
+    el, bad, why = play(cast, [{"do": "join", "who": "apple", "to": "basket"}, {"do": "drop", "who": "apple"}, {"do": "join", "who": "x", "to": "y"}])
+    assert not bad and [(b["do"], b["who"], b["what"], b["to"]) for b in el["beats"]] == [("give", 0, 1, 2), ("drop", 0, 1, -1), ("join", 3, -1, 4)]
+    el = play(cast[1:3], [{"do": "join", "who": "apple", "to": "basket"}])[0]      # nobody there: it still moves by itself
+    assert [(b["do"], b["who"]) for b in el["beats"]] == [("join", 0)]

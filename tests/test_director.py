@@ -31,19 +31,14 @@ def test_lines_become_one_scene_and_shot_numbers_are_mapped():
                     {"from": 4, "to": 5, "play": STORY}, {"from": 7, "to": 8, "play": STORY}, {"from": 9, "to": 10, "narration": "Too short.", "play": STORY}]
         if len(asked) == 2:
             return [{"from": 9, "to": 10, "idea": "more", "narration": SAID, "play": STORY}]
-        if len(asked) in (3, 4):                                                                        # the third round: nothing new
-            return []
-        return [{"from": 1, "to": 3, "narration": "Worse.", "play": STORY},                            # a worse answer is not taken
-                {"from": 9, "to": 10, "idea": "better", "narration": SAID + " Done.", "play": {**STORY, "place": "park"}}]
     scenes, logs = script(), []
     before = [s["narration"] for s in scenes]
     where = director.direct(reply, FINE, scenes, "Units", lambda a, b: True, logs.append)
     assert len(scenes) == 9 and where[1] == where[2] == where[3] == 1 and where[4] == 2 and where[11] == 8
     assert scenes[1]["narration"] == SAID and scenes[1]["diagram"]["elements"][0]["rule"] == "" and scenes[1]["diagram"]["elements"][0]["type"] == "play"
-    assert [s["narration"] for s in scenes] == [before[0], SAID, *before[4:9], SAID + " Done.", before[11]]      # other lines untouched
-    assert scenes[7]["diagram"]["elements"][0]["place"] == "park" and "strict teacher" in asked[4]
+    assert [s["narration"] for s in scenes] == [before[0], SAID, *before[4:9], SAID, before[11]]      # other lines untouched
     assert "marked (keep)" in asked[1] and "start of a part" in asked[1] and "(keep)" in asked[0]
-    assert "Find NEW ones" in asked[5] and any("worked through again" in x for x in logs)              # too little was told in 3D: once more
+    assert sum("Reply with ALL the scenes" not in a for a in asked) == 2      # asked again only for what was refused; no share to reach
     assert "3D scene(s) directed, " in logs[-1] and "Lines already used: [1, 2, 3]" in asked[1]
 
 
@@ -68,17 +63,17 @@ def test_objects_that_are_not_what_they_are_called_are_refused():
         assert reason in why[0], why
 
 
-def test_stories_carry_most_of_the_words():
-    lines = [{"kind": "hook" if i == 0 else "diagram", "headline": "h", "narration": "She lifts the apples and puts them down on the scales to weigh them"} for i in range(40)]
-    spots = ("lab", "kitchen", "shop", "workshop", "park", "beach", "classroom")
+def test_a_story_only_where_it_is_needed():
+    """No share of the words to reach (the owner, 2026-12-27): what the model leaves as diagrams stays so, and it is not asked again."""
+    lines = [{"kind": "hook" if i == 0 else "diagram", "headline": "h", "narration": "She lifts the apples and puts them down on the scales to weigh them"} for i in range(12)]
+    asked = []
 
     def reply(prompt, **kw):
-        rows = [int(r.split(" | ")[0]) for r in prompt.split("part starts here | line):")[1].split("Almost the whole")[0].splitlines() if r[:1].isdigit() and "(keep)" not in r]
-        return [{"from": a, "to": a + 1, "idea": "x", "narration": SAID, "play": {**STORY, "place": spots[a // 2 % 7]}} for a in rows[::3] if a + 1 in rows]
-    logs = []
-    director.direct(reply, FINE, lines, "Units", lambda a, b: True, logs.append)
-    told = sum(len(s["narration"].split()) for s in lines if s.get("diagram"))
-    assert told / sum(len(s["narration"].split()) for s in lines) > 0.6, logs
+        asked.append(prompt)
+        return [{"from": 2, "to": 3, "idea": "x", "narration": SAID, "play": STORY}]
+    director.direct(reply, FINE, lines, "Units", lambda a, b: True, lambda m: None)
+    assert sum("Reply with ALL the scenes" not in a for a in asked) == 1 and "ONLY the ideas" in asked[0] and "%" not in asked[0].split("ONLY the ideas")[1][:200]
+    assert len(lines) == 11 and sum(1 for s in lines if s.get("diagram")) == 1
 
 
 def test_a_failed_request_leaves_the_script_alone():

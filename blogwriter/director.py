@@ -1,6 +1,6 @@
 """The 3D director: once a script is written, the lesson's core ideas are turned into 3D stories before anything else is
-drawn. It works through the script part by part and turns most of it (GOAL, by words spoken) into scenes that ACT the idea OUT:
-one to four lines in a row make one scene, written as a "play" (vizlib): a place, a cast and actions, with the narration of
+drawn. It works through the script part by part and turns the ideas that are clearer when SEEN happening (only where a story
+is needed, no share to reach) into scenes that ACT the idea OUT: one to four lines in a row make one scene, written as a "play" (vizlib): a place, a cast and actions, with the narration of
 those lines rewritten to walk through the example while it happens. The other shots get their diagrams as before."""
 import json
 import re
@@ -9,14 +9,12 @@ from typing import Callable, Dict, List, Optional
 from . import diagram, objects3d, plainwords, vizlib
 from .writer import strip_site_credits
 
-GOAL, MOST = 0.8, 0.9                  # share of the spoken words that 3D stories carry (the owner: 60 to 80% of the video; parts full of working stay lower)
-LEAST = 0.6                            # below this share of the whole script every weak stretch is worked through once more
 LINES = 4                              # narration lines one scene may cover
 LOW, HIGH = 25, 65                     # words spoken over one scene (10 to 27 seconds)
 SAME_PLACE = 3                         # scenes per place for every 60 lines of script, unless nothing else works
 LOOKS = 3                              # judgements of each scene by another model: two corrections, then a false one is left out
 NARROW = 0.6                           # a Short is tall: its cast stands this much closer together
-ROUNDS = 4                             # requests per stretch of script until its share is reached
+ROUNDS = 3                             # requests per stretch of script: the first, then again only for scenes the checks refused
 ORDER = re.compile(r"(show|demonstrate|illustrate|depict|explain|visuali[sz]e|combine)\b", re.I)
 STRETCH = 13                           # script lines per request: a few scenes at a time are written with care
 BOXES = re.compile(r"\bset\b|cache|contain|storage|drawer|basket|\bbin\b|\btray|box|pizza|crate|parcel|packag|packet|carton|gift|load|luggage|block|cargo|goods|deliver|order")
@@ -45,8 +43,8 @@ The lesson's running example: {example}
 Come back to it in every scene where it can truly PROVE the idea, with the same people (same name, same kind of person) and things, so that the viewer follows
 one story and not a new comparison each time; only an idea it cannot prove gets another example.
 
-Almost the whole lesson is told as short 3D stories: act out these lines in {n} "play" scenes that together cover about {share}% of them, main
-ideas first. You also rewrite the words of those lines, because a narrator who only describes gives nothing to show: "narration" walks
+Act out as "play" scenes ONLY the ideas a viewer understands much better by SEEING them happen; at most {n} scenes here, and fewer, even none,
+is right when these lines are definitions, formulas, lists or reasoning that a diagram shows as well. Main ideas first. You also rewrite the words of those lines, because a narrator who only describes gives nothing to show: "narration" walks
 the viewer through the example WHILE it happens. The viewer meets this for the first time: simple words, but never less depth than the lines have. Rules:
 - Each core concept gets its own scene (for units of measurement: a length really measured, a mass really weighed, a time really
   counted, a current lighting a lamp, a drink really heated). For an idea too small, too big or too abstract to see, find the everyday thing
@@ -55,7 +53,7 @@ the viewer through the example WHILE it happens. The viewer meets this for the f
   the formula or the arithmetic stay as they are. A mistake is acted out as well: the wrong way, what it leads to, then the right way.
 - A line marked (formula ...) can be part of a scene too: that formula then hangs in the scene beside the action that shows what it means, from the word
   you name in "formulas": {{"line number": "a word of your narration, where it is explained"}}. The narration still explains every symbol the line explains.
-- Leave out only what can truly not be acted out: a bare list, a link between two parts, a line marked (keep).
+- Leave out what a diagram shows as well: a definition, a bare list, a symbol, a link between two parts, a line marked (keep).
 - "from" and "to": the one to {most} lines in a row the scene covers. Scenes never
   overlap, never use a line already used, never cross the start of a part, and never use a line marked (keep).
 - "narration": {low} to {high} words replacing those lines: spoken, simple words, short sentences, the script's light humour. It names what
@@ -230,11 +228,8 @@ def _judged(second: Callable, found: List[dict], ks: List[int], title: str, log:
         return {}
 
 
-MODELS_GOAL, MODELS_LEAST = 0.25, 0.15  # a video shown with 3D models of its machinery: stories only where an analogy truly helps
-
-
 def direct(complete_json: Callable, second: Callable, scenes: List[dict], title: str, verified: Callable[[str, str], bool],
-           log: Callable[[str], None], example: str = "", models: bool = False) -> Dict[int, int]:
+           log: Callable[[str], None], example: str = "") -> Dict[int, int]:
     """Turn the core ideas of `scenes` into 3D stories, in place: the lines of one story become one longer shot. Returns
     where each old shot went (old index -> new index), for whatever points at shots by number.
     second: another AI model, which judges the scenes; example: the situation that runs through the lesson."""
@@ -254,32 +249,24 @@ def direct(complete_json: Callable, second: Callable, scenes: List[dict], title:
     def places() -> List[str]:
         return [s["place"] for s in sorted(found, key=lambda s: s["from"])]
 
-    goal, least = (MODELS_GOAL, MODELS_LEAST) if models else (GOAL, LEAST)
     whole = range(len(scenes))
-    for go, rows in enumerate(halves + halves):
-        if go >= len(halves) and share(whole) >= least:
-            break
-        if go == len(halves):
-            log(f"[3d] only {round(100 * share(whole))}% of the words are told in 3D: the weak parts are worked through again")
-        first = len(found)
-        note = "" if go < len(halves) else (f"\n\nLines already used: {sorted(taken & set(rows))}. Other examples for the remaining lines were refused because they only showed labels "
-                                            "or were false. Find NEW ones: something is really done and its result is really seen (for numbers: on a \"chart\" that grows).")
-        rounds = ROUNDS if go < len(halves) else 2
-        for attempt in range(rounds):            # what the checks refuse is asked for once more, with the reason
+    for rows in halves:                          # no share to reach: a story only where the model finds one is needed
+        first, note, why = len(found), "", ["first"]
+        for attempt in range(ROUNDS):            # what the checks refuse is asked for once more, with the reason
             left = [i for i in rows if i not in taken and scenes[i]["kind"] not in SKIP]
-            if share(rows) >= goal or not left:
+            if not left or not why:
                 break
             want = max(1, round(len(left) / 2.6))
-            ask = PROMPT.format(title=title, example=example or "choose one everyday situation and keep it", lines=_lines(scenes, rows), n=want, share=round(100 * MOST), most=LINES, low=LOW, high=HIGH,
+            ask = PROMPT.format(title=title, example=example or "choose one everyday situation and keep it", lines=_lines(scenes, rows), n=want, most=LINES, low=LOW, high=HIGH,
                                 same=_most(scenes), places=", ".join(places()) or "none", play=vizlib.catalogue(["play"]))
             try:
                 reply = complete_json(ask + note, max_tokens=8000, temperature=0.7)
             except Exception as exc:             # an upgrade: without it the shots get their diagrams as before
                 log(f"[3d] no scenes directed for lines {rows.start}-{rows.stop - 1}: {str(exc)[:100]}")
                 break
-            why: List[str] = []
+            why = []
             for item in reply if isinstance(reply, list) else [reply]:
-                s = _scene(item, scenes, taken, places(), verified, why, strict=attempt < rounds - 1)
+                s = _scene(item, scenes, taken, places(), verified, why, strict=attempt < ROUNDS - 1)
                 if s and s["from"] in rows:
                     found.append(s)
                     taken.update(range(s["from"], s["to"] + 1))

@@ -2439,8 +2439,7 @@ class VideoMaker:
                            report=bool((meta.get("gumroad") or {}).get("url")), lesson=lesson)
         scenes = plan["scenes"]
         if brief["style"] in TOLD:         # the core ideas are acted out in 3D (director.py)
-            where = director.direct(self.design_json, self.second_json, scenes, plan["title"], _verified, self.log, brief.get("examples", ""),
-                                    models=brief.get("show") == "models")
+            where = director.direct(self.design_json, self.second_json, scenes, plan["title"], _verified, self.log, brief.get("examples", ""))
             for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]:
                 for b in part:
                     b["scene"] = where.get(b["scene"], b["scene"])

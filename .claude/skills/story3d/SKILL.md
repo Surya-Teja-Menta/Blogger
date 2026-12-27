@@ -30,8 +30,17 @@ for each sentence and draws three stills of it. Pass a `.json` file instead of a
 
 ## How much of a lesson is 3D
 
-`blogwriter/director.py` rewrites a finished script until 3D stories carry 60-80% of the spoken words (`GOAL`); its log line
-`[3d] N 3D scene(s) directed, P% of the spoken words` says how it went.
+No share to reach (owner, 2026-12-27): `blogwriter/director.py` asks for a story only where SEEING the idea happen helps,
+and asks again only for scenes its checks refused. Its log line `[3d] N 3D scene(s) directed, P% of the spoken words` reports it.
+
+## Motion
+
+- Everything that is set moving (carried, put down, gliding, lifted, orbiting) follows a critically damped spring (`follow`
+  in acts.mjs): it starts and stops gently. People turn with limited acceleration. Thrown things carry a computed `spin`
+  and settle on their base when they land.
+- A thing told to join, drop or lift by itself is done BY a person in the scene (`_by_hand` in vizlib), unless it is a card,
+  floats, hangs out of reach, is too heavy, is in space, or a machine was named as doing it.
+- The camera path is worked out for the whole story (`shot` in Play.jsx) and smoothed (`smooth`): it glides between angles.
 
 ## Rules
 
