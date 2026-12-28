@@ -3290,6 +3290,10 @@ def test_lesson_titles_carry_the_topic_and_a_catchy_hook():
     assert t("System Design: Caching Tricks Behind Netflix", sd) == "System Design: Caching Tricks Behind Netflix"
     assert t("Caching Tricks Behind Netflix", sd).startswith("System Design: Caching Strategies")   # no subject
     assert t("System Design: How Netflix Streams", sd) != "System Design: How Netflix Streams"      # no detail word
+    # a paper: the catalogue label and the credit in brackets are not words the title must carry ("Vaswani Et al." was shown as a title)
+    paper = "AI Research Paper: Attention Is All You Need (Vaswani et al., 2017), the Transformer"
+    assert t("Transformer Architecture: Why Attention Is All You Need", paper) == "Transformer Architecture: Why Attention Is All You Need"
+    assert "et al." in t("x", paper) and "Et" not in t("x", paper)
 
 def test_a_hissy_line_is_spoken_again_and_never_swapped_for_a_hissier_take(tmp_path, monkeypatch):
     # the owner still heard hiss in a quiz: the re-speak with more takes judged only unsure words, so a hissy take
@@ -3727,3 +3731,35 @@ def test_requests_take_turns_over_providers_and_picture_keys():
     assert first == ["groq", "cloudflare", "groq", "inferaft"]
     plan = [("u", "m", k, "key") for k in range(3)]
     assert len({footage._spread(plan)[0][2] for _ in range(3)}) == 3
+
+
+def test_the_welcome_names_the_topic_as_it_is_spoken():
+    """The hook read "AI Research Paper: ... (Vaswani et al., 2017)" aloud (2026-12-28)."""
+    from blogwriter.video import opening_rule
+    said = opening_rule({"channel": "Adyora"}, "education", "AI Research Paper: Attention Is All You Need (Vaswani et al., 2017), the Transformer")
+    assert "Today,\n     Attention Is All You Need, the Transformer." in said and "Vaswani" not in said and "Research Paper" not in said
+
+
+def test_shots_about_a_neighbouring_subject_are_cut_but_never_the_ends_or_a_part_start():
+    """A lesson on HTTP and QUIC stopped for MQTT (System Design, 2026-12-28)."""
+    from blogwriter import cover
+    scenes = [{"kind": "hook", "headline": "h"}] + [{"kind": "diagram", "headline": f"s{i}"} for i in range(1, 30)] + [{"kind": "outro", "headline": "end"}]
+    scenes[5]["partStart"] = True
+    one, two = (lambda *a, **k: {"strays": [0, 5, 7, 8, 9, 10, 28, 30]}), (lambda *a, **k: {"strays": [0, 5, 7, 8, 9, 28, 30, 3]})
+    where = cover.strays([one, two], scenes, "HTTP and QUIC", lambda m: None)
+    assert [s["headline"] for s in scenes if s["headline"] in ("s3", "s5", "s7", "s8", "s9", "s10", "s28", "h", "end")] == ["h", "s3", "s5", "s9", "s10", "s28", "end"]      # both judges, not the last three, at most two in a row
+    assert len(scenes) == 29 and where[7] == 6 and where[9] == 7 and where[30] == 28
+    assert cover.strays([lambda *a, **k: 1 / 0], scenes, "x", lambda m: None) == {i: i for i in range(29)}
+
+
+def test_the_spoken_topic_is_not_the_syllabus_line():
+    from blogwriter.video import spoken_topic as t
+    assert t("System Design: HTTP, HTTPS, TCP, UDP and QUIC") == "HTTP, HTTPS, TCP, UDP and QUIC, in System Design"
+    assert t("Mean, Median and Mode") == "Mean, Median and Mode"
+
+
+def test_the_definition_does_not_repeat_the_field():
+    """"Expected value and variance, in Statistics is a mathematical way..." (Statistics, 2026-12-28)."""
+    from blogwriter.video import opening_rule
+    said = opening_rule({"channel": "Adyora"}, "education", "Statistics: Expected value and variance")
+    assert "Today,\n     Expected value and variance, in Statistics." in said and '"Expected value and variance is ..."' in said

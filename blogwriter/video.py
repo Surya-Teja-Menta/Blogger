@@ -1502,7 +1502,7 @@ def strip_persona(text: str) -> str:
     return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s and not PERSONA.search(s))
 
 
-TITLE_SMALL = {"a", "an", "and", "or", "vs", "of", "the", "in", "on", "to", "for", "with", "at", "by", "from", "as"}
+TITLE_SMALL = {"a", "an", "and", "or", "vs", "of", "the", "in", "on", "to", "for", "with", "at", "by", "from", "as", "et"}
 TITLE_FILLER = TITLE_SMALL | {"what", "is", "are", "how", "why", "when", "does", "do", "its", "it", "explained",
                               "introduction", "intro", "basics", "guide", "lesson"}
 # fake shock is not a hook: "you won't believe", "SHOCKING", "!!", emoji, a shouted word (acronyms up to 5 letters pass)
@@ -1527,13 +1527,17 @@ def title_case(text: str) -> str:
     return " ".join(out)
 
 
+CATALOGUE_LABEL = re.compile(r"^(?:[\w ]*?\bresearch paper|(?:course|lesson|lecture|chapter)\s*\d*)\s*:\s*", re.I)
+
+
 def topic_title(candidate: str, topic: str) -> str:
     """A lesson's YouTube title: the topic's key terms (found in search) plus a catchy hook (clicked in the feed),
     the owner's wish. The model's title is kept when it carries most of the topic's key words and no fake shock. A
     hook that forgot the topic gets the topic in front of it ("Mean, Median and Mode: Which Average Lies?") when that
     fits; otherwise the topic itself, in title case."""
     candidate = " ".join(str(candidate or "").split())[:100]
-    need = _title_words(topic)
+    # a catalogue label ("AI Research Paper:") and the credit in brackets ("(Vaswani et al., 2017)") are not what a viewer searches for
+    need = _title_words(re.sub(r"\([^)]*\)", " ", CATALOGUE_LABEL.sub("", topic)))
     has = _title_words(candidate)
     clean = candidate and not TITLE_BAIT.search(candidate)
     if clean and need and len(need & has) >= 0.75 * len(need):
@@ -1874,7 +1878,7 @@ WELCOME = ("""The video does NOT dive straight into the lesson, and it does NOT 
   1. at most 28 words: FIRST one short surprising question or result about the topic (at most 12 words, so the viewer
      hears it in the first five seconds), THEN the welcome that names the topic ("... Welcome to {channel}. Today,
      {topic}.");
-  2. WHAT IT IS: define the topic literally, in one or two simple sentences ("{topic} is ..."), helped by a small
+  2. WHAT IT IS: define the topic literally, in one or two simple sentences ("{bare} is ..."), helped by a small
      everyday comparison, with a picture of the idea. This shot is a real definition, never a quip about the topic;
   3. WHY IT MATTERS: its importance in plain words: what it lets us do, what goes wrong without it, and where it quietly
      works in the viewer's world today (their phone, their feed, the shops, the hospital, the news). No history;
@@ -1888,11 +1892,21 @@ WELCOME = ("""The video does NOT dive straight into the lesson, and it does NOT 
   and the video then keeps narrating that live situation while it teaches.""")
 
 
+def spoken_topic(title: str, field: bool = True) -> str:
+    """The topic as a person would say it: no catalogue label ("AI Research Paper:"), no credit in brackets, and for "Field: detail" the
+    detail ("HTTP, HTTPS, TCP, UDP and QUIC", not the whole syllabus line, which the welcome and the definition read out)."""
+    text = " ".join(re.sub(r"\s*\([^)]*\)", "", CATALOGUE_LABEL.sub("", title)).split())
+    name, _, detail = text.partition(":")
+    if not field and detail.strip() and len(name.split()) <= 3 and len(detail.split()) >= 2:
+        return detail.strip()
+    return f"{detail.strip()}, in {name.strip()}" if detail.strip() and len(name.split()) <= 3 and len(detail.split()) >= 2 else text
+
+
 def opening_rule(brief: dict, style: str, title: str) -> str:
     """How the video opens: a lesson or a concept video welcomes the viewer, names the topic, defines it and says where
     it is going before it begins (the owner: it must not start straight at the point); other styles open cold."""
     if style in ("education", "concept"):
-        return WELCOME.format(channel=brief.get("channel") or "the channel", topic=title)
+        return WELCOME.format(channel=brief.get("channel") or "the channel", topic=spoken_topic(title), bare=spoken_topic(title, False))      # spoken: no "AI Research Paper:", no credit in brackets
     return f"{brief['opening']} At most 28 words. No greeting, no \"in this video\"."
 
 
@@ -2438,6 +2452,18 @@ class VideoMaker:
         plan = self.script(title, facts, sources, brief["style"], brief,
                            report=bool((meta.get("gumroad") or {}).get("url")), lesson=lesson)
         scenes = plan["scenes"]
+        if brief["style"] in TOLD:         # a shot with almost nothing to say joins the one before it
+            where = skeleton.merge_thin(scenes)
+            if len(where) != len(scenes):
+                self.log(f"[video] {len(where) - len(scenes)} thin shot(s) joined the shot before them")
+                for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]:
+                    for b in part:
+                        b["scene"] = where.get(b["scene"], b["scene"])
+        if brief["style"] in TOLD and brief["style"] in LESSONS:        # shots about a neighbouring subject are cut (cover.py)
+            where = cover.strays([self.design_json, self.second_json], scenes, title, self.log)
+            for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]:
+                for b in part:
+                    b["scene"] = where.get(b["scene"], b["scene"])
         if brief["style"] in TOLD:         # the core ideas are acted out in 3D (director.py)
             where = director.direct(self.design_json, self.second_json, scenes, plan["title"], _verified, self.log, brief.get("examples", ""))
             for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]:

@@ -366,6 +366,8 @@ export const shot = ({film, starts, body, beats, total}, t, aspect, tall) => {
     const seen = body.map((x, i) => i).filter((i) => body[i].person && !inIt.includes(i) && inIt.some((n) => Math.hypot(s[i].x - s[n].x, s[i].z - s[n].z) < 1.7));    // whoever stands by is shown whole
     let framed = [...inIt, ...seen].filter((i) => body[i].person || q[i].scale >= 0.3);      // what has vanished is not framed: an empty shot
     if (!framed.length) framed = body.map((x, i) => i).filter((i) => body[i].person || q[i].scale >= 0.3);
+    const shown = body.map((x, i) => i).filter((i) => body[i].is === "card" && !framed.includes(i) && q[i].scale >= 0.3 && framed.some((n) => Math.abs(q[i].x - q[n].x) < 3));
+    framed.push(...shown);      // a card hanging over the scene is never left half out of the picture (it was cut off by the caption at the top)
     if (framed.length && !framed.some((i) => body[i].person)) {      // a thing alone (a card, a chart) is shown with whoever stands nearest to it
       const ppl = body.map((x, i) => i).filter((i) => body[i].person), c0 = framed[0];
       if (ppl.length) framed.push(ppl.sort((a, z) => Math.hypot(q[a].x - q[c0].x, q[a].z - q[c0].z) - Math.hypot(q[z].x - q[c0].x, q[z].z - q[c0].z))[0]);

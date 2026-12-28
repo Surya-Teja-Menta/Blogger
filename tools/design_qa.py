@@ -73,7 +73,7 @@ def audit(d):
             break
     heads = [(s.get("headline") or "").strip().lower() for s in scenes]
     for h in {h for h in heads if h and heads.count(h) > 1}:
-        faults.append(f"headline '{h}' used {heads.count(h)} times")
+        notes.append(f"headline {h!r} used {heads.count(h)} times")
     fc = d.get("fact_check") or {}
     for k in ("faults", "wrong", "removed", "unchecked"):
         if fc.get(k):

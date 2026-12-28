@@ -74,3 +74,13 @@ def test_a_shot_opens_a_part_at_the_start_at_an_act_and_when_the_label_changes()
               {"kicker": "Risk", "chapter": {"title": "Part two"}}, {"kicker": ""}, {"kicker": ""}]
     assert skeleton.mark_parts(scenes) == 4
     assert [s["partStart"] for s in scenes] == [True, False, True, False, True, True, False]
+
+
+def test_a_shot_with_almost_nothing_to_say_joins_the_one_before():
+    """"Joseph Proust found this rule." was a two-second shot of its own (Chemistry, 2026-12-28)."""
+    scenes = [{"kind": "hook", "narration": "Hi."}, {"kind": "diagram", "narration": "A long enough sentence about the law of definite proportions here."},
+              {"kind": "photo", "narration": "Joseph Proust found this rule."}, {"kind": "equation", "narration": "Short."},
+              {"kind": "diagram", "narration": "Another long enough sentence about mass percentage and how we compute it."}, {"kind": "photo", "narration": "Brief.", "partStart": True}]
+    where = skeleton.merge_thin(scenes)
+    assert [s["kind"] for s in scenes] == ["hook", "diagram", "equation", "diagram", "photo"]
+    assert scenes[1]["narration"].endswith("Joseph Proust found this rule.") and where == {0: 0, 1: 1, 2: 1, 3: 2, 4: 3, 5: 4}

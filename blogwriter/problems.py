@@ -35,6 +35,17 @@ KINDS = {
 FIELDS = ("statement", "idea", "answer", "check", "trap")
 
 
+def twin(a: dict, b: dict) -> bool:
+    """The same problem told again (the same answer in other words, or nearly the same words): a lesson that solves one twice repeats itself."""
+    words = lambda p: set(re.findall(r"[a-z0-9]+", str(p.get("statement", "")).lower()))      # noqa: E731
+    x, y = words(a), words(b)
+    near = len(x & y) / max(1, min(len(x), len(y)))
+    answer = lambda p: " ".join(re.findall(r"\d+(?:\.\d+)?", str(p.get("answer", "")).replace(",", ""))) or re.sub(r"[^a-z]", "", str(p.get("answer", "")).lower())      # noqa: E731    "L = 3072" and "3072 tokens" agree
+    if answer(a) and answer(b) and answer(a) != answer(b):      # the same set-up asking another question is another problem
+        return False
+    return near >= 0.9 or (answer(a) != "" and answer(a) == answer(b) and near >= 0.45)
+
+
 def make(complete_json: Callable, second: Callable, title: str, facts: List[dict], brief: dict, log: Callable[[str], None]) -> List[dict]:
     """The problems whose answer a blind solution by another model (`second`) agrees on; [] when none could be made (the lesson goes on without)."""
     good: List[dict] = []
@@ -61,7 +72,10 @@ def make(complete_json: Callable, second: Callable, title: str, facts: List[dict
             continue
         for n, p in enumerate(found):
             log(f"[problems] {'kept' if n in same else 'thrown away, two solutions differ'} (level {p.get('level', '?')} of 5): {p['statement'][:110]} -> {p['answer']} / {answers.get(n, 'none')}"[:340])
-        good = sorted(good + [{"level": 3, **p} for n, p in enumerate(found) if n in same and p["statement"] not in [g["statement"] for g in good]], key=lambda p: p["level"])
+        for n, p in enumerate(found):
+            if n in same and not any(twin(p, g) for g in good):
+                good.append({"level": 3, **p})
+        good.sort(key=lambda p: p["level"])
         if len(good) >= WANT and good[-2]["level"] >= HARD:
             break
         note = ("\n\nThese are there already; make none like them:" + "".join(f"\n- level {p['level']} of 5: {p['statement'][:160]}" for p in good) +

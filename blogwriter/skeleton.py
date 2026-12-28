@@ -74,3 +74,25 @@ def mark_parts(scenes: List[dict]) -> int:
         last = s.get("kicker") or ""
         n += opens
     return n
+
+
+THIN, MERGEABLE = 9, ("diagram", "photo", "steps", "list")
+
+
+def merge_thin(scenes: List[dict]) -> Dict[int, int]:
+    """A shot with almost nothing to say ("Joseph Proust found this rule.") is two seconds of cut, not a shot: its words join the shot
+    before it (the picture that was already there stays), in place. Never the hook, a shot that begins a part, or a formula/graph shot.
+    Returns old index -> new index for everything that points at a shot (the Shorts' beats)."""
+    keep, where = [], {}
+    for i, s in enumerate(scenes):
+        words = len(str(s.get("narration", "")).split())
+        before = keep[-1] if keep else None
+        if (before is not None and i > 0 and words < THIN and s.get("kind") in MERGEABLE and before.get("kind") in MERGEABLE
+                and not s.get("act") and not s.get("chapter") and not s.get("partStart")):
+            before["narration"] = f"{str(before.get('narration', '')).rstrip()} {str(s.get('narration', '')).strip()}".strip()
+            where[i] = len(keep) - 1
+            continue
+        where[i] = len(keep)
+        keep.append(s)
+    scenes[:] = keep
+    return where

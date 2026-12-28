@@ -1340,6 +1340,8 @@ def _play(el: dict, why: List[str]) -> bool:
             why.append(f'play: a {kind} cannot "{b["do"]}"')
         elif kind == "person" and b["do"] in ("push", "throw", "toss", "drop", "lift", "give", "break", "write", "count") and not thing:
             why.append(f'play: "{b["do"]}" needs "what": a thing in the cast')
+        elif b["do"] in ("give", "join", "drop") and b["to"] >= 0 and cast[b["to"]]["is"] == "card" and not cast[b["what"] if b["what"] >= 0 else b["who"]]["is"] == "card":
+            why.append(f'play: a card hangs in the air: "{named[1] or named[0]}" cannot be put on "{named[2]}"; put it on a table or in a basket, and let the card only name it')
         elif b["do"] in ("send", "orbit", "give", "join") and (b["to"] < 0 or b["to"] == b["who"]):
             why.append(f'play: "{b["do"]}" needs "to": another member of the cast')
         else:

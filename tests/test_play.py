@@ -179,3 +179,10 @@ def test_a_card_prints_its_word_not_the_word_card():
                         [{"do": "write", "who": "Asha", "what": "Card null"}])
     assert not bad, why
     assert [c["name"] for c in el["cast"] if c["is"] == "card"] == ["null", "U"]
+
+
+def test_nothing_is_put_on_a_card_that_hangs_in_the_air():
+    """A bottle hovered beside a label card (Maths: sets, 2026-12-27)."""
+    el, bad, why = play([{"name": "Asha", "is": "woman"}, {"name": "bottle", "is": "bottle", "x": 1}, {"name": "Outside", "is": "card", "x": 2}],
+                        [{"do": "give", "who": "Asha", "what": "bottle", "to": "Outside"}])
+    assert any("a card hangs in the air" in w for w in why), why

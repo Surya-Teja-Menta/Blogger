@@ -55,3 +55,17 @@ def test_a_set_without_a_truly_hard_problem_is_tried_again():
             return {"answers": [{"problem": n, "answer": "5 m", "level": 5 if n == 3 and len(tries) > 1 else 2} for n in range(4)]}
         return {"same": [{"problem": n, "same": True} for n in range(4)]}
     assert [x["statement"] for x in problems.make(model, model, "Speed", [], BRIEF, lambda m: None)] == ["2a", "3c", "2d", "3d"] and len(tries) == 3
+
+
+def test_the_same_problem_told_twice_is_kept_once():
+    """The FLOPs problem was solved twice in one lesson (Attention paper, 2026-12-28)."""
+    a = {"statement": "A cloud TPU runs one layer with d model 512 and d ff 2048; at what sequence length do the two kinds of work match?", "answer": "L = 3072"}
+    b = {"statement": "A server processes a sequence of L tokens with d model 512 and d ff 2048; for which L does attention work equal projection work?", "answer": "3072 tokens"}
+    c = {"statement": "A camera has 12 MiB for its scratchpad; how long can the frame sequence be?", "answer": "1024"}
+    assert problems.twin(a, b) and not problems.twin(a, c)
+
+
+def test_the_same_set_up_asking_another_question_is_another_problem():
+    a = {"statement": "A layer has d model 512 and d ff 2048 with eight heads and no biases; find the number of weights.", "answer": "3145728"}
+    b = {"statement": "A layer has d model 512 and d ff 2048 with eight heads and no biases; find the memory in bytes.", "answer": "12582912"}
+    assert not problems.twin(a, b)

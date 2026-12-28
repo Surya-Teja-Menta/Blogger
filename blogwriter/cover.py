@@ -66,3 +66,42 @@ def fill(second: Callable, parts: List[dict], found: List[str], title: str, log:
     except Exception as exc:
         log(f"[cover] the outline could not be checked: {str(exc)[:100]}")
     return done
+
+
+STRAY = """The shots of a lesson on exactly "{title}", one per line (number | headline | first words):
+{rows}
+
+Which shots teach something this subject does not name: a neighbouring protocol, theory or product, a side story, a tour of the wider field? A real-life
+example or analogy that serves the subject is NOT a stray; the opening, the practice and the ending are not either. An empty list is a good answer.
+Reply with JSON: {{"strays": [shot numbers]}}"""
+DROPPABLE, MOST_DROPPED = ("diagram", "photo", "steps", "list"), 0.08
+
+
+def strays(judges: List[Callable], scenes: List[dict], title: str, log: Callable[[str], None]) -> dict:
+    """Shots about something the topic does not name (a lesson on HTTP and QUIC that stops for MQTT) are cut, but only when EVERY judge
+    (two different models) names them: one model alone cut "All you need is math" and a security shot that belonged. At most 8% of the video,
+    never the opening, the last three shots, a shot that begins a part, a formula, or more than two shots in a row.
+    Returns old index -> new index for everything that points at a shot."""
+    where = {i: i for i in range(len(scenes))}
+    named = []
+    try:
+        rows = "\n".join(f"{i} | {s.get('headline', '')} | {' '.join(str(s.get('narration', '')).split()[:14])}" for i, s in enumerate(scenes))
+        for judge in judges:
+            reply = judge(STRAY.format(title=title, rows=rows), max_tokens=800, temperature=0.1)
+            named.append({int(n) for n in (reply.get("strays") if isinstance(reply, dict) else None) or [] if str(n).lstrip("-").isdigit()})
+    except Exception as exc:
+        log(f"[cover] the shots were not checked for strays: {str(exc)[:100]}")
+        return where
+    both = sorted(set.intersection(*named)) if named else []
+    cut = [i for i in both if 0 < i < len(scenes) - 3 and scenes[i].get("kind") in DROPPABLE
+           and not scenes[i].get("act") and not scenes[i].get("chapter") and not scenes[i].get("partStart")][:int(len(scenes) * MOST_DROPPED)]
+    cut = [i for i in cut if not (i - 1 in cut and i - 2 in cut)]
+    if cut:
+        log("[cover] cut as off the subject (both judges): " + "; ".join(f"{i} {scenes[i].get('headline', '')}" for i in cut))
+    keep = []
+    for i, s in enumerate(scenes):
+        where[i] = len(keep) - 1 if i in cut else len(keep)
+        if i not in cut:
+            keep.append(s)
+    scenes[:] = keep
+    return where
