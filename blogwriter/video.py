@@ -2483,6 +2483,12 @@ class VideoMaker:
             for b in beats:                          # a Short's shot that was left out: the one before it stands behind the words
                 b["scene"] = next((where[k] for k in range(b["scene"], -1, -1) if where[k] is not None), 0)
 
+        if os.environ.get("DESIGN_ONLY"):       # a local check of everything before the voice (tools/design_qa.py reads this file)
+            with open(os.path.join(run_dir, "design.json"), "w", encoding="utf-8") as f:
+                json.dump({"plan": plan, "scenes": scenes, "beats": beats, "style": brief["style"], "fact_check": fact_check}, f, ensure_ascii=False, default=str)
+            self.log(f"[design-only] {len(scenes)} scenes saved to {run_dir}/design.json; no voice, no render")
+            return {}
+
         out = os.path.abspath(os.path.join(run_dir, "video"))
         job = os.path.join(VIDEO_APP, "public", "job")
         shutil.rmtree(job, ignore_errors=True)

@@ -177,3 +177,12 @@ def test_what_the_words_say_someone_does_is_done():
     assert '"count' in why[0], why
     counted = {**STORY, "beats": STORY["beats"][:1] + [{"do": "count", "who": "Asha", "what": "weight", "when": "counts"}] + STORY["beats"][1:]}
     assert director._scene({"from": 1, "to": 2, "narration": said, "play": counted}, script(), set(), [], lambda a, b: True, [], strict=True)
+
+
+def test_one_place_never_holds_more_than_a_third_of_the_stories():
+    """Eight of twelve stories in one kitchen (Maths: sets, 2026-12-27): the last round no longer lets a place repeat."""
+    place = STORY.get("place")
+    why = []
+    assert director._scene({"from": 1, "to": 2, "narration": SAID, "play": STORY}, script(), set(), [place] * 4 + ["shop"] * 7, lambda a, b: True, why) is None
+    assert "used 4 times already" in why[0], why
+    assert director._scene({"from": 1, "to": 2, "narration": SAID, "play": STORY}, script(), set(), [place] * 2 + ["shop"] * 9, lambda a, b: True, [])

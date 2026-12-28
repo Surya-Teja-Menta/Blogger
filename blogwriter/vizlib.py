@@ -1271,7 +1271,7 @@ def _play(el: dict, why: List[str]) -> bool:
         if not c["items"]:
             c.pop("items")
             c.pop("curve")
-    bare = lambda n: re.sub(r"\s+card$", "", n, flags=re.I)          # noqa: E731    a "kg card" has "kg" printed on it
+    bare = lambda n: re.sub(r"^(?:card|label|sign|tag)\s+(?=\S)|\s+(?:card|label|sign|tag)$", "", n, flags=re.I)          # noqa: E731    a "kg card" and a "Card null" have "kg" and "null" printed on them
     for c in el["cast"]:                                      # a name as the viewer reads it: "RosterCard" is "Roster Card"
         c["name"], c["in"] = _human(c["name"]), _human(c.get("in", ""))
     for b in el["beats"]:

@@ -171,3 +171,11 @@ def test_no_sticker_over_a_3d_story():
     story = {"diagram": {"elements": [{"type": "play"}]}}
     scenes = [{"tone": "deadpan", "react": "lol", "narration": "So. That happened.", **story}]
     assert video.punchlines([{"frames": 300, **story}], scenes, {}, [0]) == []
+
+
+def test_a_card_prints_its_word_not_the_word_card():
+    """"Card null" was printed on a card (Maths: sets, 2026-12-27)."""
+    el, bad, why = play([{"name": "Asha", "is": "woman"}, {"name": "Card null", "is": "card", "x": 1}, {"name": "Sign U", "is": "card", "x": 2}],
+                        [{"do": "write", "who": "Asha", "what": "Card null"}])
+    assert not bad, why
+    assert [c["name"] for c in el["cast"] if c["is"] == "card"] == ["null", "U"]

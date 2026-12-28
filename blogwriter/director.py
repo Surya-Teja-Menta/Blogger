@@ -142,8 +142,10 @@ def _lines(scenes: List[dict], rows: range) -> str:
                      f"{'(keep) ' if scenes[i]['kind'] in SKIP else f'(formula {_tex(scenes[i])}) ' if _tex(scenes[i]) else ''}{scenes[i].get('narration', '')}" for i in rows)
 
 
-def _most(scenes: List[dict]) -> int:
-    return SAME_PLACE * max(1, round(len(scenes) / 60))
+def _most(scenes: List[dict], made: Optional[int] = None) -> int:
+    """How many stories one place may hold; once `made` stories exist, never more than a third of them (and never under 2), even in the last round."""
+    most = SAME_PLACE * max(1, round(len(scenes) / 60))
+    return most if made is None else min(most, max(2, -(-(made + 1) // 3)))
 
 
 def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Callable, why: List[str], strict: bool = False) -> Optional[dict]:
@@ -169,8 +171,8 @@ def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Ca
         why.append(f"lines {a}-{b}: already used or marked (keep)")
     elif any(scenes[i].get("act") or scenes[i].get("chapter") for i in rows if i > a):
         why.append(f"lines {a}-{b}: a scene cannot cross the start of a part")
-    elif strict and places.count(str(play.get("place"))) >= _most(scenes):
-        why.append(f"lines {a}-{b}: the {play.get('place')} is used {_most(scenes)} times already; another place")
+    elif places.count(str(play.get("place"))) >= _most(scenes, len(places)):
+        why.append(f"lines {a}-{b}: the {play.get('place')} is used {places.count(str(play.get('place')))} times already; another place")
     elif any(is_ in ("box", "heavy box") and not BOXES.search(name) for name, is_ in cast):
         why.append(f"lines {a}-{b}: a box may only be a box or a parcel; use the true object from the list or another example")
     elif not all(_true_name(name, is_) for name, is_ in cast):
