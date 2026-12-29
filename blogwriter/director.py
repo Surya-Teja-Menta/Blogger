@@ -232,6 +232,18 @@ def _judged(second: Callable, found: List[dict], ks: List[int], title: str, log:
         return {}
 
 
+def spread_moods(found: List[dict]) -> None:
+    """The prompt asks for different light per story but models repeat 'neon': past a third of the stories (at least 2), a mood
+    is swapped, from the latest story on, for the least used of the others. Day is never swapped."""
+    els = [s["diagram"]["elements"][0] for s in sorted(found, key=lambda s: s["from"])]
+    cap = max(2, -(-len(els) // 3))
+    use = lambda m: sum(1 for e in els if e.get("mood", "day") == m)           # noqa: E731
+    for e in reversed(els):
+        m = e.get("mood", "day")
+        if m != "day" and use(m) > cap:
+            e["mood"] = min((x for x in vizlib.PLAY_MOODS if x not in (m, "neon")), key=use)
+
+
 def direct(complete_json: Callable, second: Callable, scenes: List[dict], title: str, verified: Callable[[str, str], bool],
            log: Callable[[str], None], example: str = "") -> Dict[int, int]:
     """Turn the core ideas of `scenes` into 3D stories, in place: the lines of one story become one longer shot. Returns
@@ -304,6 +316,7 @@ def direct(complete_json: Callable, second: Callable, scenes: List[dict], title:
                 if k is not None:
                     others = [s["place"] for n_, s in enumerate(found) if n_ != k]
                     found[k] = _scene(item, scenes, taken - set(range(found[k]["from"], found[k]["to"] + 1)), others, verified, [], strict=True) or found[k]
+    spread_moods(found)
     part = share(whole)
     where, kept = {}, []
     starts = {s["from"]: s for s in found}

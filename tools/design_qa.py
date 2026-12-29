@@ -10,7 +10,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
-from blogwriter import rehearse, variety  # noqa: E402
+from blogwriter import rehearse, variety, video  # noqa: E402
 
 PACE_WPS = 2.3                          # words a second, the rehearsal's own guess for unspoken narration
 SITE = re.compile(r"\b(\w+ dot (?:org|com|net|edu|io)|wikipedia|geeksforgeeks|britannica|investopedia|w3schools|stack ?overflow|quora|reddit|medium)\b", re.I)
@@ -41,6 +41,7 @@ def audit(d):
         faults.append(f"length: about {secs / 60:.1f} min is outside the 8-20 min a lesson holds")
     for i, s in enumerate(scenes):
         n, text = words(s.get("narration")), s.get("narration", "")
+        text = video.speakable(text, voice=False)               # the voice step says maths in words: judge what is spoken
         where = f"scene {i} ({s.get('kind')}, '{(s.get('headline') or '')[:40]}')"
         if n > 140:
             faults.append(f"{where}: {n} words spoken over one picture is a wall of talk")

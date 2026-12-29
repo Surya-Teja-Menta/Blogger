@@ -186,3 +186,10 @@ def test_one_place_never_holds_more_than_a_third_of_the_stories():
     assert director._scene({"from": 1, "to": 2, "narration": SAID, "play": STORY}, script(), set(), [place] * 4 + ["shop"] * 7, lambda a, b: True, why) is None
     assert "used 4 times already" in why[0], why
     assert director._scene({"from": 1, "to": 2, "narration": SAID, "play": STORY}, script(), set(), [place] * 2 + ["shop"] * 9, lambda a, b: True, [])
+
+
+def test_spread_moods_caps_repeats():
+    found = [{"from": i, "diagram": {"elements": [{"mood": "neon"}]}} for i in range(6)]
+    director.spread_moods(found)
+    moods = [s["diagram"]["elements"][0]["mood"] for s in found]
+    assert moods.count("neon") == 2 and "neon" in moods[:2] and all(m in director.vizlib.PLAY_MOODS for m in moods)
