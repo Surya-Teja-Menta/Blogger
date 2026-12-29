@@ -192,4 +192,4 @@ def test_the_writers_mood_and_effects_reach_the_renderer_as_known_words():
     el, bad, why = play([{"name": "Asha", "is": "woman"}, {"name": "Ben", "is": "man", "x": 2}], [{"do": "talk", "who": "Asha", "to": "Ben"}],
                         mood="night", fx="Fireflies, bloom and sparkles; mist reflections ripples")
     assert not bad, why
-    assert el["mood"] == "night" and el["fx"] == ["fireflies", "bloom", "mist", "reflections"]      # unknown words dropped, at most four
+    assert el["mood"] == "night" and el["fx"] == ["fireflies", "bloom", "sparkle", "mist", "reflections", "ripples"]      # plurals and unknown words mended

@@ -9,7 +9,7 @@ import random
 import re
 from typing import Callable, Dict, List, Optional
 
-from . import notes, palettes, skeleton
+from . import notes, palettes, richwords, skeleton
 
 # font key (as imported in video/src/theme.js) -> (weights available, role)
 FONTS: Dict[str, tuple] = {
@@ -77,6 +77,8 @@ Decide:
   "count": 1-80, "size": 0.004-0.7 (share of the screen), "speed": 0-3, "drift": up, down, left, right, orbit,
   float or pulse, "opacity": 0.02-0.5, "color": accent, hot, cool, violet or text, "blur": 0-60, "stroke": true/false}}
   (e.g. a starfield of tiny dots drifting up; a few huge blurred blobs; thin lines sliding right like data);
+  "air": 1 or 2 words for the light and air behind every shot, the ones a master cinematographer would pick for this subject:
+  {air};
   "gradient": {{"x": 0-100, "y": 0-100, "color": ..., "strength": 0-0.4}} (a light source);
   "text": {{"enter": rise, blur, scale, slide, drop, mask, flip, spread, tilt, zoom, unfold, skew, glow, wave, swing,
   stretch, fade, pop, split or cascade}} (how words appear);
@@ -170,6 +172,7 @@ OBJECTS = {
     "infinity": "infinity limit set number theory maths math",
     "sqrt": "root algebra equation number square maths math",
 }
+AIR_LIGHT = ("light_shafts", "soft_bokeh", "haze", "dust_motes")      # what a light page can show
 DRIFTS = ("up", "down", "left", "right", "orbit", "float", "pulse")
 FX_COLOURS = ("accent", "hot", "cool", "violet", "text")
 ENTERS = ("rise", "blur", "scale", "slide", "drop", "mask", "flip", "spread", "tilt", "write", "type",
@@ -230,7 +233,8 @@ def check_fx(raw, seed: str, light: bool = False) -> dict:
     motion = {"ease": curve, "bounce": num(mo.get("bounce"), 0, 1, rnd.uniform(0.15, 0.7)),
               "frames": num(mo.get("frames"), 8, 30, rnd.uniform(10, 26)),
               "from": pick(mo.get("from"), FROMS), "gap": num(mo.get("gap"), 0.5, 6, rnd.uniform(0.8, 3.5))}
-    return {"seed": seed[:24], "layers": layers, "motion": motion,
+    air = richwords.air(raw.get("air")) or [random.Random(seed + "air").choice(AIR_LIGHT if light else sorted(richwords.AIR))]
+    return {"seed": seed[:24], "layers": layers, "air": air, "motion": motion,
             "gradient": {"x": num(g.get("x"), 0, 100, rnd.uniform(10, 90)), "y": num(g.get("y"), 0, 100, rnd.uniform(0, 70)),
                          "color": pick(g.get("color"), FX_COLOURS[:4]), "strength": num(g.get("strength"), 0, 0.4, rnd.uniform(0.06, 0.25))},
             "text": {"enter": pick(text.get("enter"), ENTERS)}, "transitions": cuts,
@@ -320,7 +324,7 @@ def generate(seed: str) -> dict:
 
 def prompt(title: str, style: str, mood: str) -> str:
     return PROMPT.format(title=title, style=style, mood=mood or "-", fonts=", ".join(OPEN_FONTS),
-                         backs=", ".join(BACKGROUNDS), cuts=", ".join(CUTS), shapes=", ".join(SHAPES), objects=", ".join(OBJECTS)) + notes.block("the look")
+                         backs=", ".join(BACKGROUNDS), cuts=", ".join(CUTS), shapes=", ".join(SHAPES), objects=", ".join(OBJECTS), air=richwords.air_menu()) + notes.block("the look")
 
 
 def restyle(d: dict, raw_fx, title: str, style: str, mood: str, liked=((), ()), recent=None) -> dict:

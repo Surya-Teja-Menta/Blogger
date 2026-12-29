@@ -17,7 +17,7 @@ import random
 import re
 from typing import Callable, Dict, List, Optional, Tuple
 
-from . import graphics, objects3d, places
+from . import graphics, objects3d, places, richwords
 
 # field kinds: ("text", words) ("texts", words, lo, hi) ("num", lo, hi, default) ("int", lo, hi, default)
 # ("choice", options, default) ("bool", default) ("nums", lo, hi) ("icon",) ("list", lo, hi, {sub}) ("ref", field)
@@ -1163,8 +1163,9 @@ WEAR = ("prince", "king", "warrior", "sage", "princess", "queen")      # dressed
 PLAY_PLACES = ["park", "street", "classroom", "lab", "server room", "studio", "moon", "space", "kitchen", "living room", "workshop", "shop", "hospital",
                "mountain", "beach", "sports track", "forest", "palace", "battlefield"]
 STAND = 0.8               # metres: small things stand on a plinth this high, as high as a table
-PLAY_MOODS = ["day", "golden", "dusk", "night", "dawn", "neon", "overcast"]       # the light of a story (video/src/stage/finish.js)
-PLAY_FX = ["mist", "motes", "fireflies", "bloom", "reflections", "ripples"]       # what fills its air and floor
+PLAY_MOODS = ["day", "golden", "dusk", "night", "dawn", "neon", "overcast", "storm", "underwater", "candlelit"]       # the light of a story (video/src/stage/finish.js)
+PLAY_FX = list(richwords.STORY)       # what fills its air, floor and sky, how it is lit and graded
+OUTDOORS = ("park", "street", "mountain", "beach", "sports track", "forest", "battlefield")       # places.js: outdoor: true
 PLAY_ACTS = {"person": ("walk", "run", "push", "throw", "toss", "drop", "lift", "give", "break", "write", "count", "point", "talk", "think", "cheer", "worry"),
              "thing": ("roll", "drop", "lift", "orbit", "spin", "grow", "shrink", "appear", "vanish", "glow", "join", "break"), "any": ("send",)}
 _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real people and objects in a real place act the idea out while "
@@ -1183,13 +1184,14 @@ _t("play", "3d", "a 3D STORY you write like a short film, for ANY topic: real pe
    "race when it spins, a \"thermometer\" and the needle of a \"meter\" (speed, current, pressure: you name it) rise when they grow and fall when they shrink, \"particles\" (a glass box of atoms or molecules, for gas, heat, pressure, anything too small to see) fly faster when they grow and slower when they shrink. A \"chart\" is a real bar chart standing in the room, for chances, shares, counts, totals and curves. Its \"bars\": 2 to 9 of {\"name\": what stands under the bar (\"0\", \"one head\"), \"value\": its true height}; chances are written as chances (0.25, 0.5, 0.25: they add up to 1), a cumulative chart climbs to 1; \"smooth\": true draws the curve through these heights with the area under it filled (a density, a trend: at least 5 points, a bell is low, high, low). It rises when it grows, so first the thing really happens (coins are tossed, pizzas are timed), then the chart grows. A \"lamp\" lights the room when it glows or when a battery or switch sends to it, along a real cable. Small things stand on a plinth by themselves. Anything can send (to): glowing packets "
    "fly from who to it, labelled \"what it sends\" by \"say\". Tell a small story a child could follow, with a cause and its effect: a "
    "queue of customers for a load balancer, two boxes pushed equally hard for mass, a sorting robot for a classifier. "
-   "MAKE IT BEAUTIFUL like a film still, never a flat default: \"mood\" = the light that fits the story and its feeling (golden hour, dusk, night, dawn, neon, overcast; "
-   "day only when nothing else fits; a late-night debugging story is night, a victory is golden); \"fx\" = two to four of: mist (depth in the air, for "
-   "outdoors, morning, mystery), motes (dust turning in the light, for rooms), fireflies (small living lights, for night or calm), bloom (everything that glows "
-   "shines softly: lamps, screens, signals), reflections (a glossy floor that mirrors the lights: night, rain, polished rooms), ripples (moving water or cloth). "
+   "MAKE IT SPECTACULAR like the best frame of a great film, never a flat default. Think first as its cinematographer: what does the light do, what hangs in the "
+   "air, what does the ground give back, what is the ONE thing people will remember of this picture? Then choose the words that build it. \"mood\" = the hour and its light, fitting the "
+   "story's feeling (day only when nothing else fits; a late-night debugging story is night, a victory is golden, trouble is storm, the sea is underwater, old times are candlelit). "
+   "\"fx\" = 4 to 7 words from at least three of these groups, each a real effect: " + richwords.story_menu() + ". The words must help each other: something that shines needs "
+   "something that answers it (lanterns with reflections, god_rays with mist, a moon with puddles); one leading idea, the rest quiet; another story of the same video gets other words. "
    "Name real materials in the names of things (a worn oak table, a brass lamp, a glass flask, a wet stone floor), never a bare \"box\" when a better true object exists. It takes the whole "
    "canvas alone; best for a story, an analogy or an experiment",
-   {"place": ("choice", PLAY_PLACES, "studio"), "arrows": ("bool", False), "rule": ("text", 12), "mood": ("choice", PLAY_MOODS, "day"), "fx": ("text", 6),
+   {"place": ("choice", PLAY_PLACES, "studio"), "arrows": ("bool", False), "rule": ("text", 12), "mood": ("choice", PLAY_MOODS, "day"), "fx": ("text", 14),
     "cast": ("list", 1, 7, {"name": ("text", 3), "is": ("choice", list(PEOPLE) + list(objects3d.PROPS), ""), "x": ("num", -6, 6, 0),
                             "z": ("num", -2.5, 2.5, 0), "up": ("num", 0, 4, 0), "in": ("text", 3), "kg": ("num", 0, 5000, 0), "color": ("text", 2), "bars": ("bars", 9), "smooth": ("bool", False)}),
     "beats": ("list", 1, 7, {"do": ("choice", [a for v in PLAY_ACTS.values() for a in v], "glow"), "who": ("text", 3), "what": ("text", 3),
@@ -1263,7 +1265,7 @@ def _play(el: dict, why: List[str]) -> bool:
     """A 3D story made playable: names turned into cast numbers, every prop given its parts, weight and bounce, and a beat
     whose actor or action cannot work left out (with the reason)."""
     el["raw"] = json.loads(json.dumps({k: el[k] for k in ("place", "arrows", "rule", "cast", "beats")}))       # as written: what the reviewer reads
-    el["fx"] = [w for w in re.findall(r"[a-z]+", str(el.get("fx", "")).lower()) if w in PLAY_FX][:4]      # words become the effects the renderer knows
+    el["fx"] = richwords.story(el.get("fx", ""), el.get("place") in OUTDOORS)      # words become the effects the renderer knows
     for c, was in zip(el["cast"], el["raw"]["cast"]):
         c["items"] = [{"text": b["name"], "value": b["value"]} for b in c["bars"]] if c["is"] == "chart" else []
         if c["is"] == "chart" and (len(c["items"]) < 2 or min(b["value"] for b in c["bars"]) < 0 or max(b["value"] for b in c["bars"]) <= 0):

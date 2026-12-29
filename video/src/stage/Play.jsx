@@ -524,7 +524,8 @@ export const Play = ({e, w, h, frame, end}) => {
   const pill = {borderRadius: 18, background: alpha(C.bg, 0.82), fontFamily: FONT.body, alignSelf: "flex-start"};
   return (
     <div style={{position: "relative", width: w, height: h, opacity: ease((frame - t0) / 12)}}>
-      <canvas ref={canvas} style={{width: w, height: h}}/>
+      <canvas ref={canvas} style={{width: w, height: h, filter: set && set.look.grade ? set.look.grade.filter : undefined}}/>
+      {set && set.look.grade ? <div style={{position: "absolute", inset: 0, background: set.look.grade.over, mixBlendMode: set.look.grade.blend}}/> : null}
       {shown.map((g, j) => (
         <div key={j} style={{position: "absolute", left: g.x, top: g.y, transform: "translate(-50%, -50%)", opacity: p, whiteSpace: "nowrap", padding: `${g.size * 0.22}px 18px`,
                              borderRadius: 100, background: g.small ? g.c : alpha(C.bg, 0.8), color: g.small ? "#101216" : g.c, border: g.small ? "none" : `2px solid ${alpha(C.accent, 0.8)}`,

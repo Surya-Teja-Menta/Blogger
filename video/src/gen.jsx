@@ -5,6 +5,7 @@
 import React from "react";
 import {AbsoluteFill, Img, random, staticFile, useCurrentFrame, useVideoConfig} from "remotion";
 import {C, alpha} from "./theme";
+import {Air} from "./air";
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => 1 - Math.pow(1 - clamp(t), 3);
@@ -136,6 +137,7 @@ export const GenLayers = ({i = 0}) => {
   return (
     <>
       <AbsoluteFill style={{background: `radial-gradient(ellipse at ${g.x ?? 50}% ${g.y ?? 40}%, ${alpha(colour(g.color || "accent"), g.strength ?? 0.12)}, transparent 70%)`}}/>
+      <Air words={fx.air}/>
       {(fx.layers || []).map((L, k) => <Layer key={k} L={L} seed={`${fx.seed || ""}${k}${L.fixed ? "" : i}`}/>)}
     </>
   );
