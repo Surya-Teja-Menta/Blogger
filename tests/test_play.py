@@ -186,3 +186,10 @@ def test_nothing_is_put_on_a_card_that_hangs_in_the_air():
     el, bad, why = play([{"name": "Asha", "is": "woman"}, {"name": "bottle", "is": "bottle", "x": 1}, {"name": "Outside", "is": "card", "x": 2}],
                         [{"do": "give", "who": "Asha", "what": "bottle", "to": "Outside"}])
     assert any("a card hangs in the air" in w for w in why), why
+
+
+def test_the_writers_mood_and_effects_reach_the_renderer_as_known_words():
+    el, bad, why = play([{"name": "Asha", "is": "woman"}, {"name": "Ben", "is": "man", "x": 2}], [{"do": "talk", "who": "Asha", "to": "Ben"}],
+                        mood="night", fx="Fireflies, bloom and sparkles; mist reflections ripples")
+    assert not bad, why
+    assert el["mood"] == "night" and el["fx"] == ["fireflies", "bloom", "mist", "reflections"]      # unknown words dropped, at most four

@@ -84,3 +84,13 @@ def test_a_shot_with_almost_nothing_to_say_joins_the_one_before():
     where = skeleton.merge_thin(scenes)
     assert [s["kind"] for s in scenes] == ["hook", "diagram", "equation", "diagram", "photo"]
     assert scenes[1]["narration"].endswith("Joseph Proust found this rule.") and where == {0: 0, 1: 1, 2: 1, 3: 2, 4: 3, 5: 4}
+
+
+def test_camera_notes_and_extra_goodbyes_are_taken_out_of_the_voice_track():
+    """"A split screen showing..." read aloud and four closing scenes (System Design, Statistics, 2026-12-28)."""
+    scenes = [{"kind": "hook", "narration": "Hi."}, {"kind": "diagram", "narration": "Real teaching here. A split screen showing slow versus fast."},
+              {"kind": "diagram", "narration": "...versus a modern stream running smoothly."}, {"kind": "diagram", "narration": "Thanks for watching, and subscribe for more."},
+              {"kind": "diagram", "narration": "That was the last idea."}, {"kind": "outro", "narration": "Subscribe to Adyora."}]
+    where = skeleton.tidy(scenes)
+    assert [s["narration"] for s in scenes] == ["Hi.", "Real teaching here.", "That was the last idea.", "Subscribe to Adyora."]
+    assert where == {0: 0, 1: 1, 2: 1, 3: 1, 4: 2, 5: 3}

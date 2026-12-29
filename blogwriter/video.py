@@ -1549,6 +1549,16 @@ def topic_title(candidate: str, topic: str) -> str:
     subj = _title_words(subject)
     if clean and detail and len(subj) == len(subject.split()) and subj <= has and (_title_words(detail) - subj) & has:
         return candidate
+    # a long syllabus line or a paper's full title can never be carried by a catchy title: a third of its distinctive words is the topic
+    # (all four lessons of 2026-12-28 were published under the raw syllabus line because of the rule above); the field goes after it
+    labelled = bool(CATALOGUE_LABEL.match(topic))
+    core_text = re.sub(r"\([^)]*\)", " ", CATALOGUE_LABEL.sub("", topic))
+    field, _, rest = core_text.partition(":")
+    core = _title_words(rest if rest.strip() and not labelled else core_text)
+    if clean and len(core) >= 5 and len(core & has) >= -(-len(core) // 3):
+        if rest.strip() and not labelled and not _title_words(field) <= has and len(candidate) + len(field) + 3 <= 100:
+            return f"{candidate} ({field.strip()})"
+        return candidate
     plain = title_case(" ".join(topic.split()))
     hook = candidate.split(":", 1)[-1].strip() if clean else ""
     if hook and len(plain) + 2 + len(hook) <= 90:
@@ -1765,6 +1775,13 @@ def speakable(text: str, voice: bool = True) -> str:
     text = re.sub(r"\\hat\s*\{?\\?([A-Za-z]+)\}?|\\?([A-Za-z]+)\u0302(?![A-Za-z])", lambda m: f"{m.group(1) or m.group(2)} hat", text)
     text = re.sub(r"\\(" + "|".join(GREEK) + r")\b", r"\1", text)
     text = re.sub(r"\\partial", "d", text)
+    for pat, said in ((r"\^\{?\s*T(?:\s*\})?(?![A-Za-z])", " transpose"), (r"\^\{?\s*-\s*1(?:\s*\})?", " inverse"), (r"\^\{?\s*2(?:\s*\})?(?!\d)", " squared"),
+                      (r"\^\{?\s*3(?:\s*\})?(?!\d)", " cubed"), (r"\^\{?\s*([A-Za-z0-9+\-]+)(?:\s*\})?", r" to the power \1"), (r"_\{?\s*([A-Za-z0-9]+)(?:\s*\})?", r" sub \1")):
+        text = re.sub(pat, said, text)      # a power or an index a model left in prose is said, never spelled out as a symbol
+    text = re.sub(r"\\(cos|sin|tan|log|ln|exp|det|max|min|lim)\b", r" \1 ", text)
+    text = re.sub(r"\\sqrt\b", " square root of ", text)
+    text = re.sub(r"\\(?:cdot|times)\b", " times ", text)
+    text = re.sub(r"\\[,;:! ]", " ", text)
     text = re.sub(r"\\[A-Za-z]+", "", text)
     text = re.sub(r"[{}\\$]", "", text)
     text = unicodedata.normalize("NFC", re.sub(r"\s+", " ", text)).strip()
@@ -2454,6 +2471,8 @@ class VideoMaker:
         scenes = plan["scenes"]
         if brief["style"] in TOLD:         # a shot with almost nothing to say joins the one before it
             where = skeleton.merge_thin(scenes)
+            again = skeleton.tidy(scenes)      # camera notes read as narration, and every goodbye but the end card
+            where = {k: again.get(v, v) for k, v in where.items()}
             if len(where) != len(scenes):
                 self.log(f"[video] {len(where) - len(scenes)} thin shot(s) joined the shot before them")
                 for part in [plan["short"]] + [m["beats"] for m in plan.get("more_shorts") or []]:

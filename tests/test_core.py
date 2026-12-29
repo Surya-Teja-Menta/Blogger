@@ -3740,16 +3740,17 @@ def test_the_welcome_names_the_topic_as_it_is_spoken():
     assert "Today,\n     Attention Is All You Need, the Transformer." in said and "Vaswani" not in said and "Research Paper" not in said
 
 
-def test_shots_about_a_neighbouring_subject_are_cut_but_never_the_ends_or_a_part_start():
-    """A lesson on HTTP and QUIC stopped for MQTT (System Design, 2026-12-28)."""
+def test_a_run_of_shots_about_a_neighbouring_subject_is_cut_but_a_lone_one_is_not():
+    """A lesson on HTTP and QUIC spent 24 shots on MQTT and post-quantum keys (System Design, 2026-12-28)."""
     from blogwriter import cover
-    scenes = [{"kind": "hook", "headline": "h"}] + [{"kind": "diagram", "headline": f"s{i}"} for i in range(1, 30)] + [{"kind": "outro", "headline": "end"}]
-    scenes[5]["partStart"] = True
-    one, two = (lambda *a, **k: {"strays": [0, 5, 7, 8, 9, 10, 28, 30]}), (lambda *a, **k: {"strays": [0, 5, 7, 8, 9, 28, 30, 3]})
+    scenes = [{"kind": "hook", "headline": "h"}] + [{"kind": "diagram", "headline": f"s{i}"} for i in range(1, 59)] + [{"kind": "outro", "headline": "end"}]
+    one, two = (lambda *a, **k: {"strays": [0, 7, 8, 9, 20, 55, 56, 57]}), (lambda *a, **k: {"strays": [10, 11, 20, 59]})
     where = cover.strays([one, two], scenes, "HTTP and QUIC", lambda m: None)
-    assert [s["headline"] for s in scenes if s["headline"] in ("s3", "s5", "s7", "s8", "s9", "s10", "s28", "h", "end")] == ["h", "s3", "s5", "s9", "s10", "s28", "end"]      # both judges, not the last three, at most two in a row
-    assert len(scenes) == 29 and where[7] == 6 and where[9] == 7 and where[30] == 28
-    assert cover.strays([lambda *a, **k: 1 / 0], scenes, "x", lambda m: None) == {i: i for i in range(29)}
+    heads = [s["headline"] for s in scenes]
+    assert all(f"s{i}" not in heads for i in (7, 8, 9, 10, 11)) and all(f"s{i}" in heads for i in (20, 55, 56, 57)) and "h" in heads      # one run of five, no lone shot, not the last three
+    assert len(scenes) == 55 and where[12] == 7 and where[59] == 54
+    assert cover.strays([lambda *a, **k: 1 / 0], scenes, "x", lambda m: None) == {i: i for i in range(55)}
+
 
 
 def test_the_spoken_topic_is_not_the_syllabus_line():
@@ -3763,3 +3764,26 @@ def test_the_definition_does_not_repeat_the_field():
     from blogwriter.video import opening_rule
     said = opening_rule({"channel": "Adyora"}, "education", "Statistics: Expected value and variance")
     assert "Today,\n     Expected value and variance, in Statistics." in said and '"Expected value and variance is ..."' in said
+
+
+def test_a_power_or_index_left_in_narration_is_said_in_words():
+    """"x^{T}" was in a spoken line (Machine Learning, 2026-12-28)."""
+    from blogwriter.video import speakable
+    assert speakable("yields components of x (not simply x^{T}) and A^{-1} and n^2 and x_i") == "yields components of x (not simply x transpose) and A inverse and n squared and x sub i"
+    assert speakable("grows as 2^n") == "grows as 2 to the power n"
+
+
+def test_a_catchy_title_is_kept_for_a_long_syllabus_line():
+    """Four lessons were published under the raw syllabus line (2026-12-28): a catchy title that carries a third of the line's words is the topic."""
+    from blogwriter.video import topic_title as t
+    chem = "Chemistry: matter, Dalton's atomic theory and the laws of chemical combination"
+    assert t("Dalton's Atomic Theory: The Universe's Secret Accounting System", chem) == "Dalton's Atomic Theory: The Universe's Secret Accounting System (Chemistry)"
+    assert t("Why Everyone Loves Cats", chem).startswith("Chemistry: Matter")                     # nothing of the topic: the topic itself
+    paper = "AI Research Paper: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (Lewis et al., 2020), RAG"
+    assert t("Retrieval-Augmented Generation (RAG) Explained: Why Neural Networks Need an Open Book", paper).startswith("Retrieval-Augmented Generation (RAG) Explained")
+
+
+def test_tex_commands_in_narration_become_words_not_nothing():
+    """`\\cos(\\theta)\\,x` was spoken as "(theta) x" (Machine Learning, 2026-12-28)."""
+    from blogwriter.video import speakable
+    assert speakable(r"We get \cos(\theta)\,x and \sqrt{2} and a \cdot b") == "We get cos (theta) x and square root of 2 and a times b"

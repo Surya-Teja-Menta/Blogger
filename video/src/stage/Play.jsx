@@ -11,6 +11,7 @@ import {pose} from "../viz/three";
 import {act, moment, spread} from "./acts.mjs";
 import {breath, expression, headTurn} from "./acting";
 import {useCanvas} from "./canvas";
+import {finish} from "./finish";
 import {fit} from "./fit";
 import {loadPeople, person} from "./people";
 import {PLACES} from "./places";
@@ -220,7 +221,9 @@ const build = (e, assets) => {
   Object.assign(sun.shadow, {bias: -0.0004, normalBias: 0.02, radius: 4});
   const rim = new THREE.DirectionalLight(place.dim ? C.accent : "#dfeaff", place.dim ? 0.35 : 0.5);
   rim.position.set(-6, 6, -7);
-  scene.add(place.root, sun, rim, new THREE.HemisphereLight("#eaf2ff", "#6f675a", place.black ? 0.12 : 0.5));
+  const hemi = new THREE.HemisphereLight("#eaf2ff", "#6f675a", place.black ? 0.12 : 0.5);
+  scene.add(place.root, sun, rim, hemi);
+  const look = finish(scene, place, {mood: e.mood, fx: e.fx}, {sun, rim, hemi});      // mood and effects the writer chose (stage/finish.js)
   const cast = e.cast.map((c) => {
     const o = c.person ? person(assets.people[c.person], c.wear) : thing(c);
     scene.add(o.root);
@@ -257,7 +260,7 @@ const build = (e, assets) => {
   scene.add(lamp);
   const speed = arrow("#37b6c9"), force = arrow("#e8543f");
   scene.add(...packets, ...trail, speed.g, force.g);
-  return {scene, place, cast, body, packets, trail, speed, force, cables, lamp};
+  return {scene, place, cast, body, packets, trail, speed, force, cables, lamp, look};
 };
 
 // ---- people --------------------------------------------------------------------------------------------------------
@@ -407,7 +410,7 @@ export const Play = ({e, w, h, frame, end}) => {
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const t0 = e.at ?? 0, total = Math.max(1, (end - t0) / fps), t = Math.max(0, frame - t0) / fps;
   const {beats, cast} = e;
-  const key = JSON.stringify([e.place, cast.map((c) => [c.name, c.is, c.x, c.y, c.z]), beats, total]);
+  const key = JSON.stringify([e.place, e.mood, e.fx, cast.map((c) => [c.name, c.is, c.x, c.y, c.z]), beats, total]);
   const set = useMemo(() => {
     if (!assets || assets.failed) return null;
     const m = build(e, assets), body = m.body;
@@ -425,6 +428,7 @@ export const Play = ({e, w, h, frame, end}) => {
     const b = beats[k], from = starts[k], len = (starts[k + 1] ?? total) - from, tb = t - from;
     const inIt = [b.who, b.what, b.to, b.with ?? -1].filter((i) => i >= 0), mid = (o, i, q = 0.5) => V(o.x, o.y + body[i].tall * q * Math.max(0.2, o.scale), o.z);
     if (place.tick) place.tick(t);
+    set.look.tick(t);
     const lookAt = b.what >= 0 ? b.what : b.who, L = mid(s[lookAt], lookAt, body[lookAt].person ? 0.92 : 0.6);
     lamp.intensity = 0;
     set.cast.forEach((o, i) => {
@@ -498,7 +502,7 @@ export const Play = ({e, w, h, frame, end}) => {
     inIt.filter((i, j) => inIt.indexOf(i) === j && s[i].scale > 0.3 && cast[i].is !== "card" && !plain(cast[i])).forEach((i) => tags.push({text: cast[i].name, at: mid(s[i], i, 1).add(V(0, 0.2, 0)), c: C.text}));
   }
   const canvas = useCanvas({scene: set && set.scene, cam, hdr: set && set.place.outdoor ? assets.world.hdr : null, w, h,
-                            light: !set ? 1 : set.place.black ? 0.12 : set.place.dim ? 0.55 : set.place.outdoor ? 0.7 : 0.45, exposure: 0.95});
+                            light: !set ? 1 : set.place.black ? 0.12 : set.place.dim ? 0.55 : set.place.outdoor ? 0.7 : 0.45, exposure: 0.95 * (set ? set.look.exposure : 1)});
   useEffect(() => { if (assets) continueRender(handle); }, [assets, handle]);
 
   const fs = Math.max(24, Math.min(40, Math.min(w, h) / 27)), b = beats[k], p = ease(clamp((t - (set ? set.starts[k] : 0)) / 0.35));

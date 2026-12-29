@@ -48,6 +48,8 @@ def audit(d):
             faults.append(f"{where}: only {n} words, a scene with nothing to say")
         if SITE.search(text):
             faults.append(f"{where}: names a website as the source ('{SITE.search(text)[0]}')")
+        if re.search(r"[\\^{}$]|\w_\w", text):
+            faults.append(f"{where}: raw maths symbols in the spoken words ('{re.search(r'.{0,12}[\\^{}$]|\w_\w.{0,6}', text)[0]}')")
         if AI.search(text):
             faults.append(f"{where}: reads like a machine ('{AI.search(text)[0]}')")
         for el in plays(s):

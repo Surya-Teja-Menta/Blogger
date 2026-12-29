@@ -78,26 +78,35 @@ DROPPABLE, MOST_DROPPED = ("diagram", "photo", "steps", "list"), 0.08
 
 
 def strays(judges: List[Callable], scenes: List[dict], title: str, log: Callable[[str], None]) -> dict:
-    """Shots about something the topic does not name (a lesson on HTTP and QUIC that stops for MQTT) are cut, but only when EVERY judge
-    (two different models) names them: one model alone cut "All you need is math" and a security shot that belonged. At most 8% of the video,
-    never the opening, the last three shots, a shot that begins a part, a formula, or more than two shots in a row.
-    Returns old index -> new index for everything that points at a shot."""
+    """Drift is a RUN: a lesson on HTTP and QUIC spent 24 shots on MQTT and post-quantum keys, a paper's lesson 18 on other papers, while a single
+    shot named by one model alone was often right (a joke before the ending, a security aside that belonged). So only runs of three or more
+    neighbouring shots that ANY judge (two different models are asked) names are cut: at most 12% of the video, never the opening, the last three
+    shots, a shot that begins a part, or a formula/graph shot. Returns old index -> new index for everything that points at a shot."""
     where = {i: i for i in range(len(scenes))}
-    named = []
+    named = set()
     try:
         rows = "\n".join(f"{i} | {s.get('headline', '')} | {' '.join(str(s.get('narration', '')).split()[:14])}" for i, s in enumerate(scenes))
         for judge in judges:
             reply = judge(STRAY.format(title=title, rows=rows), max_tokens=800, temperature=0.1)
-            named.append({int(n) for n in (reply.get("strays") if isinstance(reply, dict) else None) or [] if str(n).lstrip("-").isdigit()})
+            named |= {int(n) for n in (reply.get("strays") if isinstance(reply, dict) else None) or [] if str(n).lstrip("-").isdigit()}
     except Exception as exc:
         log(f"[cover] the shots were not checked for strays: {str(exc)[:100]}")
         return where
-    both = sorted(set.intersection(*named)) if named else []
-    cut = [i for i in both if 0 < i < len(scenes) - 3 and scenes[i].get("kind") in DROPPABLE
-           and not scenes[i].get("act") and not scenes[i].get("chapter") and not scenes[i].get("partStart")][:int(len(scenes) * MOST_DROPPED)]
-    cut = [i for i in cut if not (i - 1 in cut and i - 2 in cut)]
+    ok = lambda i: 0 < i < len(scenes) - 3 and scenes[i].get("kind") in DROPPABLE and not (scenes[i].get("act") or scenes[i].get("chapter") or scenes[i].get("partStart"))      # noqa: E731
+    runs, run = [], []
+    for i in sorted(named | {-9}):
+        if run and i == run[-1] + 1:
+            run.append(i)
+            continue
+        if len(run) >= 3 and all(ok(k) for k in run):
+            runs.append(run)
+        run = [i]
+    budget, cut = int(len(scenes) * 0.12), []
+    for run in sorted(runs, key=len, reverse=True):
+        if len(cut) + len(run) <= budget:
+            cut += run
     if cut:
-        log("[cover] cut as off the subject (both judges): " + "; ".join(f"{i} {scenes[i].get('headline', '')}" for i in cut))
+        log("[cover] cut as off the subject (runs of 3 or more): " + "; ".join(f"{i} {scenes[i].get('headline', '')}" for i in sorted(cut)))
     keep = []
     for i, s in enumerate(scenes):
         where[i] = len(keep) - 1 if i in cut else len(keep)

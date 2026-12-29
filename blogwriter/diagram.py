@@ -150,6 +150,11 @@ Not decoration, not a list of words. Ask: what would a brilliant teacher draw on
 sentence, and what would MOVE while it is said? Every diagram is drawn fresh for its sentence; make each one look
 different from the others.
 
+MAKE IT RICH, like a film frame, never a flat sketch: build DEPTH in layers (a big soft shape or a faint grid far behind, the objects of the idea in the middle,
+sharp labels and the one thing that matters in front); give what matters a glow and a contrasting accent colour while everything else stays calm; vary the
+scale (one large hero element, small supporting ones); let the key word move something (a pulse, a reveal, a travelling highlight); five to nine
+elements, none of them decoration that explains nothing.
+
 Video: {title}  |  Mood: {mood}
 {style}
 """ + SPEC + """

@@ -16,6 +16,7 @@ videos differ in their skeleton as well as their skin.
   hud      the instrument layer: a viewfinder, telemetry, a focus reticle, or none"""
 import hashlib
 import json
+import re
 import random
 from typing import Dict, List, Optional
 
@@ -94,5 +95,35 @@ def merge_thin(scenes: List[dict]) -> Dict[int, int]:
             continue
         where[i] = len(keep)
         keep.append(s)
+    scenes[:] = keep
+    return where
+
+
+CLOSER = re.compile(r"\b(?:thanks? (?:you )?for watching|subscribe|see you (?:next|in the next)|until next time)\b", re.I)
+DIRECTION = re.compile(r"^\s*(?:\.{3}|…)|^\s*(?:an?|the)\s+(?:split[- ]screen|camera|screen|montage|visual|shot|animation|graphic)\b[^.!?]*?\b(?:showing|shows|pulls|zooms|cuts|fades|reveals|slides|flashes)\b", re.I)
+
+
+def tidy(scenes: List[dict]) -> Dict[int, int]:
+    """Two things the writer leaves in the voice track. A camera note read as narration ("A split screen showing...", "...versus a modern 4K
+    stream"): that sentence is cut, and a shot with nothing else to say goes. And more than one goodbye: shots before the end card that only
+    thank or ask to subscribe (the end card does both) go, so the viewer is asked once. Returns old index -> new index."""
+    for s in scenes:
+        parts = re.split(r"(?<=[.!?])\s+", str(s.get("narration", "")).strip())
+        kept = [p for p in parts if not DIRECTION.search(p)]
+        if len(kept) != len(parts):
+            s["narration"] = " ".join(kept)
+    last = len(scenes) - 1
+    ends = last >= 0 and scenes[last].get("kind") == "outro" and bool(CLOSER.search(str(scenes[last].get("narration", ""))))
+    drop = set()
+    for i, s in enumerate(scenes):
+        empty = not str(s.get("narration", "")).strip() and s.get("kind") in MERGEABLE
+        bye = ends and last - 5 <= i < last and s.get("kind") in MERGEABLE and bool(CLOSER.search(str(s.get("narration", "")))) and len(str(s["narration"]).split()) < 45
+        if i > 0 and (empty or bye) and not s.get("act") and not s.get("chapter"):
+            drop.add(i)
+    keep, where = [], {}
+    for i, s in enumerate(scenes):
+        where[i] = len(keep) - 1 if i in drop else len(keep)
+        if i not in drop:
+            keep.append(s)
     scenes[:] = keep
     return where
