@@ -18,3 +18,11 @@ def test_a_forgotten_point_gets_a_beat_before_the_practice_and_never_in_the_revi
     assert cover.fill(reply, parts, ["p"], "Caching", lambda m: None) == 1
     assert parts[0]["beats"][1].startswith("diagram: milk") and parts[1]["beats"] == ["revision"]
     assert cover.fill(lambda *a, **k: None, parts, ["p"], "Caching", lambda m: None) == 0
+
+
+def test_a_paper_is_asked_for_its_own_contents():
+    seen = []
+    first = lambda prompt, **kw: seen.append(prompt) or {"points": ["The retriever fetches passages from 21 million Wikipedia chunks"]}   # noqa: E731
+    cover.points(first, first, "AI Research Paper: Retrieval-Augmented Generation (Lewis et al., 2020)", BRIEF, lambda m: None)
+    cover.points(first, first, "Caching", BRIEF, lambda m: None)
+    assert "THIS paper itself" in seen[0] and "OWN central ingredients" in seen[1] and "THIS paper" not in seen[2]

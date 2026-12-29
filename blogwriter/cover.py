@@ -1,5 +1,6 @@
 """What a lesson must not leave out. A writer covers what comes to mind; an examiner asks about the rest (a lesson on caching without expiry
 times). So the points are listed first, by one AI model and then completed by another, and the outline is checked against them."""
+import re
 from typing import Callable, List
 
 LIST = """A lesson is being planned on exactly this subject: "{title}". The viewer: {audience} Level: {level}.
@@ -8,6 +9,20 @@ standard results, what examiners or interviewers always ask about it, and what g
 expiry times, clearing stale data, and many users missing the cache at once). Only points that belong to this very subject, none from its neighbours;
 each one a concrete statement of 6 to 20 words, true by standard textbooks, in plain words without LaTeX.
 Reply with JSON: {{"points": ["..."]}}"""
+PAPER = """A lesson is being planned on this research paper: "{title}". The viewer: {audience} Level: {level}.
+List the {n} points a viewer must carry away about THIS paper itself, in the order the paper makes them: the problem it attacks and why earlier
+work fell short; the core idea; each component or model of its method by name (what it is, what it takes in and puts out); its key equation
+or objective in words; the data, sizes and settings it was tested on (the exact datasets, passage counts, model sizes it names); its headline
+results with numbers; what it admits does not work; and what it changed afterwards. Never material from later papers that the paper does not
+contain (name nothing newer than the paper), nothing from neighbouring subjects. Each a concrete statement of 6 to 20 words, true to the paper,
+in plain words without LaTeX.
+Reply with JSON: {{"points": ["..."]}}"""
+PAPER_MISSED = """You are a reviewer who has read the paper "{title}". The viewer: {audience} Level: {level}.
+A teacher will cover these points:
+{points}
+Which of the paper's OWN central ingredients are missing (its named components, its datasets and sizes, its main results)? At most 4; nothing newer
+than the paper, nothing from other papers; an empty list is a good answer.
+Reply with JSON: {{"points": ["a concrete statement of 6 to 20 words, true to the paper"]}}"""
 MISSED = """You set the exam, or lead the interviews, on exactly this subject: "{title}". The viewer: {audience} Level: {level}.
 A teacher will cover these points:
 {points}
@@ -33,8 +48,10 @@ def points(complete_json: Callable, second: Callable, title: str, brief: dict, l
     who = {"title": title, "audience": brief["audience"], "level": brief["level"]}
     found: List[str] = []
     try:
-        found = _points(complete_json(LIST.format(n="10 to 14" if brief["level"] == "advanced" else "8 to 10", **who), temperature=0.4))[:14]
-        more = _points(second(MISSED.format(points="\n".join(f"- {p}" for p in found), **who), max_tokens=2500, temperature=0.2))[:4] if found else []
+        paper = bool(re.search(r"research paper", title, re.I))              # a paper is taught for what it says, not for its field
+        LIST_, MISSED_ = (PAPER, PAPER_MISSED) if paper else (LIST, MISSED)
+        found = _points(complete_json(LIST_.format(n="10 to 14" if brief["level"] == "advanced" else "8 to 10", **who), temperature=0.4))[:14]
+        more = _points(second(MISSED_.format(points="\n".join(f"- {p}" for p in found), **who), max_tokens=2500, temperature=0.2))[:4] if found else []
         log(f"[cover] {len(found)} points this lesson must teach" + (", added by the second examiner: " + "; ".join(more) if more else ""))
         found += more
     except Exception as exc:
