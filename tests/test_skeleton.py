@@ -94,3 +94,9 @@ def test_camera_notes_and_extra_goodbyes_are_taken_out_of_the_voice_track():
     where = skeleton.tidy(scenes)
     assert [s["narration"] for s in scenes] == ["Hi.", "Real teaching here.", "That was the last idea.", "Subscribe to Adyora."]
     assert where == {0: 0, 1: 1, 2: 1, 3: 1, 4: 2, 5: 3}
+
+
+def test_a_sentence_that_describes_the_picture_is_not_narration():
+    scenes = [{"kind": "hook", "narration": "Hi."}, {"kind": "diagram", "narration": "A soft grid shows up in the dark. Units are rules for comparing things."}, {"kind": "outro", "narration": "Bye."}]
+    skeleton.tidy(scenes)
+    assert scenes[1]["narration"] == "Units are rules for comparing things."

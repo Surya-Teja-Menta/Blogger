@@ -14,14 +14,14 @@ opt = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d  # no
 slug = re.sub(r"[^a-z0-9]+", "_", topic.lower()).strip("_")[:50]
 runs = os.path.join(ROOT, "qa", "runs")
 os.makedirs(runs, exist_ok=True)
-before = set(os.listdir(os.path.join(ROOT, "output")))
 env = {**os.environ, "DESIGN_ONLY": "1", "PYTHONIOENCODING": "utf-8"}
 with open(os.path.join(runs, slug + ".log"), "w", encoding="utf-8") as log:
     subprocess.run([sys.executable, "-u", "main.py", topic, "--source", "topic", "--style", opt("--style", "education"),
                     "--level", opt("--level", "advanced"), "--mode", opt("--mode", "standard"), "--no-email", "--no-publish", "--video"],
                    cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
-made = sorted(set(os.listdir(os.path.join(ROOT, "output"))) - before)
-run = next((os.path.join(ROOT, "output", m) for m in reversed(made) if os.path.exists(os.path.join(ROOT, "output", m, "design.json"))), "")
+with open(os.path.join(runs, slug + ".log"), encoding="utf-8", errors="replace") as f:      # its own folder, read from its own log: runs may go side by side
+    found = re.findall(r"saved to (\S+)/design\.json", f.read())
+run = os.path.join(ROOT, found[-1]) if found else ""
 if not run:
     print("NO DESIGN: see", os.path.join(runs, slug + ".log"))
     sys.exit(2)

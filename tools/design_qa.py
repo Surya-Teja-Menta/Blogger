@@ -13,7 +13,7 @@ sys.path.insert(0, ROOT)
 from blogwriter import rehearse, variety  # noqa: E402
 
 PACE_WPS = 2.3                          # words a second, the rehearsal's own guess for unspoken narration
-SITE = re.compile(r"\b(wikipedia|geeksforgeeks|britannica|investopedia|w3schools|stack ?overflow|quora|reddit|medium)\b", re.I)
+SITE = re.compile(r"\b(\w+ dot (?:org|com|net|edu|io)|wikipedia|geeksforgeeks|britannica|investopedia|w3schools|stack ?overflow|quora|reddit|medium)\b", re.I)
 AI = re.compile(r"\b(as an ai|language model|delve|tapestry|in conclusion|let's dive|buckle up|unleash)\b", re.I)
 
 
@@ -64,6 +64,10 @@ def audit(d):
                     faults.append(f"{where}: a beat names {b.get('who')!r} who is not in the cast")
     bare = [i for i, s in enumerate(scenes) if i and variety.words_only(s)]
     notes.append(f"{len(bare)} of {len(scenes)} shots have no picture yet (the pipeline asks the art director again above 15%): {bare[:30]}")
+    moods = [e.get("mood") for s in scenes for e in plays(s)]
+    for md in set(moods) - {"day", None}:
+        if moods.count(md) > max(2, len(moods) // 3):
+            faults.append(f"{moods.count(md)} of {len(moods)} 3D stories use the mood '{md}'")
     places = [e.get("place") for s in scenes for e in plays(s)]
     for pl in set(places):
         if places.count(pl) > max(3, len(places) // 2):

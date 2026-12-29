@@ -3787,3 +3787,9 @@ def test_tex_commands_in_narration_become_words_not_nothing():
     """`\\cos(\\theta)\\,x` was spoken as "(theta) x" (Machine Learning, 2026-12-28)."""
     from blogwriter.video import speakable
     assert speakable(r"We get \cos(\theta)\,x and \sqrt{2} and a \cdot b") == "We get cos (theta) x and square root of 2 and a times b"
+
+
+def test_a_website_said_as_a_spoken_domain_is_a_credit_too():
+    """"As physicsfundamentals dot org says, a car..." (Physics units, 2026-12-29)."""
+    from blogwriter.writer import strip_site_credits
+    assert strip_site_credits("As physicsfundamentals dot org says, a car going 90 kilometres per hour is moving 25 metres per second.") == "A car going 90 kilometres per hour is moving 25 metres per second."

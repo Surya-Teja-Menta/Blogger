@@ -1233,6 +1233,29 @@ def true_name(name: str, is_: str) -> bool:
     return is_ in STANDS_FOR or is_ not in objects3d.PROPS or any(w in name for w in (*is_.split(), *ALSO.get(is_, ())))
 
 
+LABELLED = {"bottle", "basket", "bucket", "jar", "mug", "vase", "bowl", "tray", "bin", "lamp", "cart", "pot", "cup", "flask", "beaker"}      # holders and fixtures a label may name
+
+
+def label_untrue_names(play: dict) -> int:
+    """A bottle called "honey" or a basket called "Set A" is a bottle OF honey, a basket LABELLED Set A: the object's own word is added to its name
+    ("honey bottle", "Set A basket") everywhere it is mentioned, instead of refusing a whole story over a label. Returns how many were put right."""
+    names = {}
+    for c in play.get("cast") or []:
+        name, is_ = str(c.get("name", "")).strip(), str(c.get("is", "")).lower()
+        if name and is_ in LABELLED and not true_name(name.lower(), is_):
+            names[name] = f"{name} {is_}"
+    for old, new in names.items():
+        for c in play["cast"]:
+            for k in ("name", "in"):
+                if c.get(k) == old:
+                    c[k] = new
+        for b in play.get("beats") or []:
+            for k in ("who", "what", "to", "with"):
+                if b.get(k) == old:
+                    b[k] = new
+    return len(names)
+
+
 NEW_PLACES = ("street", "classroom", "lab", "server room", "kitchen", "living room", "workshop", "shop", "hospital", "sports track", "moon", "space")      # no robes and crowns here
 COLORS = {"red": "#b3261e", "dark red": "#6e1414", "blue": "#1f4fa3", "dark blue": "#16305f", "light blue": "#7fb2e5", "green": "#2e7d3a", "dark green": "#1d4a26",
           "light green": "#8cc68a", "yellow": "#e3b51c", "orange": "#e07a1f", "purple": "#6c3fa0", "violet": "#7b4fc4", "pink": "#e58fb0", "white": "#f1efe9",
@@ -1264,6 +1287,7 @@ def _by_hand(b: dict, cast: List[dict], done: List[dict], place: str) -> None:
 def _play(el: dict, why: List[str]) -> bool:
     """A 3D story made playable: names turned into cast numbers, every prop given its parts, weight and bounce, and a beat
     whose actor or action cannot work left out (with the reason)."""
+    label_untrue_names(el)
     el["raw"] = json.loads(json.dumps({k: el[k] for k in ("place", "arrows", "rule", "cast", "beats")}))       # as written: what the reviewer reads
     el["fx"] = richwords.story(el.get("fx", ""), el.get("place") in OUTDOORS)      # words become the effects the renderer knows
     for c, was in zip(el["cast"], el["raw"]["cast"]):

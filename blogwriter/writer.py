@@ -129,6 +129,9 @@ def _credit_patterns(stems: tuple):
             re.compile(r"\b(?:" + "|".join(alts[:len(SITE_NAMES)]) + r")\b", flags))
 
 
+SPOKEN_DOMAIN = re.compile(r"(?:\b(?:as|according to)\s+)?\b[\w-]+(?: [\w-]+)? dot (?:org|com|net|edu|io|gov|co)\b(?:\s+(?:says|states|notes|explains|shows|puts it))?,?\s*", re.I)      # "As physicsfundamentals dot org says, ..." (a voice line)
+
+
 def strip_site_credits(text: str, urls=(), drop: bool = True) -> str:
     """Take websites out of the narration as the ones who say things: "According to Wikipedia, the median is..."
     becomes "The median is...", "GeeksforGeeks explains that a sample..." becomes "A sample...", and ", according to
@@ -145,6 +148,8 @@ def strip_site_credits(text: str, urls=(), drop: bool = True) -> str:
     out, n2 = tail.subn("", out)
     out, n3 = as_verb.subn("", out)
     out, n4 = subject.subn(cut, out)
+    out, n5 = SPOKEN_DOMAIN.subn(cut, out)
+    n4 += n5
     if not (n1 + n2 + n3 + n4) and not (drop and any_site.search(text)):
         return text                  # nothing to take out: the line is left exactly as written
     out = re.sub(_START + r"\s*([a-z])", lambda m: m.group(1).upper(), out).replace(_START, "")

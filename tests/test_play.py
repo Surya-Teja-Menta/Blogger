@@ -193,3 +193,11 @@ def test_the_writers_mood_and_effects_reach_the_renderer_as_known_words():
                         mood="night", fx="Fireflies, bloom and sparkles; mist reflections ripples")
     assert not bad, why
     assert el["mood"] == "night" and el["fx"] == ["fireflies", "bloom", "sparkle", "mist", "reflections", "ripples"]      # plurals and unknown words mended
+
+
+def test_a_bottle_called_honey_is_a_honey_bottle_not_a_refused_story():
+    """20 of 24 refused stories in "Maths: sets" (2026-12-29) were a bottle or basket called by what it holds."""
+    el, bad, why = play([{"name": "Asha", "is": "woman"}, {"name": "honey", "is": "bottle", "x": 1.5}, {"name": "Set A", "is": "basket", "x": 3}],
+                        [{"do": "give", "who": "Asha", "what": "honey", "to": "Set A"}])
+    assert not bad, why
+    assert [c["name"] for c in el["cast"][1:]] == ["honey bottle", "Set A basket"] and el["beats"][0]["what"] == 1 and el["beats"][0]["to"] == 2

@@ -100,7 +100,7 @@ def merge_thin(scenes: List[dict]) -> Dict[int, int]:
 
 
 CLOSER = re.compile(r"\b(?:thanks? (?:you )?for watching|subscribe|see you (?:next|in the next)|until next time)\b", re.I)
-DIRECTION = re.compile(r"^\s*(?:\.{3}|…)|^\s*(?:an?|the)\s+(?:split[- ]screen|camera|screen|montage|visual|shot|animation|graphic)\b[^.!?]*?\b(?:showing|shows|pulls|zooms|cuts|fades|reveals|slides|flashes)\b", re.I)
+DIRECTION = re.compile(r"^\s*(?:\.{3}|…)|\b(?:shows? up in the dark|fades? (?:in|out|to)|on[- ]screen|the camera|cuts? to|zooms? (?:in|out|on))\b|^\s*(?:an?|the)\s+(?:soft |faint |dark |bright )?(?:grid|light|glow|beam|hand|shadow)\s+(?:shows? up|appears?|fades?|lays?|flickers?|glows? )|^\s*(?:an?|the)\s+(?:split[- ]screen|camera|screen|montage|visual|shot|animation|graphic)\b[^.!?]*?\b(?:showing|shows|pulls|zooms|cuts|fades|reveals|slides|flashes)\b", re.I)
 
 
 def tidy(scenes: List[dict]) -> Dict[int, int]:

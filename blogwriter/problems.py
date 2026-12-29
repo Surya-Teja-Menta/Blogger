@@ -13,6 +13,7 @@ the HARDEST exam or interview this viewer can sit (JEE Advanced for a JEE studen
 single formula gives the answer, and whoever only memorised falls into the trap. Together they cover the main types of question asked on it. Each one:
 - happens to real things a camera could film (objects, people, a place), is complete (everything needed to answer is given), and has ONE {answer};
 - is solvable with this subject and its basics alone; any numbers small and friendly; never "from a past paper".
+- the setting is something a student of this syllabus has met (a block, a wire, a gas, a flask, a spring, a lamp, a shop, a queue): the difficulty is in the thinking, never in an exotic setting (no research devices, crystals, graphene, superconductors, quantum experiments).
 Facts of the lesson:
 {facts}
 

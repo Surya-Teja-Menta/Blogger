@@ -76,6 +76,8 @@ the viewer through the example WHILE it happens. The viewer meets this for the f
   sage), their things (bow, sword, arrow, crown, throne, chariot) and places (palace, forest, battlefield), nothing modern beside them. Those costumes are for
   nothing else: a mathematician or a scientist of the last 500 years is a man or a woman. What the text calls a wonder is
   said to be told so ("the poem says..."); hands, weights and falls still behave as in life. It is told with respect, never as a joke about a faith.
+- Different light: each story's "mood" and "fx" fit ITS feeling and differ from the story before it; no mood except day is used for more than two stories
+  (neon only for screens, networks and night-time technology, never for a classroom or a kitchen).
 - Different scenes: never the same place twice in a row, no place more than {same} times in the whole video (so far: {places}); change the actions and what is at stake too.
 - "say" is a full short sentence, max 9 words; numbers only when the narration says them.
 
@@ -143,9 +145,9 @@ def _lines(scenes: List[dict], rows: range) -> str:
 
 
 def _most(scenes: List[dict], made: Optional[int] = None) -> int:
-    """How many stories one place may hold; once `made` stories exist, never more than a third of them (and never under 2), even in the last round."""
+    """How many stories one place may hold; once `made` stories exist, never more than a third of them (and never under 3), even in the last round."""
     most = SAME_PLACE * max(1, round(len(scenes) / 60))
-    return most if made is None else min(most, max(2, -(-(made + 1) // 3)))
+    return most if made is None else min(most, max(3, -(-(made + 1) // 3)))
 
 
 def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Callable, why: List[str], strict: bool = False) -> Optional[dict]:
@@ -154,6 +156,7 @@ def _scene(item, scenes: List[dict], taken: set, places: List[str], verified: Ca
     try:
         a, b = int(item["from"]), int(item["to"])
         play = json.loads(json.dumps(item["play"]))
+        vizlib.label_untrue_names(play)
         cards = {str(c.get("name")) for c in play["cast"] if c.get("is") == "card"}
         for d, k in [(c, "name") for c in play["cast"]] + [(b, k) for b in play["beats"] for k in ("who", "what", "to", "with")]:      # "apple 2": a number nobody says
             if d.get(k) and str(d[k]) not in cards:
