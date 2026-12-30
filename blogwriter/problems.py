@@ -13,7 +13,7 @@ the HARDEST exam or interview this viewer can sit (JEE Advanced for a JEE studen
 single formula gives the answer, and whoever only memorised falls into the trap. Together they cover the main types of question asked on it. Each one:
 - happens to real things a camera could film (objects, people, a place), is complete (everything needed to answer is given), and has ONE {answer};
 - is solvable with this subject and its basics alone; any numbers small and friendly; never "from a past paper".
-- the setting is something a student of this syllabus has met (a block, a wire, a gas, a flask, a spring, a lamp, a shop, a queue): the difficulty is in the thinking, never in an exotic setting (no research devices, crystals, graphene, superconductors, quantum experiments).
+- the setting is something a student of this syllabus has met (a block, a wire, a gas, a flask, a spring, a lamp, a shop, a queue): the difficulty is in the thinking, never in an exotic setting (no research devices, crystals, graphene, superconductors, quantum experiments).{running}
 Facts of the lesson:
 {facts}
 
@@ -53,7 +53,7 @@ def make(complete_json: Callable, second: Callable, title: str, facts: List[dict
     note = ""
     for _ in range(4):
         try:
-            reply = complete_json(MAKE.format(title=title, audience=brief["audience"], level=brief["level"], n=WANT, **KINDS[brief["practice"]], facts="\n".join(f"- {f['claim'][:200]}" for f in facts[:40])) + note, temperature=0.7)
+            reply = complete_json(MAKE.format(running=(f"\n- where it fits, set each problem inside the lesson's own running situation: {brief['examples']} (one situation for the whole video, never a new one per problem)." if brief.get("examples") else ""), title=title, audience=brief["audience"], level=brief["level"], n=WANT, **KINDS[brief["practice"]], facts="\n".join(f"- {f['claim'][:200]}" for f in facts[:40])) + note, temperature=0.7)
             found = [p for p in reply["problems"] if all(str(p.get(k) or "").strip() for k in FIELDS)
                      and isinstance(p.get("steps"), list) and len(p["steps"]) > 1][:WANT]
             answers, same = {}, set()

@@ -12,9 +12,9 @@ from .writer import strip_site_credits
 LINES = 4                              # narration lines one scene may cover
 LOW, HIGH = 25, 65                     # words spoken over one scene (10 to 27 seconds)
 SAME_PLACE = 3                         # scenes per place for every 60 lines of script, unless nothing else works
-LOOKS = 3                              # judgements of each scene by another model: two corrections, then a false one is left out
+LOOKS = 2                              # judgements of each scene by another model: one correction, then a false one is left out
 NARROW = 0.6                           # a Short is tall: its cast stands this much closer together
-ROUNDS = 3                             # requests per stretch of script: the first, then again only for scenes the checks refused
+ROUNDS = 2                             # requests per stretch of script: the first, then again only for scenes the checks refused
 ORDER = re.compile(r"(show|demonstrate|illustrate|depict|explain|visuali[sz]e|combine)\b", re.I)
 STRETCH = 13                           # script lines per request: a few scenes at a time are written with care
 BOXES = vizlib.BOXES

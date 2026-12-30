@@ -1686,6 +1686,13 @@ def test_long_videos_draw_more_diagrams_and_the_pictures_asked_for_come_first():
     asked = [i for i, s in enumerate(scenes) if s["kind"] == "diagram"]
     assert len(long) == video.DIAGRAM_MAX_LONG and set(asked) <= set(long)
     assert len(short) == video.DIAGRAM_MAX and set(short) <= set(range(1, 61))
+    many = scenes + [{"kind": "photo", "headline": "x", "narration": "y"} for _ in range(40)]       # 101 shots: the cap follows the length
+    dg.design = lambda complete, scs, idx, *a, **k: seen.append(list(idx)) or 0
+    try:
+        Maker().draw_diagrams(many, {"style": "education", "minutes": 15, "mood": "", "tone": ""}, "t")
+    finally:
+        dg.design = real
+    assert len(seen[-1]) == video.DIAGRAM_MAX_FULL
 
 
 def test_subscribe_card_lands_on_a_settled_shot_about_a_third_in():
@@ -2615,6 +2622,8 @@ def test_the_second_batch_of_rich_parts_is_checked_and_normalised():
     bars, _ = run({"type": "bars", "items": [{"text": "a", "value": 40}, {"text": "b", "value": 40}], "show": True, **R})
     assert bars["show"] is True and "to" not in bars
     assert run({"type": "bars", "items": [{"text": "a", "value": 0}, {"text": "b", "value": 0}], **R})[0] is None
+    empty = run({"type": "bars", "items": [{"text": "a", "value": 40}, {"text": "b", "value": 0}], **R})
+    assert empty[0] is None and any("empty bar" in w for w in empty[1])               # an empty bar says nothing
     flow, _ = run({"type": "flow", "stages": [{"text": "visitors", "share": 4}, {"text": "buyers", "share": 9}, {"text": "fans", "share": 0}], **R})
     assert [s["share"] for s in flow["stages"]] == [1.0, 1.0, 0.05]                  # shares only shrink; the first is 1
     assert run({"type": "flow", "stages": [{"text": "one"}], **R})[0] is None

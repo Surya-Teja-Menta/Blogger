@@ -69,3 +69,13 @@ def test_the_same_set_up_asking_another_question_is_another_problem():
     a = {"statement": "A layer has d model 512 and d ff 2048 with eight heads and no biases; find the number of weights.", "answer": "3145728"}
     b = {"statement": "A layer has d model 512 and d ff 2048 with eight heads and no biases; find the memory in bytes.", "answer": "12582912"}
     assert not problems.twin(a, b)
+
+
+def test_problems_stay_in_the_running_situation():
+    seen = []
+    def first(prompt, **kw):
+        seen.append(prompt)
+        raise RuntimeError("stop")
+    brief = {"audience": "x", "level": "advanced", "practice": "problems", "examples": "a librarian finding a book"}
+    problems.make(first, first, "t", [], brief, lambda m: None)
+    assert "a librarian finding a book" in seen[0]

@@ -643,6 +643,9 @@ def _rich(el: dict, e: dict, allowed: str, verified: Callable[[str, str], bool],
             return True
         to = e.get("to")
         to = [_num(v, 0, 1e9, items[k]["value"]) for k, v in enumerate(to)] if isinstance(to, list) and len(to) == len(items) else None
+        if min(i["value"] for i in items) <= 0 and not to:
+            why.append('a bar with the value 0 is an empty bar that tells the viewer nothing: give every bar its real value, or leave it out')
+            return True
         shown = bool(e.get("show")) and all(verified(str(int(v) if v == int(v) else v), allowed)
                                             for v in [i["value"] for i in items] + (to or []))
         el.update(items=items, show=shown, sort=bool(e.get("sort")), unit=_words(e.get("unit"), 2), text=_words(e.get("text"), 5))

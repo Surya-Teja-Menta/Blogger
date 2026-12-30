@@ -513,7 +513,7 @@ def main() -> int:
             log(f"still wrong in shot(s) {sorted(set(bad))}: they are cut in a second round")
             return 0
         ready = not wrong and not unfixed
-        video.held_mail(s, folder, "FACT CHECK: passed. " + again.strip(), ready, log)
+        video.held_mail(s, folder, "FACT CHECK: passed. Only the changed shots were checked again; the rest was read once, before the repair. " + again.strip(), ready, log)
         if ready and os.environ.get("GITHUB_OUTPUT"):      # make.yml tells the Video queue: verified, wait for the owner's click
             with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
                 f.write("verified=true\n")

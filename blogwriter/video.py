@@ -90,6 +90,8 @@ LONG_MINUTES = 6          # from this length a script is written part by part (o
 SHOTS_PER_REQUEST = 14    # the most shots one request is asked to write (asked for 70 at once, a model returns ~18)
 MAX_SCENES = 220          # shots in one video
 DIAGRAM_MAX = 18          # bespoke diagrams per video (each costs several vision-model calls) ...
+DIAGRAM_SHARE = 0.45        # a diagram for up to this share of the shots (batches of 5: a few more calls, not one per shot)
+DIAGRAM_MAX_FULL = 44
 DIAGRAM_MAX_LONG = 30     # ... and in a long video, where most shots are pictures of the idea
 CHECK_PAUSE = 3.0         # seconds of silence in a "check" shot for the viewer to think before the answer
 REVIEWERS = 4             # diagram critiques run side by side (each is a slow vision-model call)
@@ -3142,6 +3144,8 @@ class VideoMaker:
         if not idx:
             return
         cap = DIAGRAM_MAX_LONG if brief["minutes"] >= LONG_MINUTES else DIAGRAM_MAX
+        if brief["minutes"] >= LONG_MINUTES:                 # more shots, more pictures: type-only cards are what is left over
+            cap = max(cap, min(DIAGRAM_MAX_FULL, round(DIAGRAM_SHARE * len(scenes))))
         if len(idx) > cap:                # the shots the writer asked a picture for first, the rest spread over the video
             asked = [i for i in idx if scenes[i]["kind"] == "diagram"][:cap]
             rest = [i for i in idx if i not in asked]
@@ -3157,7 +3161,7 @@ class VideoMaker:
                 s["diagram"]["elements"] = [el for el in s["diagram"]["elements"] if el.get("tex") not in bad]
                 if not diagram.enough(s["diagram"]["elements"]):
                     s.pop("diagram")
-        self.log(f"[diagram] {made} diagram(s) designed for {len(idx)} idea shot(s)")
+        self.log(f"[diagram] {made} diagram(s) designed for {len(idx)} idea shot(s); {sum(u['calls'] for u in getattr(getattr(self, 'llm', None), 'usage', {}).values())} model calls so far")
 
     def whats_on(self, news: List[dict]) -> str:
         """A few plain sentences on what is happening with the trends behind the hashtags, from their headlines only."""
