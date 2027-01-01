@@ -3191,6 +3191,10 @@ def test_the_weekly_clean_up_keeps_the_three_newest_videos_and_every_pdf(monkeyp
     # nothing outside videos/<run>/ was touched: reports, the voice sample, the farm, a loose file
     assert not any(k.startswith(("reports/", "voices/", "voice-farm/")) or k == "videos/loose.txt" for k in fake.deleted)
     assert not any(k.lower().endswith(".pdf") for k in fake.deleted)
+    fake.deleted.clear()                                     # a folder whose Reels are not out yet stays whole
+    monkeypatch.setattr(storage, "get_text", lambda s, key, s3=None: json.dumps([{"folder": "20261104_b", "item": "short", "due": now.timestamp()}]))
+    r = storage.keep_latest_runs(_settings(), keep=3, log=logs.append)
+    assert "20261104_b" in r["kept"] and not any("20261104_b" in k for k in fake.deleted) and any("20261101_a" in k for k in fake.deleted)
 
 
 def test_the_clean_up_does_nothing_on_a_dry_run_a_doubt_or_a_fresh_folder(monkeypatch):
@@ -3802,3 +3806,20 @@ def test_a_website_said_as_a_spoken_domain_is_a_credit_too():
     """"As physicsfundamentals dot org says, a car..." (Physics units, 2026-12-29)."""
     from blogwriter.writer import strip_site_credits
     assert strip_site_credits("As physicsfundamentals dot org says, a car going 90 kilometres per hour is moving 25 metres per second.") == "A car going 90 kilometres per hour is moving 25 metres per second."
+
+
+def test_a_graphic_with_a_slip_of_form_is_mended_not_thrown_away():
+    from blogwriter import graphics
+    from blogwriter.video import _verified
+    scene = {"kind": "diagram", "headline": "Attention heads", "narration": "Each head looks at a row; we mask, then drop, and the visible memory hides the hidden state below."}
+    ck = lambda raw: graphics.check(raw, scene, _verified)                                                    # noqa: E731
+    assert ck({"type": "pyramid", "levels": ["row1", "row2", "row3"]})["levels"] == ["row A", "row B", "row C"]
+    heads = ck({"type": "stack", "nodes": [{"icon": "eye", "label": f"head{k}"} for k in (1, 2, 3)]})
+    assert heads["type"] == "stack" and [n["label"] for n in heads["nodes"]] == ["head A", "head B", "head C"]
+    flow = ck({"type": "funnel", "items": [{"text": "mask", "value": 1}, {"text": "drop", "value": 2}]})        # a funnel needs three
+    assert flow["type"] == "flow" and [n["label"] for n in flow["nodes"]] == ["mask", "drop"]
+    berg = ck({"type": "iceberg", "top": [{"icon": "wave", "label": "visible memory"}], "below": [{"label": "hidden state"}, {"label": "row"}]})
+    assert berg["type"] == "iceberg" and berg["below"] == ["hidden state", "row"]
+    assert ck({"type": "rings", "items": [{"icon": "focus", "value": 512}]}) is None                            # names nothing: still refused
+    lone = ck({"type": "pyramid", "levels": ["1999", "2044", "2050"]})
+    assert lone is None                                                                                         # invented years stay out

@@ -32,7 +32,8 @@ import requests
 GRAPH = "https://graph.facebook.com/" + os.environ.get("IG_API_VERSION", "v25.0")
 QUEUE = "instagram/queue.json"
 TRIES = 3                        # a Reel that fails this many runs leaves the queue (and the owner is told)
-AHEAD = 15 * 60                  # a Reel due within this long is prepared now and published at its exact time
+AHEAD = 5 * 3600                 # a Reel due within this long is prepared now and published at its exact time (GitHub often wakes this
+                                 # job only every 4 to 7 hours, not every 10 minutes: with a short look ahead Reels went out hours late)
 CAPTION = 2200                   # Instagram's caption limit
 HASHTAGS = 5                     # Instagram's hashtag limit per Reel
 URL = re.compile(r"https?://\S+")
@@ -86,6 +87,12 @@ def enqueue(s, folder: str, entries: List[dict], log=print) -> List[dict]:
         put_text(s, QUEUE, json.dumps(queue + added), "application/json; charset=utf-8")
         log(f"[instagram] queued {len(added)} Reel(s) for {folder}")
     return added
+
+
+def waiting(s, days: int = 14) -> set:
+    """The run folders with a Reel still to publish: the clean-up leaves them alone (for `days` after the due time at most)."""
+    from .storage import get_text
+    return {q["folder"] for q in _load(get_text(s, QUEUE), []) if q.get("due", 0) > time.time() - days * 86400}
 
 
 def _load(text: str, empty):
@@ -236,6 +243,9 @@ def publish_due(log: Callable[[str], None] = print, now: Optional[float] = None)
     lines, done, failed = [], set(), {}
     for q in due:
         key = (q["folder"], q["item"])
+        if get_text(s, f"uploads/{q['folder']}/ig-{q['item']}.json"):       # a run that was stopped before it could empty the queue
+            done.add(key)
+            continue
         label = f"{q['title'][:80]} ({q['item']})"
         tmp_key = f"instagram/tmp/{q['folder']}_{q['item']}.mp4"
         cover_key, cover_url = tmp_key[:-4] + ".jpg", ""
@@ -261,6 +271,10 @@ def publish_due(log: Callable[[str], None] = print, now: Optional[float] = None)
             done.add(key)
         except Exception as exc:                    # one Reel's failure never stops the others
             msg = str(exc)[:250] if isinstance(exc, RuntimeError) else type(exc).__name__
+            if str(((getattr(exc, "response", None) or {}).get("Error") or {}).get("Code")) in ("404", "NoSuchKey"):
+                done.add(key)                       # trying again cannot bring the file back
+                lines.append(f"- {label}: not published, its video file is no longer in storage. Post it by hand from YouTube if you want it there.")
+                continue
             failed[key] = msg
             last = q.get("tries", 0) + 1 >= TRIES
             lines.append(f"- {label}: not published ({msg})" + ("; gave up after 3 tries." if last else "; will try again at the next check."))

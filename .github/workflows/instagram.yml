@@ -30,7 +30,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 355        # it may wait up to 5 hours for the exact minute (AHEAD in blogwriter/instagram.py)
     steps:
       - name: Instagram set up?
         id: check

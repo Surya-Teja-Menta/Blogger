@@ -51,7 +51,10 @@ def test_only_due_reels_are_published_and_a_failing_one_is_retried_then_dropped(
     bucket.files[instagram.QUEUE] = json.dumps([
         {"folder": "r", "item": "short", "file": "a.mp4", "title": "A", "description": "", "due": 10, "tries": 0},
         {"folder": "r", "item": "short2", "file": "b.mp4", "title": "B", "description": "", "due": 10, "tries": 2},
-        {"folder": "r", "item": "short3", "file": "c.mp4", "title": "C", "description": "", "due": 999, "tries": 0}])
+        {"folder": "r", "item": "short3", "file": "c.mp4", "title": "C", "description": "", "due": 99999, "tries": 0},
+        {"folder": "r", "item": "short4", "file": "d.mp4", "title": "D", "description": "", "due": 10, "tries": 0},
+        {"folder": "r", "item": "short5", "file": "e.mp4", "title": "E", "description": "", "due": 10, "tries": 0}])
+    bucket.files["uploads/r/ig-short5.json"] = "{}"                              # already out: never posted twice
     monkeypatch.setenv("IG_ACCESS_TOKEN", "tok")
     monkeypatch.setattr(instagram, "access_token", lambda s, log=print: "tok")
     monkeypatch.setattr(instagram, "ig_account", lambda token: {"id": "42", "username": "adyora"})
@@ -62,6 +65,10 @@ def test_only_due_reels_are_published_and_a_failing_one_is_retried_then_dropped(
         def download_file(self, bucket_name, key, path):
             if key.endswith("b.mp4"):
                 raise OSError("gone")
+            if key.endswith("d.mp4"):
+                exc = Exception("Not Found")
+                exc.response = {"Error": {"Code": "404"}}
+                raise exc
 
         def upload_file(self, *a, **k):
             pass
@@ -75,6 +82,7 @@ def test_only_due_reels_are_published_and_a_failing_one_is_retried_then_dropped(
     assert posted == [("42", "https://signed/instagram/tmp/r_short.mp4", "A")]
     assert covers == ["https://signed/instagram/tmp/r_short.jpg"]
     assert "on Instagram" in lines[0] and "gave up after 3 tries" in lines[1]
+    assert "no longer in storage" in lines[2] and len(lines) == 3                 # a deleted file is not tried three times
     assert [q["item"] for q in json.loads(bucket.files[instagram.QUEUE])] == ["short3"]      # not due yet: waits
     assert json.loads(bucket.files["uploads/r/ig-short.json"])["id"] == "m1"
     assert not any(k.startswith("instagram/tmp/") for k in bucket.files)

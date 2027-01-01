@@ -185,13 +185,45 @@ def _node(raw, allowed, verified) -> Optional[dict]:
     return {"icon": icon(raw.get("icon"), label), "label": label} if label else None
 
 
+def _mend(raw: dict) -> dict:
+    """Slips of form put right without asking again: {"icon", "label"} where the library wants plain text, "label" for "text",
+    and made-up counters ("head1", "head2": a number nobody says is refused) as letters ("head A", "head B")."""
+    from . import vizlib
+    fields = (vizlib.TECH.get(raw.get("type")) or {}).get("fields", {})
+    letter = lambda t: re.sub(r"^([A-Za-z][A-Za-z ]*?)[ _-]?([1-9])$", lambda m: f"{m[1]} {chr(64 + int(m[2]))}", t) if isinstance(t, str) else t   # noqa: E731
+    out = {}
+    for name, v in raw.items():
+        if isinstance(v, list):
+            items = [{**x, "text": x.get("text") or x.get("label")} if isinstance(x, dict) and (x.get("text") or x.get("label")) else x for x in v]
+            names = [x.get("text") if isinstance(x, dict) else x for x in items]
+            stems = {re.sub(r"[ _-]?[1-9]$", "", t) for t in names if isinstance(t, str)}
+            if len(names) > 1 and len(stems) == 1 and all(isinstance(t, str) and t[-1:].isdigit() for t in names):
+                items = [{**x, "text": letter(x["text"]), "label": letter(x["text"])} if isinstance(x, dict) else letter(x) for x in items]
+            if fields.get(name, ("",))[0] == "texts":
+                items = [x.get("text") if isinstance(x, dict) else x for x in items]
+            v = items
+        out[name] = v
+    return out
+
+
+def _as_flow(raw: dict, allowed: str, verified: Callable[[str, str], bool]) -> Optional[dict]:
+    """A library graphic that cannot be drawn (a funnel of two, a puzzle with a piece missing) still names its ideas: two or
+    more of them make a flow, which beats a bare headline."""
+    names = [x if isinstance(x, dict) else {"text": x} for v in raw.values() if isinstance(v, list) for x in v]
+    nodes = [n for n in (_node({"icon": x.get("icon"), "label": x.get("text")}, allowed, verified) for x in names) if n]
+    nodes = list({n["label"].lower(): n for n in nodes}.values())[:TYPES["flow"][1]]
+    return {"type": "flow", "nodes": nodes} if len(nodes) >= 2 else None
+
+
 def check(raw, scene: dict, verified: Callable[[str, str], bool]) -> Optional[dict]:
     """The graphic as the video can draw it, or None if any part of it is unusable."""
     allowed = " ".join(str(scene.get(k, "")) for k in ("narration", "headline", "number", "label"))
+    if isinstance(raw, dict):
+        raw = _mend(raw)
     if isinstance(raw, dict) and raw.get("type") in more_types():       # a library technique: its own fields
         from . import vizlib
         el, why = {"type": raw["type"]}, []
-        return None if vizlib.fill(el, raw, allowed, verified, why) else el
+        return _as_flow(raw, allowed, verified) if vizlib.fill(el, raw, allowed, verified, why) else el
     if not isinstance(raw, dict) or raw.get("type") not in TYPES:
         return None
     kind = raw["type"]

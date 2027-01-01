@@ -77,7 +77,10 @@ jobs:
           ISSUE_TITLE: ${{ github.event.issue.title }}
           WHAT: ${{ inputs.what }}
           RUN_FOLDER: ${{ inputs.run }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # a Reels job switched off on GitHub must show in the email: nine Reels once waited for a week in silence
+          IG_JOB=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/instagram.yml" -q .state || true); export IG_JOB
           if [ -n "$ISSUE_TITLE" ]; then request="$ISSUE_TITLE"; else request="upload $WHAT $RUN_FOLDER"; fi
           python -u -m blogwriter.youtube "$request" upload_result.md
       # the owner uploaded a long video: only now is the next video of the plan made (one at a time, each one checked by the owner)

@@ -144,14 +144,16 @@ def keep_latest_runs(settings: Settings, keep: int = 3, prefix: str = "videos/",
         if not folders:
             log("[cleanup] no video folders found: nothing done")
             return result
+        from .instagram import waiting
+        needed = waiting(settings)                                   # Reels are published from these files, hours or days later
         newest = lambda name: max(o["LastModified"] for o in folders[name])          # noqa: E731
         order = sorted(folders, key=newest, reverse=True)
         result["kept"] = order[:keep]
         now = datetime.now(timezone.utc)
         doomed = []
         for name in order[keep:]:
-            if (now - newest(name)).total_seconds() < min_age_hours * 3600:
-                result["kept"].append(name)                            # too fresh to be sure it is finished
+            if name in needed or (now - newest(name)).total_seconds() < min_age_hours * 3600:
+                result["kept"].append(name)                            # a Reel waits for it, or too fresh to be sure it is finished
                 continue
             files = folders[name]
             gone = [o for o in files if not o["Key"].lower().endswith(keep_ext)]

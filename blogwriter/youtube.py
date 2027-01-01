@@ -409,6 +409,9 @@ def run(request: str, log=print, privacy: str = "") -> str:
                 lines.append("- Instagram: " + ", ".join(
                     f"Short {a['item'][5:] or 1} at {time.strftime('%H:%M UTC', time.gmtime(a['due']))}"
                     for a in added) + " (the Instagram Reels job posts each when it is due and emails the link).")
+                if os.environ.get("IG_JOB", "active") not in ("active", ""):
+                    lines.append("- **Instagram is switched off**: the \"Instagram Reels\" workflow is disabled on GitHub, so these will NOT go out "
+                                 "until it is enabled (Actions > Instagram Reels > Enable workflow).")
         if "video" in known and "short" in known:
             lines += link_pair(access_token(), known["video"], known["short"], log)
         if "video" in known:                       # into Statistics, System Design or Machine Learning/AI
