@@ -53,6 +53,22 @@ def test_same_topic_in_other_words():
     assert not q.same_topic("Statistics: Expected value and variance", "Statistics: Covariance and correlation")
 
 
+def test_a_topic_already_taught_in_other_words_is_skipped(tmp_path, monkeypatch, capsys):
+    made = ["Transformers paper - Attention is all you need", "Statistics: Conditional probability", "Statistics: Bayes' theorem",
+            "System Design: real-time updates, polling, long polling, WebSockets and server-sent events",
+            "System Design: API styles compared, REST vs GraphQL vs gRPC",
+            "AI Research Paper: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (Lewis et al., 2020), RAG"]
+    for t in ("AI Research Paper: Attention Is All You Need (Vaswani et al., 2017), the Transformer",
+              "System Design: WebSockets, Server-Sent Events (SSE), polling and long polling",
+              "Machine Learning: Conditional Probability and Bayes' Theorem"):            # two videos teach it together
+        assert q.covered(t, made), t
+    for t in ("Physics: the transformer", "System Design: REST, SOAP, GraphQL, gRPC and RPC", "Statistics: Conditional expectation",
+              "System Design: retrieval-augmented generation"):                           # another subject, a new part, only a paper
+        assert q.covered(t, made) == [], t
+    setup(tmp_path, monkeypatch, done=[("Statistics: Mean and median", "made"), (made[0], "made")], line=["Physics: Newton's laws of motion"])
+    assert q.planned() == {} and "already taught: AI Research Paper: Attention" in capsys.readouterr().out
+
+
 def test_peak_times_follow_the_indian_day():
     ist = lambda t: time.strftime("%a %H:%M", time.gmtime(t + youtube.IST))       # noqa: E731
     got = {k: ist(t) for k, t in youtube.peak_times(at("2026-12-28T06:00:00Z")).items()}     # Monday 11:30 in India

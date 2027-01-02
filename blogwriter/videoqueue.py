@@ -168,6 +168,45 @@ def same_topic(a: str, b: str) -> bool:
     return len(wa) >= 4 and len(wa & wb) / len(wa | wb) >= 0.85
 
 
+SCHOOL = ("physics", "chemistry", "maths")          # each on its own; every other field is one technical subject
+FILLER = set("a an the and or of in to for is are be you all how what why when vs with on at by from it its their that this each one which do "
+             "does we i as into not".split())
+
+
+def _words(text: str) -> set:
+    """The words that carry meaning, singular: "Bayes' theorem and the means" -> {baye, theorem, mean}."""
+    found = re.findall(r"[a-z0-9]+", re.sub(r"['\u2019]s?\b", "", text.lower()))
+    return {re.sub(r"(?<=[a-z]{3})s$", "", w) for w in found} - FILLER
+
+
+def _ideas(text: str) -> List[set]:
+    """'Random variables, PMF and CDF (with dice)' -> [{random, variable}, {pmf}, {cdf}]: brackets only explain."""
+    return [w for w in map(_words, re.split(r"[,;:]|\band\b", re.sub(r"\([^)]*\)", " ", text))) if w]
+
+
+def _field(topic: str) -> tuple:
+    """'Physics: the transformer' -> ('physics', 'the transformer')."""
+    m = re.match(r"\s*([^:]{3,40}):\s+(.*)", topic)
+    return (m[1].strip().lower(), m[2]) if m else ("", topic)
+
+
+def covered(topic: str, made: List[str]) -> List[str]:
+    """The videos that already teach all of this topic, however it is worded; [] when any part of it is new. Either one video holds every
+    word of it, or each of its ideas ("A, B and C") is an idea of some video. Physics, Chemistry and Maths are kept apart from the
+    technical fields ("the transformer"), and a research paper explained is not the lesson on its subject."""
+    field, text = _field(topic)
+    subject = lambda f: f if f in SCHOOL else ""                                  # noqa: E731
+    pool = [(m, _field(m)[1]) for m in made if subject(_field(m)[0]) == subject(field) and "research" not in _field(m)[0]]
+    ideas = _ideas(text)
+    if not ideas:
+        return []
+    whole = next((m for m, t in pool if set().union(*ideas) <= _words(t)), "")
+    if whole:
+        return [whole]
+    found = [next((m for m, t in pool if idea in _ideas(t)), "") for idea in ideas]
+    return sorted(set(found)) if all(found) else []
+
+
 def plan_rows(path: str = "") -> List[dict]:
     path = path or PLAN
     if not os.path.exists(path):
@@ -178,9 +217,9 @@ def plan_rows(path: str = "") -> List[dict]:
 
 
 def planned() -> dict:
-    """The next video of the plan, after the owner uploaded one: the first topic of queue/plan.tsv that was never made, is not
-    waiting and has not failed TRIES_PER_TOPIC times, put at the end of the line. {} when a planned one is already waiting (several
-    upload clicks bring one video, not several) or the plan is used up."""
+    """The next video of the plan, after the owner uploaded one: the first topic of queue/plan.tsv that was never made (in any
+    wording: covered), is not waiting and has not failed TRIES_PER_TOPIC times, put at the end of the line. {} when a planned one is
+    already waiting (several upload clicks bring one video, not several) or the plan is used up."""
     line, done_ = read(LINE), read(DONE)
     if any(i.get("plan") for i in line):
         return {}
@@ -189,6 +228,10 @@ def planned() -> dict:
     for row in plan_rows():
         t = row["topic"]
         if any(same_topic(t, m) for m in made) or sum(same_topic(t, f) for f in fails) >= TRIES_PER_TOPIC:
+            continue
+        taught = covered(t, made)
+        if taught:
+            print(f"skipped, already taught: {t}  <-  {' + '.join(taught)}")
             continue
         research = row.get("track") == "Research"
         item = {**entry(t, style="education", level=row.get("level") or "intermediate", mode="deep" if research else "standard"),

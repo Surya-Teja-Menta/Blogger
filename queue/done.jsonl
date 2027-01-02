@@ -1,3 +1,27 @@
+{"topic": "Statistics: Central Limit Theorem", "status": "made", "uploaded": "2026-11-10", "url": "https://youtu.be/_6vVz5Y6lDk"}
+{"topic": "Statistics: Mean, Median and Mode", "status": "made", "uploaded": "2026-11-11", "url": "https://youtu.be/M-hlytQyD9A"}
+{"topic": "Intro to Statistics", "status": "made", "uploaded": "2026-11-12", "url": "https://youtu.be/NTVff-gX3v4"}
+{"topic": "Statistics: Types of data: nominal, ordinal, interval and ratio", "status": "made", "uploaded": "2026-11-13", "url": "https://youtu.be/AXGCLfsddvI"}
+{"topic": "System Design: what system design is and how to approach a design problem", "status": "made", "uploaded": "2026-11-14", "url": "https://youtu.be/WWNPQYQ-s5w"}
+{"topic": "Statistics: Sampling methods and bias", "status": "made", "uploaded": "2026-11-14", "url": "https://youtu.be/u6kt4qxyrMY"}
+{"topic": "System Design: back-of-the-envelope estimation, latency numbers, QPS and storage math", "status": "made", "uploaded": "2026-11-15", "url": "https://youtu.be/m5R-3zPcYRg"}
+{"topic": "Statistics: Weighted, geometric, harmonic and trimmed means", "status": "made", "uploaded": "2026-11-15", "url": "https://youtu.be/TbiS3uZIQVE"}
+{"topic": "System Design: how a request travels the internet, DNS, TCP, UDP and HTTP", "status": "made", "uploaded": "2026-11-16", "url": "https://youtu.be/wb758bg-ovA"}
+{"topic": "Statistics: Range, percentiles, quartiles, IQR", "status": "made", "uploaded": "2026-11-16", "url": "https://youtu.be/S3XguD15x4E"}
+{"topic": "System Design: HTTP/1.1 vs HTTP/2 vs HTTP/3, HTTPS and TLS", "status": "made", "uploaded": "2026-11-17", "url": "https://youtu.be/VFvgBRlYqN4"}
+{"topic": "Statistics: Variance and standard deviation", "status": "made", "uploaded": "2026-11-17", "url": "https://youtu.be/aJ4UBg-q5ZU"}
+{"topic": "System Design: load balancers, layer 4 vs layer 7, algorithms and health checks", "status": "made", "uploaded": "2026-11-18", "url": "https://youtu.be/Ysc3oHWk3yc"}
+{"topic": "Statistics: Skewness, kurtosis and distribution shape", "status": "made", "uploaded": "2026-11-18", "url": "https://youtu.be/l8bEwH-qHaU"}
+{"topic": "System Design: reverse proxies, API gateways and service discovery", "status": "made", "uploaded": "2026-11-19", "url": "https://youtu.be/OGfpcscy8RY"}
+{"topic": "Statistics: Z-scores and standardizing", "status": "made", "uploaded": "2026-11-19", "url": "https://youtu.be/jiC4-KzmDmM"}
+{"topic": "System Design: caching strategies, cache-aside, write-through, write-back and LRU eviction", "status": "made", "uploaded": "2026-11-20", "url": "https://youtu.be/Mm2bSu4Jpik"}
+{"topic": "What is Machine Learning", "status": "made", "uploaded": "2026-11-20", "url": "https://youtu.be/2vkYycKBRaw"}
+{"topic": "Machine Learning: Traditional Programming vs Machine Learning", "status": "made", "uploaded": "2026-11-21", "url": "https://youtu.be/nnIsYSFNSrs"}
+{"topic": "System Design: CDNs and edge caching", "status": "made", "uploaded": "2026-11-23", "url": "https://youtu.be/T4MJtpDMf_c"}
+{"topic": "Statistics: Outliers, finding them and deciding what to do", "status": "made", "uploaded": "2026-11-24", "url": "https://youtu.be/y_0Td_gysXc"}
+{"topic": "Machine Learning: Types: Supervised, Unsupervised, Reinforcement", "status": "made", "uploaded": "2026-11-25", "url": "https://youtu.be/4EWiHEvAEA4"}
+{"topic": "System Design: cache invalidation, cache stampedes and hot keys", "status": "made", "uploaded": "2026-11-26", "url": "https://youtu.be/_Eh6NqJ54wo"}
+{"topic": "Machine Learning: Training, Validation and Test data", "status": "made", "uploaded": "2026-11-27", "url": "https://youtu.be/OVDfyDRffMc"}
 {"id": "683747ba76", "topic": "Statistics: Covariance and correlation (Pearson, Spearman), Correlation vs causation, and Simpson's paradox", "source": "topic", "style": "education", "level": "intermediate", "mode": "deep", "publish": false, "added": "2026-11-28T13:32:18Z", "tries": 0, "notes": "", "status": "made", "finished": "2026-11-28T16:49:59Z"}
 {"id": "8113f537a8", "topic": "System Design: API styles compared, REST vs GraphQL vs gRPC", "source": "topic", "style": "auto", "level": "intermediate", "mode": "standard", "publish": false, "added": "2026-11-29T05:10:35Z", "tries": 0, "notes": "", "status": "made", "finished": "2026-11-29T09:03:48Z"}
 {"id": "3c1516b1bf", "topic": "for Education research: Black magic in atharvana vedas and other dasa maha vidyas", "source": "topic", "style": "auto", "level": "advanced", "mode": "deep", "publish": false, "added": "2026-11-29T19:15:27Z", "tries": 0, "notes": "research about different ways of dark magic including methods. as a part of research", "status": "made", "finished": "2026-11-29T21:40:04Z"}
@@ -20,7 +44,7 @@
 {"id": "fe58a52759", "topic": "System Design: real-time updates, polling, long polling, WebSockets, server-sent events", "source": "topic", "style": "auto", "level": "intermediate", "mode": "standard", "publish": false, "added": "2026-12-13T04:23:15Z", "tries": 0, "notes": "explain about everything in System Design: real-time updates, polling, long polling, WebSockets and server-sent events", "status": "made", "finished": "2026-12-13T06:34:04Z"}
 {"id": "2b4627d33e", "topic": "Machine Learning: Bias-Variance Trade-off", "source": "topic", "style": "auto", "level": "intermediate", "mode": "standard", "publish": false, "added": "2026-12-14T10:47:32Z", "tries": 0, "notes": "", "status": "made", "finished": "2026-12-14T14:26:44Z"}
 {"id": "41c42af14c", "topic": "Machine Learning: Bias-Variance Trade-off", "source": "topic", "style": "auto", "level": "intermediate", "mode": "standard", "publish": false, "added": "2026-12-14T16:14:43Z", "tries": 0, "notes": "", "status": "made", "finished": "2026-12-14T17:54:58Z"}
-{"id": "e631472015", "topic": "Statistics: Baye's Theorm", "source": "topic", "style": "auto", "level": "intermediate", "mode": "standard", "publish": false, "added": "2026-12-16T07:33:44Z", "tries": 0, "notes": "", "status": "made", "finished": "2026-12-16T13:01:37Z"}
+{"id": "e631472015", "topic": "Statistics: Bayes' theorem", "source": "topic", "style": "auto", "level": "intermediate", "mode": "standard", "publish": false, "added": "2026-12-16T07:33:44Z", "tries": 0, "notes": "", "status": "made", "finished": "2026-12-16T13:01:37Z"}
 {"id": "e42ab27b1f", "topic": "System Design: communication protocols overview, application vs transport layer protocols", "source": "topic", "style": "auto", "level": "intermediate", "mode": "standard", "publish": false, "added": "2026-12-16T18:08:43Z", "tries": 0, "notes": "", "status": "made", "finished": "2026-12-16T20:18:33Z"}
 {"id": "7b21f10d66", "topic": "Scalars, Vectors, Matrices, Tensors, Vector Operations and Dot Product : Machine Learning", "source": "topic", "style": "auto", "level": "intermediate", "mode": "standard", "publish": false, "added": "2026-12-17T18:33:18Z", "tries": 0, "notes": "", "status": "made", "finished": "2026-12-17T21:38:26Z"}
 {"id": "321678592a", "topic": "Statistics: Random variables, PMF, PDF, CDF", "source": "topic", "style": "auto", "level": "intermediate", "mode": "standard", "publish": false, "added": "2026-12-21T18:34:19Z", "tries": 0, "notes": "", "status": "made", "finished": "2026-12-21T23:04:33Z"}
